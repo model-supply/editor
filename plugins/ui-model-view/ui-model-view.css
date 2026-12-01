@@ -1,0 +1,41 @@
+
+.depth-toolbar[data-v-e10e3714] {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface-section);
+  border-bottom: 1px solid var(--surface-border);
+}
+.toolbar-section[data-v-e10e3714] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.toolbar-label[data-v-e10e3714] {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-color-secondary);
+}
+.depth-input[data-v-e10e3714] {
+  width: 100px;
+}
+[data-v-e10e3714] .depth-input .p-inputnumber-input {
+  width: 40px;
+  text-align: center;
+}
+.focus-name[data-v-e10e3714] {
+  font-family: monospace;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+.level-info[data-v-e10e3714] {
+  flex: 1;
+  justify-content: flex-end;
+}
+.level-chain[data-v-e10e3714] {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+  font-family: monospace;
+}

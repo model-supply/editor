@@ -1,0 +1,41 @@
+{
+  "id": "atlas-browser",
+  "name": "Model Atlas Browser",
+  "version": "0.1.0",
+  "description": "Browse and import models from Model Atlas servers",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    },
+    {
+      "id": "@eclipse-daanse/tsm",
+      "versionRange": "^0.1.0-next.1"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout",
+    "storage-model-atlas",
+    "ui-actions"
+  ],
+  "provides": [
+    {
+      "id": "ui.atlas-browser.components",
+      "description": "Atlas Browser UI components"
+    },
+    {
+      "id": "ui.atlas-browser.composables",
+      "description": "Atlas Browser composables"
+    }
+  ]
+}

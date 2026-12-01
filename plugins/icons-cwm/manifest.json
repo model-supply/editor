@@ -1,0 +1,16 @@
+{
+  "id": "icons-cwm",
+  "name": "CWM Icons",
+  "version": "0.1.0",
+  "description": "Class icon provider for GenE: CWM 1.1, cwmx and daanse",
+  "entry": "index.js",
+  "dependencies": [
+    "ui-instance-tree"
+  ],
+  "provides": [
+    {
+      "id": "icons.cwm",
+      "description": "Class icon provider (630 hand-drawn SVG icons: CWM 1.1, cwmx, daanse)"
+    }
+  ]
+}

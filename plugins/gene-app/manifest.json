@@ -1,0 +1,75 @@
+{
+  "id": "gene-app",
+  "name": "GenE Application",
+  "version": "0.0.1",
+  "description": "GenE Vue application shell",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "vue-router",
+      "versionRange": "^4.6.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    },
+    {
+      "id": "@eclipse-daanse/tsm",
+      "versionRange": "^0.1.0-next.1"
+    }
+  ],
+  "libraries": {
+    "vue": {
+      "package": "vue",
+      "version": "^3.5.26",
+      "description": "Vue.js reactivity and composition API"
+    },
+    "router": {
+      "package": "vue-router",
+      "version": "^4.6.4",
+      "description": "Vue Router for navigation"
+    },
+    "primevue": {
+      "package": "primevue",
+      "version": "^4.3.3",
+      "description": "PrimeVue UI components"
+    }
+  },
+  "provides": [
+    {
+      "id": "app.instance",
+      "description": "Vue application instance"
+    },
+    {
+      "id": "gene.editor.art",
+      "description": "Dateiansichten: Metamodell, Instanz, eorm, SensiNact, Transformation, Constraints, Datengenerator, DMN"
+    }
+  ],
+  "requiresService": [
+    {
+      "id": "ui.layout.components",
+      "optional": true
+    },
+    {
+      "id": "ui.layout.state",
+      "optional": true
+    },
+    {
+      "id": "ui.workspace.components",
+      "optional": true
+    },
+    {
+      "id": "ui.workspace.composables",
+      "optional": true
+    }
+  ],
+  "priority": 1000
+}

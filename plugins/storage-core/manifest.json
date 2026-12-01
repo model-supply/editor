@@ -1,0 +1,29 @@
+{
+  "id": "storage-core",
+  "name": "Storage Core",
+  "version": "1.0.0",
+  "description": "Core storage abstractions and registry",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "@eclipse-daanse/tsm",
+      "versionRange": "^0.1.0-next.1"
+    }
+  ],
+  "exports": {
+    "./registry": {
+      "type": "service",
+      "description": "Storage adapter registry",
+      "serviceId": "storage.registry"
+    }
+  },
+  "provides": [
+    {
+      "id": "storage.registry",
+      "description": "StorageAdapterRegistry singleton",
+      "scope": "singleton"
+    }
+  ],
+  "requiresService": [],
+  "dependencies": []
+}

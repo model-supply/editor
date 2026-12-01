@@ -1,0 +1,34 @@
+{
+  "id": "cocl-editor",
+  "name": "C-OCL Constraint Editor",
+  "version": "0.1.0",
+  "description": "Form-based editor for C-OCL constraint files (.c-ocl)",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout",
+    "ui-actions",
+    "ui-model-browser",
+    "ui-search"
+  ],
+  "provides": [
+    {
+      "id": "ui.cocl-editor.components",
+      "description": "C-OCL Constraint Editor UI components"
+    }
+  ]
+}

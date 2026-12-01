@@ -1,0 +1,13 @@
+{
+  "id": "storage-model",
+  "name": "Storage Model",
+  "version": "1.0.0",
+  "description": "EMF-based storage model types",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "ui-perspectives",
+  "name": "Perspectives",
+  "version": "0.0.1",
+  "description": "Perspective management for switching between File Explorer and Model Editor views",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    },
+    {
+      "id": "@eclipse-daanse/tsm",
+      "versionRange": "^0.1.0-next.1"
+    }
+  ],
+  "provides": [
+    {
+      "id": "ui.perspectives",
+      "description": "Perspective state and management"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "ui-xmi-viewer",
+  "name": "XMI Viewer",
+  "version": "0.1.0",
+  "description": "XMI/XML file viewer component",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    }
+  ],
+  "provides": [
+    {
+      "id": "ui.xmi-viewer",
+      "description": "XMI viewer component and registry"
+    }
+  ],
+  "dependencies": [
+    "gene-app"
+  ]
+}

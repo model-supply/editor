@@ -1,0 +1,36 @@
+{
+  "id": "ui-model-view",
+  "name": "Model View",
+  "version": "0.1.0",
+  "description": "Unified Model View system with configurable depth and filters",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    }
+  ],
+  "provides": [
+    {
+      "id": "ui.model-view.components",
+      "description": "Model View Vue components (ViewToolbar, ModelTree, ModelEditorPerspective)"
+    },
+    {
+      "id": "ui.model-view.composables",
+      "description": "Model View state composables (useModelView, useSharedModelView)"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout",
+    "ui-perspectives"
+  ]
+}

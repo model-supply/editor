@@ -1,0 +1,22 @@
+{
+  "id": "ui-search",
+  "name": "Search",
+  "version": "0.1.0",
+  "description": "Search dialog for Gene",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    }
+  ],
+  "provides": [
+    {
+      "id": "ui.search",
+      "description": "Search service and components"
+    }
+  ],
+  "dependencies": [
+    "gene-app"
+  ]
+}

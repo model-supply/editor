@@ -1,0 +1,83 @@
+
+.md-viewer[data-v-91cb857d] {
+  height: 100%;
+  overflow: auto;
+  background: var(--surface-ground);
+}
+.message[data-v-91cb857d] {
+  padding: 1rem;
+  color: var(--text-color-secondary);
+}
+.markdown[data-v-91cb857d] {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 3rem;
+  color: var(--text-color);
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+.markdown[data-v-91cb857d] h1,
+.markdown[data-v-91cb857d] h2,
+.markdown[data-v-91cb857d] h3,
+.markdown[data-v-91cb857d] h4 {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.25;
+}
+.markdown[data-v-91cb857d] h1 {
+  font-size: 1.6rem;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--surface-border);
+}
+.markdown[data-v-91cb857d] h2 {
+  font-size: 1.3rem;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--surface-border);
+}
+.markdown[data-v-91cb857d] h3 {
+  font-size: 1.1rem;
+}
+.markdown[data-v-91cb857d] a {
+  color: var(--primary-color);
+}
+.markdown[data-v-91cb857d] code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--surface-hover);
+}
+.markdown[data-v-91cb857d] pre {
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--surface-hover);
+}
+.markdown[data-v-91cb857d] pre code {
+  padding: 0;
+  background: none;
+}
+.markdown[data-v-91cb857d] blockquote {
+  margin: 0.8em 0;
+  padding: 0 1em;
+  color: var(--text-color-secondary);
+  border-left: 3px solid var(--surface-border);
+}
+.markdown[data-v-91cb857d] table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+}
+.markdown[data-v-91cb857d] th,
+.markdown[data-v-91cb857d] td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--surface-border);
+}
+.markdown[data-v-91cb857d] th {
+  background: var(--surface-hover);
+}
+.markdown[data-v-91cb857d] img {
+  max-width: 100%;
+}
+.markdown[data-v-91cb857d] hr {
+  border: none;
+  border-top: 1px solid var(--surface-border);
+}

@@ -1,0 +1,307 @@
+
+.model-browser[data-v-94b49152] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-ground);
+  position: relative;
+}
+.browser-header[data-v-94b49152] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-section);
+}
+.header-title[data-v-94b49152] {
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  color: var(--text-color-secondary);
+}
+.header-actions[data-v-94b49152] {
+  display: flex;
+  gap: 0.25rem;
+}
+.header-actions[data-v-94b49152] .p-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.header-actions[data-v-94b49152] .p-button-icon {
+  font-size: 0.875rem;
+}
+.empty-state[data-v-94b49152] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-color-secondary);
+  flex: 1;
+}
+.empty-state i[data-v-94b49152] {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+.tree-container[data-v-94b49152] {
+  flex: 1;
+  overflow: auto;
+}
+.search[data-v-94b49152] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0.5rem 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--border-radius, 4px);
+  background: var(--surface-ground);
+  color: var(--text-color-secondary);
+  font-size: 0.8rem;
+}
+.search input[data-v-94b49152] {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  color: var(--text-color);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.search[data-v-94b49152]:focus-within {
+  border-color: var(--primary-color);
+}
+.no-match[data-v-94b49152] {
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+.model-tree[data-v-94b49152] {
+  padding: 0.5rem;
+  background: transparent;
+}
+
+/* Full row width, so the "more" button sits at the right edge */
+.tree-node[data-v-94b49152] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: default;
+  width: 100%;
+  min-width: 0;
+}
+.node-actions[data-v-94b49152] {
+  display: inline-flex;
+  margin-left: auto;
+  opacity: 0;
+}
+[data-v-94b49152] .p-tree-node-content:hover .node-actions,
+.node-actions[data-v-94b49152]:focus-within {
+  opacity: 1;
+}
+.node-action[data-v-94b49152] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: none;
+  border-radius: var(--border-radius, 4px);
+  background: transparent;
+  color: var(--text-color-secondary);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.node-action[data-v-94b49152]:hover {
+  background: var(--surface-border);
+  color: var(--text-color);
+}
+.tree-node.is-draggable[data-v-94b49152] {
+  cursor: grab;
+}
+.tree-node.is-draggable[data-v-94b49152]:active {
+  cursor: grabbing;
+}
+.tree-node.is-abstract .node-label[data-v-94b49152],
+.tree-node.is-interface .node-label[data-v-94b49152] {
+  font-style: italic;
+  opacity: 0.7;
+}
+.tree-node.is-attribute .node-label[data-v-94b49152] {
+  color: var(--text-color-secondary);
+  font-size: 0.8rem;
+}
+.tree-node.is-reference .node-label[data-v-94b49152] {
+  color: var(--primary-color);
+  font-size: 0.8rem;
+}
+.tree-node.is-containment .node-label[data-v-94b49152] {
+  color: #10b981;
+}
+.tree-node.is-constraint .node-label[data-v-94b49152] {
+  color: #8b5cf6;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.tree-node.is-enum .node-label[data-v-94b49152] {
+  color: #f59e0b;
+  font-size: 0.85rem;
+}
+.constraint-expression[data-v-94b49152] {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.node-label[data-v-94b49152] {
+  font-size: 0.875rem;
+}
+.node-icon--img[data-v-94b49152] {
+  width: 1rem;
+  height: 1rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+:root.p-dark .node-icon--img[data-v-94b49152],
+.dark-theme .node-icon--img[data-v-94b49152] {
+  filter: invert(0.85);
+}
+.extends-info[data-v-94b49152] {
+  font-size: 0.75rem;
+  color: var(--text-color-muted);
+  font-style: italic;
+}
+.badge[data-v-94b49152] {
+  font-size: 0.625rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.badge.built-in[data-v-94b49152] {
+  background: var(--primary-100);
+  color: var(--primary-700);
+}
+.badge.interface[data-v-94b49152] {
+  background: transparent;
+  color: #8b5cf6;
+  font-weight: 500;
+  padding: 0;
+  font-size: 0.7rem;
+}
+.badge.abstract[data-v-94b49152] {
+  background: transparent;
+  color: #f59e0b;
+  font-weight: 500;
+  padding: 0;
+  font-size: 0.7rem;
+}
+.badge.containment[data-v-94b49152] {
+  background: transparent;
+  color: #10b981;
+  font-weight: 500;
+  padding: 0;
+  font-size: 0.7rem;
+}
+.badge.enum[data-v-94b49152] {
+  background: transparent;
+  color: #f59e0b;
+  font-weight: 500;
+  padding: 0;
+  font-size: 0.7rem;
+}
+.add-model-content[data-v-94b49152] {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.add-model-content code[data-v-94b49152] {
+  background: var(--surface-100);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-family: monospace;
+}
+.add-model-content .hint[data-v-94b49152] {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+/* PrimeVue 4 Tree Styles */
+[data-v-94b49152] .p-tree {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+[data-v-94b49152] .p-tree-root-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+[data-v-94b49152] .p-tree-node {
+  padding: 0;
+}
+[data-v-94b49152] .p-tree-node-children {
+  padding-left: 1rem;
+}
+[data-v-94b49152] .p-tree-node-content {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+}
+[data-v-94b49152] .p-tree-node-content:hover {
+  background: var(--surface-hover);
+}
+[data-v-94b49152] .p-tree-node-content.p-tree-node-selected {
+  background: var(--primary-100);
+}
+[data-v-94b49152] .p-tree-node-toggle-button {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-v-94b49152] .p-tree-node-toggle-button .p-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+[data-v-94b49152] .p-tree-node-toggle-button:hover {
+  background: var(--surface-hover);
+  border-radius: var(--border-radius);
+}
+[data-v-94b49152] .p-tree-node-icon {
+  color: var(--text-color-secondary);
+  margin-right: 0.25rem;
+}
+
+/* Hide PrimeVue's auto-rendered icon for custom icons */
+[data-v-94b49152] .p-tree-node-icon.custom-icon {
+  display: none;
+}
+
+/* The label takes the rest of the row; without this the row's content stops at the text */
+[data-v-94b49152] .p-tree-node-label {
+  font-size: 0.875rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}

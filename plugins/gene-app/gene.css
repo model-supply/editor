@@ -1,0 +1,429 @@
+
+.ws-editor[data-v-8929e37b] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  background: var(--surface-ground);
+  color: var(--text-color);
+}
+.ws-head[data-v-8929e37b] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--surface-border);
+  position: sticky;
+  top: 0;
+  background: var(--surface-ground);
+  z-index: 1;
+}
+.ws-head-icon[data-v-8929e37b] {
+  font-size: 1.25rem;
+  color: var(--primary-color);
+}
+.ws-head-text[data-v-8929e37b] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.ws-head-name[data-v-8929e37b] {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.ws-head-path[data-v-8929e37b],
+.ws-row-sub[data-v-8929e37b] {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-btn[data-v-8929e37b] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--surface-border);
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+}
+.ws-btn[data-v-8929e37b]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ws-btn--primary[data-v-8929e37b] {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: var(--primary-color-text, #fff);
+}
+.ws-sections[data-v-8929e37b] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.5rem;
+  align-content: start;
+}
+.ws-section[data-v-8929e37b] {
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  padding: 0.6rem 0.75rem 0.75rem;
+  min-width: 0;
+}
+.ws-section-head[data-v-8929e37b] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--surface-border);
+  font-size: 0.85rem;
+}
+.ws-section-head > .pi[data-v-8929e37b] {
+  color: var(--primary-color);
+}
+.ws-section-title[data-v-8929e37b] {
+  font-weight: 600;
+}
+.ws-count[data-v-8929e37b] {
+  font-size: 0.7rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-color-secondary);
+}
+.ws-section-add[data-v-8929e37b] {
+  margin-left: auto;
+}
+.ws-list[data-v-8929e37b] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ws-row[data-v-8929e37b] {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 6px;
+}
+.ws-row[data-v-8929e37b]:hover {
+  background: var(--surface-hover);
+}
+.ws-row-text[data-v-8929e37b] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.ws-row-label[data-v-8929e37b] {
+  font-size: 0.85rem;
+}
+.ws-dot[data-v-8929e37b] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ws-dot--ok[data-v-8929e37b] { background: var(--p-green-500, #22c55e);
+}
+.ws-dot--bad[data-v-8929e37b] { background: var(--p-red-500, #ef4444);
+}
+.ws-dot--idle[data-v-8929e37b] { background: var(--p-amber-500, #f59e0b);
+}
+.ws-dot--off[data-v-8929e37b] { background: var(--text-color-secondary); opacity: 0.5;
+}
+.ws-dot--plain[data-v-8929e37b] { background: var(--text-color-secondary);
+}
+.ws-preview-tag[data-v-8929e37b] {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  color: var(--text-color-secondary);
+}
+.ws-status[data-v-8929e37b] {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--text-color-secondary);
+}
+.ws-status--bad[data-v-8929e37b] { color: var(--p-red-500, #ef4444);
+}
+.ws-icon-btn[data-v-8929e37b] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+}
+.ws-icon-btn[data-v-8929e37b]:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-color);
+}
+.ws-icon-btn[data-v-8929e37b]:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ws-icon-btn--danger[data-v-8929e37b]:hover:not(:disabled) {
+  color: var(--p-red-500, #ef4444);
+}
+.ws-adding[data-v-8929e37b] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-bottom: 0.5rem;
+  padding: 0.35rem;
+  border-radius: 6px;
+  background: var(--surface-ground);
+  max-height: 12rem;
+  overflow: auto;
+}
+.ws-adding-item[data-v-8929e37b] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-adding-item[data-v-8929e37b]:hover {
+  background: var(--surface-hover);
+}
+.ws-adding-item .pi[data-v-8929e37b] {
+  color: var(--primary-color);
+}
+.ws-empty[data-v-8929e37b] {
+  margin: 0.4rem 0.25rem;
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+
+/*
+ * Global CSS Variables for PrimeVue 4
+ * PrimeVue 4 uses CSS-in-JS and doesn't expose global variables by default.
+ * We define them here for use in our custom components.
+ */
+:root {
+  /* Surface colors (light theme) */
+  --surface-ground: #f8fafc;
+  --surface-section: #f1f5f9;
+  --surface-card: #ffffff;
+  --surface-border: #e2e8f0;
+  --surface-hover: rgba(0, 0, 0, 0.04);
+
+  /* Primary colors (Indigo) */
+  --primary-color: #6366f1;
+  --primary-color-text: #ffffff;
+
+  /* Text colors */
+  --text-color: #1e293b;
+  --text-color-secondary: #64748b;
+
+  /* Border radius */
+  --border-radius: 6px;
+}
+
+/* Dark theme overrides */
+.dark-theme {
+  --surface-border: #3f3f3f7a;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html, body, #app {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.fallback-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: var(--surface-ground, #f8fafc);
+}
+.loading-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: var(--text-color-secondary, #64748b);
+}
+.loading-message i {
+  font-size: 2rem;
+}
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.save-confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.25rem 0;
+}
+.save-confirm-icon {
+  font-size: 1.6rem;
+  color: var(--red-500, #ef4444);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+.save-confirm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.save-confirm-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.save-confirm-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+.save-confirm-files {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.field label {
+  font-weight: 500;
+  color: var(--text-color, #1e293b);
+}
+.w-full {
+  width: 100%;
+}
+.welcome-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+/* Loading Overlay Styles */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--surface-ground, #121212) 55%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: loading-fade-in 0.15s ease-out;
+}
+
+/* A card like the panels: surface, thin border, the primary colour as accent */
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 16rem;
+  max-width: 22rem;
+  padding: 1.4rem 1.6rem 1.1rem;
+  text-align: center;
+  background: var(--surface-card, var(--surface-section, #1e1e1e));
+  border: 1px solid var(--surface-border, #333);
+  border-top: 2px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Spinner in the primary colour; transform only, so it keeps turning while the page works */
+.loading-ring {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--primary-color) 20%, transparent);
+  border-top-color: var(--primary-color);
+  animation: loading-spin 0.8s linear infinite;
+  will-change: transform;
+}
+.loading-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Titled like the panel headings (EXPLORER, MODELLE …) */
+.loading-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary-color);
+}
+.loading-name {
+  font-size: 0.8rem;
+  color: var(--text-color-secondary, #94a3b8);
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes loading-spin {
+to { transform: rotate(360deg);
+}
+}
+@keyframes loading-fade-in {
+from { opacity: 0;
+}
+to { opacity: 1;
+}
+}
+
+/* Workspace tab: a previewed file, with the way back to the workspace */
+.workspace-tab-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.workspace-tab-preview > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.workspace-tab-back {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border: none;
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-ground);
+  color: var(--primary-color);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+.workspace-tab-back:hover {
+  background: var(--surface-hover);
+}

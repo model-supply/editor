@@ -1,0 +1,37 @@
+{
+  "id": "ui-model-browser",
+  "name": "Model Browser",
+  "version": "0.0.1",
+  "description": "EPackage/EClass browser for the Model Perspective left sidebar",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    }
+  ],
+  "provides": [
+    {
+      "id": "ui.model-browser.components",
+      "description": "Model browser Vue components"
+    },
+    {
+      "id": "ui.model-browser.composables",
+      "description": "Model registry composable"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout",
+    "ui-perspectives",
+    "ui-actions"
+  ]
+}

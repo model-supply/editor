@@ -1,0 +1,54 @@
+{
+  "id": "instance-builder",
+  "name": "Instance Builder",
+  "version": "0.0.1",
+  "description": "EMF instance editor for creating and editing model instances",
+  "entry": "index.js",
+  "sharedDependencies": [
+    {
+      "id": "vue",
+      "versionRange": "^3.5.0"
+    },
+    {
+      "id": "primevue",
+      "versionRange": "^4.5.0"
+    },
+    {
+      "id": "@emfts/core",
+      "versionRange": "^0.3.0-next.4"
+    }
+  ],
+  "exports": {
+    "./components": {
+      "type": "component",
+      "description": "Instance editor components (InstanceEditor, PropertyField, etc.)"
+    },
+    "./composables": {
+      "type": "service",
+      "description": "Instance editor state management"
+    }
+  },
+  "provides": [
+    {
+      "id": "ui.instance.components",
+      "description": "Instance editor UI components"
+    },
+    {
+      "id": "ui.instance.editor",
+      "description": "Instance editor service for opening editors"
+    },
+    {
+      "id": "ui.component.registry",
+      "description": "Component registry for custom property editors"
+    },
+    {
+      "id": "ui.instance.composables",
+      "description": "Instance editor composables (useInstanceEditor, GENE_EDITOR_CONTEXT_KEY)"
+    }
+  ],
+  "dependencies": [
+    "gene-app",
+    "ui-layout",
+    "ui-model-browser"
+  ]
+}
