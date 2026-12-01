@@ -32,7 +32,7 @@
   <startupModules>pdf-viewer</startupModules>
   <startupModules>md-viewer</startupModules>
   <startupModules>cwm-editor</startupModules>
-  <startupModules>atlas-browser</startupModules>
+  <!--<startupModules>atlas-browser</startupModules>-->
   <startupModules>data-generator</startupModules>
   <startupModules>icons-cwm</startupModules>
   <startupModules>eorm-wizard</startupModules>
