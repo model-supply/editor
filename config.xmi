@@ -10,7 +10,7 @@
   <!-- Startup Modules (load order resolved by TSM via dependencies) -->
   <startupModules>storage-indexeddb</startupModules>
   <startupModules>storage-git</startupModules>
-  <startupModules>storage-model-atlas</startupModules>
+  <!--<startupModules>storage-model-atlas</startupModules>-->
   <startupModules>gene-app</startupModules>
   <startupModules>ui-layout</startupModules>
   <startupModules>ui-actions</startupModules>
