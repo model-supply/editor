@@ -21432,6 +21432,68 @@ function createMetamodelResolver(deps) {
   };
 }
 
+function nsURIsOf(ePackage, out) {
+  const ns = ePackage?.getNsURI?.();
+  if (ns) out.add(ns);
+  for (const sub of ePackage?.getESubpackages?.() ?? []) nsURIsOf(sub, out);
+}
+function locationVariants(location, workspacePath) {
+  const folder = workspacePath && workspacePath.includes("/") ? workspacePath.slice(0, workspacePath.lastIndexOf("/")) : "";
+  const beside = !location.startsWith("/") && folder ? `${folder}/${location}` : location;
+  return [.../* @__PURE__ */ new Set([beside, location, location.replace(/^\//, "")])];
+}
+function catalogNsURIs(catalogs) {
+  return new Set(catalogs.flatMap((c) => c.models.flatMap((m) => [m.nsURI, ...m.subNsURIs ?? []])));
+}
+function createProjectMetamodels(deps) {
+  const catalog = shallowRef$1(/* @__PURE__ */ new Set());
+  let reading = null;
+  async function readCatalogs() {
+    if (!reading) {
+      reading = (async () => {
+        const catalogs = await Promise.all(deps.sources().map((s) => s.catalog?.().catch(() => null) ?? Promise.resolve(null)));
+        const found = catalogNsURIs(catalogs.filter((c) => !!c));
+        const before = catalog.value;
+        if (found.size !== before.size || [...found].some((ns) => !before.has(ns))) catalog.value = found;
+        return found;
+      })().finally(() => {
+        reading = null;
+      });
+    }
+    return reading;
+  }
+  function emfNsURIs() {
+    const files = new Set(deps.modelLocations().flatMap((l) => locationVariants(l, deps.workspacePath())));
+    const out = /* @__PURE__ */ new Set();
+    for (const p of deps.registryPackages()) {
+      if (p.sourceFile && files.has(p.sourceFile)) {
+        out.add(p.nsURI);
+        nsURIsOf(p.ePackage, out);
+      }
+    }
+    return out;
+  }
+  return {
+    nsURIs() {
+      const kind = deps.workspaceKind();
+      if (kind === "cwm") {
+        if (catalog.value.size === 0) void readCatalogs();
+        return catalog.value.size > 0 ? catalog.value : null;
+      }
+      if (kind === "emf") {
+        const set = emfNsURIs();
+        return set.size > 0 ? set : null;
+      }
+      return null;
+    },
+    async ensureLoaded() {
+      if (deps.workspaceKind() !== "cwm") return;
+      const nsURIs = await readCatalogs();
+      if (nsURIs.size > 0) await deps.resolve([...nsURIs]);
+    }
+  };
+}
+
 let _instance = null;
 function registerWorkspaceActions(service, tsm) {
   _instance = service;
@@ -21554,6 +21616,8 @@ const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 const INSTANCE_TEMPLATES = serviceId("gene.workspace.instanceTemplates");
 
+const PROJECT_METAMODELS = serviceId("gene.workspace.metamodels");
+
 const _hoisted_1 = { class: "dialog-content" };
 const _hoisted_2 = { class: "field" };
 const _hoisted_3 = { class: "field" };
@@ -21634,12 +21698,25 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       showAtlasUploadDialog.value = true;
     }
     tsm.registerService("gene.atlas.openUpload", openAtlasUploadDialog);
-    tsm.registerService("gene.metamodel.resolver", createMetamodelResolver({
+    const metamodelResolver = createMetamodelResolver({
       fileSystem: () => tsm.getService("gene.filesystem"),
       workspaceSourceId: () => currentWorkspaceEntry.value?.sourceId,
       modelBrowser: () => modelBrowserComposables.value ?? tsm.getService("ui.model-browser.composables"),
       sources: () => metamodelSources.items.value
-    }));
+    });
+    tsm.registerService("gene.metamodel.resolver", metamodelResolver);
+    const projectMetamodels = createProjectMetamodels({
+      workspaceKind: () => {
+        const path = currentWorkspaceEntry.value?.path;
+        return path ? /\.cws$/i.test(path) ? "cwm" : "emf" : null;
+      },
+      sources: () => metamodelSources.items.value,
+      modelLocations: () => toArray(getGlobalEditorConfig()?.modelSources?.value).filter((source) => readFeature(source, "enabled") !== false).map((source) => String(readFeature(source, "location") ?? "")).filter(Boolean),
+      workspacePath: () => currentWorkspaceEntry.value?.path ?? null,
+      registryPackages: () => (modelBrowserComposables.value ?? tsm.getService("ui.model-browser.composables"))?.useSharedModelRegistry?.()?.allPackages?.value ?? [],
+      resolve: (nsURIs) => metamodelResolver.resolve(nsURIs)
+    });
+    tsm.registerService(PROJECT_METAMODELS, projectMetamodels);
     const instanceTreeComposables = shallowRef$1(null);
     const modelBrowserComposables = shallowRef$1(null);
     const metamodelerComposables = shallowRef$1(null);
@@ -22167,6 +22244,11 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           }
         }
         await loadModelsFromEditorConfig(entry);
+        try {
+          await projectMetamodels.ensureLoaded();
+        } catch (e) {
+          console.warn("[App] Loading the project metamodels failed:", e);
+        }
         await loadWorkspaceConstraintFiles(entry);
         await configureCascadeResolver();
         await loadInstancesFromEditorConfig(entry);

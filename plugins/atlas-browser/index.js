@@ -15,6 +15,8 @@ const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
 const FILE_SOURCE_PROVIDERS = serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
 
+serviceId("gene.workspace.metamodels");
+
 const contributed = [];
 let deactivated = false;
 function contribute(context, id, item) {

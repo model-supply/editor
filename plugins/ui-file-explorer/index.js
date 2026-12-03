@@ -3226,6 +3226,8 @@ serviceId("gene.resolver.kinds");
 const FILE_SOURCE_PROVIDERS = serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
 
+serviceId("gene.workspace.metamodels");
+
 const index = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
   __proto__: null,
   FILE_SOURCE_PROVIDERS

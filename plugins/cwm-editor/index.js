@@ -1,7 +1,7 @@
 const { toRaw, shallowRef, ref: ref$1, onBeforeUnmount, shallowReactive, watch, reactive, inject: inject$1, computed, onMounted, nextTick, provide, markRaw, defineComponent: defineComponent$1, h: h$1 } = __tsm__.require('vue');
 const { defineComponent, openBlock, createElementBlock, createElementVNode, unref, createCommentVNode, Fragment, renderList, toDisplayString, createBlock, isRef, withCtx, createVNode, withKeys, withModifiers, normalizeClass, createTextVNode, normalizeStyle, createStaticVNode, withDirectives, vModelSelect, vShow, Teleport, vModelText, vModelRadio, vModelCheckbox, renderSlot, resolveDynamicComponent, createSlots } = __tsm__.require('vue');
 const { BasicResourceSet, XMIResource, URI: URI$1, EPackageRegistry, EResourceSetImpl, EcoreUtil, NotificationType, EContentAdapter, getEcorePackage } = __tsm__.require('@emfts/core');
-const { Dialog, Dropdown, InputText, Button, ProgressBar, Checkbox, ContextMenu, Textarea, Menu } = __tsm__.require('primevue');
+const { Dialog, Dropdown, InputText, Button, ProgressBar, Checkbox, ContextMenu, Menu } = __tsm__.require('primevue');
 const { serviceId } = __tsm__.require('@eclipse-daanse/tsm');
 
 const BUSINESS_INFORMATION = "businessinformation";
@@ -2385,20 +2385,20 @@ function applyBackendDefaults(object, defaults) {
   }
 }
 
-const _hoisted_1$z = ["data-testid"];
-const _hoisted_2$z = { key: 0 };
-const _hoisted_3$x = {
+const _hoisted_1$y = ["data-testid"];
+const _hoisted_2$y = { key: 0 };
+const _hoisted_3$w = {
   key: 1,
   class: "col-nav",
   title: "Navigierbar"
 };
-const _hoisted_4$x = ["data-testid"];
-const _hoisted_5$u = { class: "col-name" };
-const _hoisted_6$u = { class: "name-cell" };
-const _hoisted_7$t = ["onClick"];
-const _hoisted_8$q = ["value", "onChange"];
-const _hoisted_9$p = { class: "col-type" };
-const _hoisted_10$p = ["value", "onPointerdown", "onFocus", "onChange"];
+const _hoisted_4$w = ["data-testid"];
+const _hoisted_5$t = { class: "col-name" };
+const _hoisted_6$t = { class: "name-cell" };
+const _hoisted_7$s = ["onClick"];
+const _hoisted_8$p = ["value", "onChange"];
+const _hoisted_9$o = { class: "col-type" };
+const _hoisted_10$o = ["value", "onPointerdown", "onFocus", "onChange"];
 const _hoisted_11$o = { value: -1 };
 const _hoisted_12$o = ["value"];
 const _hoisted_13$m = ["value"];
@@ -2416,7 +2416,7 @@ const _hoisted_21$g = {
 const _hoisted_22$e = ["checked", "onChange"];
 const _hoisted_23$c = { class: "col-desc" };
 const _hoisted_24$b = ["value", "onChange"];
-const _sfc_main$C = /* @__PURE__ */ defineComponent({
+const _sfc_main$B = /* @__PURE__ */ defineComponent({
   __name: "AttributesTable",
   props: {
     object: {},
@@ -2491,8 +2491,8 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             )),
-            unref(ends) ? (openBlock(), createElementBlock("th", _hoisted_2$z, "Aggregation")) : createCommentVNode("v-if", true),
-            unref(ends) ? (openBlock(), createElementBlock("th", _hoisted_3$x, "Navigierbar")) : createCommentVNode("v-if", true),
+            unref(ends) ? (openBlock(), createElementBlock("th", _hoisted_2$y, "Aggregation")) : createCommentVNode("v-if", true),
+            unref(ends) ? (openBlock(), createElementBlock("th", _hoisted_3$w, "Navigierbar")) : createCommentVNode("v-if", true),
             _cache[4] || (_cache[4] = createElementVNode(
               "th",
               null,
@@ -2511,22 +2511,22 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
                 key: row.name,
                 "data-testid": `${__props.testId}.Row@${unref(slug)(row.name)}`
               }, [
-                createElementVNode("td", _hoisted_5$u, [
-                  createElementVNode("span", _hoisted_6$u, [
+                createElementVNode("td", _hoisted_5$t, [
+                  createElementVNode("span", _hoisted_6$t, [
                     createElementVNode("a", {
                       class: "go",
                       title: "Attribut wählen",
                       onClick: ($event) => unref(editing).select(row.attribute)
-                    }, "›", 8, _hoisted_7$t),
+                    }, "›", 8, _hoisted_7$s),
                     createElementVNode("input", {
                       class: "mono",
                       value: row.name,
                       "aria-label": "Name",
                       onChange: ($event) => onName(row, $event)
-                    }, null, 40, _hoisted_8$q)
+                    }, null, 40, _hoisted_8$p)
                   ])
                 ]),
-                createElementVNode("td", _hoisted_9$p, [
+                createElementVNode("td", _hoisted_9$o, [
                   createElementVNode("select", {
                     class: "mono",
                     value: typeIndex(row),
@@ -2558,7 +2558,7 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
                       key: 1,
                       value: typeIndex(row)
                     }, toDisplayString(unref(typeLabels)[typeIndex(row)]), 9, _hoisted_13$m)) : createCommentVNode("v-if", true)
-                  ], 40, _hoisted_10$p)
+                  ], 40, _hoisted_10$o)
                 ]),
                 createElementVNode("td", _hoisted_14$k, [
                   createElementVNode("span", {
@@ -2628,13 +2628,13 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
                     onChange: ($event) => onDescription(row, $event)
                   }, null, 40, _hoisted_24$b)
                 ])
-              ], 8, _hoisted_4$x);
+              ], 8, _hoisted_4$w);
             }),
             128
             /* KEYED_FRAGMENT */
           ))
         ])
-      ], 8, _hoisted_1$z);
+      ], 8, _hoisted_1$y);
     };
   }
 });
@@ -2647,7 +2647,7 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-const AttributesTable = /* @__PURE__ */ _export_sfc(_sfc_main$C, [["__scopeId", "data-v-7240e069"]]);
+const AttributesTable = /* @__PURE__ */ _export_sfc(_sfc_main$B, [["__scopeId", "data-v-7240e069"]]);
 
 const REFERENCE_CLASSES = ["Description", "Document", "ResponsibleParty", "Measurement", "ChangeRequest"];
 function crumbsOf(o) {
@@ -2897,22 +2897,22 @@ function createChild(parent, feature, eClass, index) {
   return created;
 }
 
-const _hoisted_1$y = { class: "create-child" };
-const _hoisted_2$y = { class: "where" };
-const _hoisted_3$w = {
+const _hoisted_1$x = { class: "create-child" };
+const _hoisted_2$x = { class: "where" };
+const _hoisted_3$v = {
   key: 1,
   class: "feature-fixed"
 };
-const _hoisted_4$w = { class: "list" };
-const _hoisted_5$t = {
+const _hoisted_4$v = { class: "list" };
+const _hoisted_5$s = {
   key: 0,
   class: "group"
 };
-const _hoisted_6$t = ["onClick"];
-const _hoisted_7$s = ["src"];
-const _hoisted_8$p = { class: "name" };
-const _hoisted_9$o = ["onClick"];
-const _hoisted_10$o = ["src"];
+const _hoisted_6$s = ["onClick"];
+const _hoisted_7$r = ["src"];
+const _hoisted_8$o = { class: "name" };
+const _hoisted_9$n = ["onClick"];
+const _hoisted_10$n = ["src"];
 const _hoisted_11$n = { class: "name" };
 const _hoisted_12$n = { class: "package" };
 const _hoisted_13$l = {
@@ -2920,7 +2920,7 @@ const _hoisted_13$l = {
   class: "empty"
 };
 const _hoisted_14$j = { class: "counter" };
-const _sfc_main$B = /* @__PURE__ */ defineComponent({
+const _sfc_main$A = /* @__PURE__ */ defineComponent({
   __name: "CreateChildDialog",
   props: {
     parent: {},
@@ -3010,8 +3010,8 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
           })
         ]),
         default: withCtx(() => [
-          createElementVNode("div", _hoisted_1$y, [
-            createElementVNode("div", _hoisted_2$y, [
+          createElementVNode("div", _hoisted_1$x, [
+            createElementVNode("div", _hoisted_2$x, [
               _cache[5] || (_cache[5] = createElementVNode(
                 "span",
                 { class: "label" },
@@ -3030,7 +3030,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
                 "aria-label": "Feature"
               }, null, 8, ["modelValue", "options"])) : unref(chosenFeature) ? (openBlock(), createElementBlock(
                 "code",
-                _hoisted_3$w,
+                _hoisted_3$v,
                 toDisplayString(unref(chosenFeature).getName()),
                 1
                 /* TEXT */
@@ -3045,10 +3045,10 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
               "aria-label": "Klasse suchen",
               onKeydown: withKeys(withModifiers(pickFirst, ["prevent"]), ["enter"])
             }, null, 8, ["modelValue", "onKeydown"]),
-            createElementVNode("div", _hoisted_4$w, [
+            createElementVNode("div", _hoisted_4$v, [
               unref(near).length ? (openBlock(), createElementBlock(
                 "div",
-                _hoisted_5$t,
+                _hoisted_5$s,
                 toDisplayString(unref(groups).nearLabel),
                 1
                 /* TEXT */
@@ -3068,7 +3068,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
                       src: iconOf(c).iconDataUrl,
                       class: "icon",
                       alt: ""
-                    }, null, 8, _hoisted_7$s)) : (openBlock(), createElementBlock(
+                    }, null, 8, _hoisted_7$r)) : (openBlock(), createElementBlock(
                       "i",
                       {
                         key: 1,
@@ -3080,12 +3080,12 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
                     )),
                     createElementVNode(
                       "span",
-                      _hoisted_8$p,
+                      _hoisted_8$o,
                       toDisplayString(c.getName()),
                       1
                       /* TEXT */
                     )
-                  ], 8, _hoisted_6$t);
+                  ], 8, _hoisted_6$s);
                 }),
                 128
                 /* KEYED_FRAGMENT */
@@ -3138,7 +3138,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
                               src: iconOf(c).iconDataUrl,
                               class: "icon",
                               alt: ""
-                            }, null, 8, _hoisted_10$o)) : (openBlock(), createElementBlock(
+                            }, null, 8, _hoisted_10$n)) : (openBlock(), createElementBlock(
                               "i",
                               {
                                 key: 1,
@@ -3162,7 +3162,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
                               1
                               /* TEXT */
                             )
-                          ], 8, _hoisted_9$o);
+                          ], 8, _hoisted_9$n);
                         }),
                         128
                         /* KEYED_FRAGMENT */
@@ -3199,7 +3199,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CreateChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$B, [["__scopeId", "data-v-767543c7"]]);
+const CreateChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$A, [["__scopeId", "data-v-767543c7"]]);
 
 const actions = reactive([]);
 const actionRegistry = {
@@ -3333,16 +3333,16 @@ const BUILT_IN = [
 ];
 BUILT_IN.forEach((a) => actionRegistry.register(a));
 
-const _hoisted_1$x = { class: "columns" };
-const _hoisted_2$x = ["data-testid"];
-const _hoisted_3$v = ["data-testid"];
-const _hoisted_4$v = { class: "col-name" };
-const _hoisted_5$s = { class: "name-cell" };
-const _hoisted_6$s = ["onClick"];
-const _hoisted_7$r = ["value", "onChange"];
-const _hoisted_8$o = ["title"];
-const _hoisted_9$n = ["onClick"];
-const _hoisted_10$n = { class: "col-type" };
+const _hoisted_1$w = { class: "columns" };
+const _hoisted_2$w = ["data-testid"];
+const _hoisted_3$u = ["data-testid"];
+const _hoisted_4$u = { class: "col-name" };
+const _hoisted_5$r = { class: "name-cell" };
+const _hoisted_6$r = ["onClick"];
+const _hoisted_7$q = ["value", "onChange"];
+const _hoisted_8$n = ["title"];
+const _hoisted_9$m = ["onClick"];
+const _hoisted_10$m = { class: "col-type" };
 const _hoisted_11$m = ["value", "onChange"];
 const _hoisted_12$m = { value: -1 };
 const _hoisted_13$k = ["value"];
@@ -3354,7 +3354,7 @@ const _hoisted_18$h = ["value"];
 const _hoisted_19$g = { class: "col-desc" };
 const _hoisted_20$f = ["value", "onChange"];
 const _hoisted_21$f = ["data-testid"];
-const _sfc_main$A = /* @__PURE__ */ defineComponent({
+const _sfc_main$z = /* @__PURE__ */ defineComponent({
   __name: "ColumnsTable",
   props: {
     table: {},
@@ -3404,7 +3404,7 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
       editing.change(() => setColumnDescription(props.table.object, col.column, body, editing.descriptionClass.value));
     }
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$x, [
+      return openBlock(), createElementBlock("div", _hoisted_1$w, [
         __props.table.columns.length ? (openBlock(), createElementBlock("table", {
           key: 0,
           class: "columns-table",
@@ -3435,19 +3435,19 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
                   key: col.name,
                   "data-testid": __props.testId ? `${__props.testId}.Row@${unref(slug)(col.name)}` : void 0
                 }, [
-                  createElementVNode("td", _hoisted_4$v, [
-                    createElementVNode("span", _hoisted_5$s, [
+                  createElementVNode("td", _hoisted_4$u, [
+                    createElementVNode("span", _hoisted_5$r, [
                       createElementVNode("a", {
                         class: "go",
                         title: "Spalte wählen",
                         onClick: ($event) => unref(editing).select(col.column)
-                      }, "›", 8, _hoisted_6$s),
+                      }, "›", 8, _hoisted_6$r),
                       createElementVNode("input", {
                         class: "mono",
                         value: col.name,
                         "aria-label": "Name",
                         onChange: ($event) => onName(col, $event)
-                      }, null, 40, _hoisted_7$r)
+                      }, null, 40, _hoisted_7$q)
                     ]),
                     col.foreignKey ? (openBlock(), createElementBlock("span", {
                       key: 0,
@@ -3462,10 +3462,10 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
                       createElementVNode("a", {
                         class: "link",
                         onClick: ($event) => unref(editing).select(col.foreignKeyTable)
-                      }, toDisplayString(col.foreignKey), 9, _hoisted_9$n)
-                    ], 8, _hoisted_8$o)) : createCommentVNode("v-if", true)
+                      }, toDisplayString(col.foreignKey), 9, _hoisted_9$m)
+                    ], 8, _hoisted_8$n)) : createCommentVNode("v-if", true)
                   ]),
-                  createElementVNode("td", _hoisted_10$n, [
+                  createElementVNode("td", _hoisted_10$m, [
                     createElementVNode("select", {
                       class: "mono",
                       value: typeIndex(col),
@@ -3529,13 +3529,13 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
                       onChange: ($event) => onDescription(col, $event)
                     }, null, 40, _hoisted_20$f)
                   ])
-                ], 8, _hoisted_3$v);
+                ], 8, _hoisted_3$u);
               }),
               128
               /* KEYED_FRAGMENT */
             ))
           ])
-        ], 8, _hoisted_2$x)) : createCommentVNode("v-if", true),
+        ], 8, _hoisted_2$w)) : createCommentVNode("v-if", true),
         createElementVNode("button", {
           type: "button",
           class: "add-column",
@@ -3547,7 +3547,7 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ColumnsTable = /* @__PURE__ */ _export_sfc(_sfc_main$A, [["__scopeId", "data-v-f8b773dd"]]);
+const ColumnsTable = /* @__PURE__ */ _export_sfc(_sfc_main$z, [["__scopeId", "data-v-f8b773dd"]]);
 
 function sf(o, name) {
   const f = o.eClass().getEStructuralFeature(name);
@@ -5964,16 +5964,16 @@ function portOut(n, side) {
   }
 }
 
-const _hoisted_1$w = ["id"];
-const _hoisted_2$w = ["transform"];
-const _hoisted_3$u = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick"];
-const _hoisted_4$u = ["width", "height"];
-const _hoisted_5$r = ["width", "height"];
-const _hoisted_6$r = ["y1", "x2", "y2"];
-const _hoisted_7$q = ["x"];
-const _hoisted_8$n = ["x"];
-const _hoisted_9$m = ["x"];
-const _hoisted_10$m = ["x"];
+const _hoisted_1$v = ["id"];
+const _hoisted_2$v = ["transform"];
+const _hoisted_3$t = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick"];
+const _hoisted_4$t = ["width", "height"];
+const _hoisted_5$q = ["width", "height"];
+const _hoisted_6$q = ["y1", "x2", "y2"];
+const _hoisted_7$p = ["x"];
+const _hoisted_8$m = ["x"];
+const _hoisted_9$l = ["x"];
+const _hoisted_10$l = ["x"];
 const _hoisted_11$l = ["x"];
 const _hoisted_12$l = ["transform"];
 const _hoisted_13$j = ["x", "width"];
@@ -6053,9 +6053,9 @@ const _hoisted_61$5 = ["x"];
 const _hoisted_62$5 = ["x"];
 const _hoisted_63$5 = ["x"];
 const _hoisted_64$5 = ["x"];
-const _hoisted_65$4 = ["d"];
-const _hoisted_66$3 = ["d"];
-const _hoisted_67$3 = ["d"];
+const _hoisted_65$5 = ["d"];
+const _hoisted_66$4 = ["d"];
+const _hoisted_67$4 = ["d"];
 const _hoisted_68$2 = ["cx", "cy"];
 const _hoisted_69$2 = ["d"];
 const _hoisted_70$2 = ["cx", "cy"];
@@ -6080,7 +6080,7 @@ const ARROW_LENGTH = 16;
 const TSROUTER_LIMIT = 50;
 const NOTE_COLS = 36;
 const NOTE_LINES = 8;
-const _sfc_main$z = /* @__PURE__ */ defineComponent({
+const _sfc_main$y = /* @__PURE__ */ defineComponent({
   __name: "DiagramRenderer",
   props: {
     laidOut: {},
@@ -6843,7 +6843,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                     4
                     /* STYLE */
                   )
-                ], 8, _hoisted_1$w);
+                ], 8, _hoisted_1$v);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -6916,7 +6916,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                     height: node.h,
                     rx: "4",
                     ry: "4"
-                  }, null, 8, _hoisted_4$u),
+                  }, null, 8, _hoisted_4$t),
                   createElementVNode("rect", {
                     class: "header",
                     x: "0",
@@ -6926,7 +6926,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                     rx: "4",
                     ry: "4",
                     style: normalizeStyle({ fill: node.headerColor, fillOpacity: 0.16 })
-                  }, null, 12, _hoisted_5$r),
+                  }, null, 12, _hoisted_5$q),
                   createElementVNode("line", {
                     x1: "0",
                     y1: unref(HEADER_H),
@@ -6934,7 +6934,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                     y2: unref(HEADER_H),
                     class: "header-rule",
                     style: normalizeStyle({ stroke: node.headerColor })
-                  }, null, 12, _hoisted_6$r),
+                  }, null, 12, _hoisted_6$q),
                   node.icon ? (openBlock(), createElementBlock(
                     "text",
                     {
@@ -6956,12 +6956,12 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                         x: node.icon ? 28 : 10,
                         y: "15",
                         class: normalizeClass(["title-dark", { italic: node.italic }])
-                      }, toDisplayString(node.name), 11, _hoisted_7$q),
+                      }, toDisplayString(node.name), 11, _hoisted_7$p),
                       createElementVNode("text", {
                         x: node.icon ? 28 : 10,
                         y: "27",
                         class: "subtitle-dim"
-                      }, toDisplayString(node.subtitle), 9, _hoisted_8$n)
+                      }, toDisplayString(node.subtitle), 9, _hoisted_8$m)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -6973,12 +6973,12 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                         x: node.icon ? 28 : 10,
                         y: "14",
                         class: "kind"
-                      }, toDisplayString(node.stereotype), 9, _hoisted_9$m),
+                      }, toDisplayString(node.stereotype), 9, _hoisted_9$l),
                       createElementVNode("text", {
                         x: node.icon ? 28 : 10,
                         y: "27",
                         class: normalizeClass(["title-dark", { italic: node.italic }])
-                      }, toDisplayString(node.name), 11, _hoisted_10$m)
+                      }, toDisplayString(node.name), 11, _hoisted_10$l)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -7045,7 +7045,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                       /* CACHED */
                     )
                   ])], 8, _hoisted_15$g)) : createCommentVNode("v-if", true)
-                ], 42, _hoisted_3$u);
+                ], 42, _hoisted_3$t);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -7560,7 +7560,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                               createElementVNode("path", {
                                 d: `M${br.x + 4},${br.topY} L${br.x + 4},${br.bottomY}`,
                                 class: "bracket-line"
-                              }, null, 8, _hoisted_65$4),
+                              }, null, 8, _hoisted_65$5),
                               (openBlock(true), createElementBlock(
                                 Fragment,
                                 null,
@@ -7569,7 +7569,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                                     key: ti,
                                     d: `M${br.x - 2},${ty} L${br.x + 4},${ty}`,
                                     class: "bracket-line"
-                                  }, null, 8, _hoisted_66$3);
+                                  }, null, 8, _hoisted_66$4);
                                 }),
                                 128
                                 /* KEYED_FRAGMENT */
@@ -7577,7 +7577,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
                               createElementVNode("path", {
                                 d: `M${br.x - 2},${br.sourceY} L${br.x + 4},${br.sourceY}`,
                                 class: "bracket-line"
-                              }, null, 8, _hoisted_67$3),
+                              }, null, 8, _hoisted_67$4),
                               createElementVNode("circle", {
                                 cx: br.x - 2,
                                 cy: br.sourceY,
@@ -7693,7 +7693,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
               y2: unref(connecting).y,
               class: "connect-band"
             }, null, 8, _hoisted_80$2)) : createCommentVNode("v-if", true)
-          ], 8, _hoisted_2$w)
+          ], 8, _hoisted_2$v)
         ],
         34
         /* CLASS, NEED_HYDRATION */
@@ -7702,7 +7702,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
   }
 });
 
-const DiagramRenderer = /* @__PURE__ */ _export_sfc(_sfc_main$z, [["__scopeId", "data-v-1db52597"]]);
+const DiagramRenderer = /* @__PURE__ */ _export_sfc(_sfc_main$y, [["__scopeId", "data-v-1db52597"]]);
 
 const diagrammodelEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--\n  Declarative diagram projection model — the model-driven analog of uimodel.ecore.\n  A DiagramModel maps a domain model (any EMF model) to an ELK graph: which\n  EClass becomes a node, which feature provides the label/rows, which reference\n  pair becomes an edge. A generic interpreter executes this against a domain\n  EObject at runtime (see src/diagram/interpret.ts) — no per-domain code.\n\n  All *feature* references (labelFeature, detailFeature, from, sourcePath,\n  targetPath, whenFeature, fromPath) are typed EReferences pointing into\n  http://www.eclipse.org/emf/2002/Ecore — following the same pattern as\n  uimodel.ecore (WidgetComponent.feature → EStructuralFeature, etc.).\n  Ordered multi-valued references (upperBound=\"-1\") represent traversal paths,\n  e.g. fromPath = [Database.tables, Table.foreignKeys].\n-->\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\"\n    xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\"\n    name=\"diagrammodel\" nsURI=\"http://diagrammodel/1.0\" nsPrefix=\"diagrammodel\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramModel\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Typed reference to the root EClass of the domain model being visualised -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\"\n        upperBound=\"-1\" eType=\"#//LayoutOption\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"nodes\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"edges\"\n        upperBound=\"-1\" eType=\"#//EdgeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"styles\"\n        upperBound=\"-1\" eType=\"#//DiagramStyle\" containment=\"true\"/>\n      <!-- Settings of the diagram, like the feature records of daanse: what is shown and how -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"switches\" upperBound=\"-1\"\n        eType=\"#//Switch\" containment=\"true\"/>\n    <!-- Named settings combinations (minimal, full, ...); the first is the default -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"presets\" upperBound=\"-1\"\n        eType=\"#//Preset\" containment=\"true\"/>\n      <!-- Which objects show this diagram, from which root, focused on which objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"bindings\" upperBound=\"-1\"\n        eType=\"#//Binding\" containment=\"true\"/>\n      <!-- The note of an element (a UML note, shown while the element is hovered): a text read from\n           a node's or an edge's object, e.g. the body of a Description of type remark about it -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"noteValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LayoutOption\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An ELK layout option, e.g. key='elk.algorithm' value='layered'.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"key\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"NodeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects each domain object reached by 'from' into a diagram node. 'from' is an ordered list of EReferences forming a path from the diagram root (e.g. [Database.tables]).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional stereotype/kind label shown above the node title, e.g. «Class» -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"stereotype\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional small type-icon glyph rendered in the header next to the kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional feature rendered as a small subtitle under the title (e.g. EPackage.nsURI) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subtitleFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- A \"group\" node has no domain object of its own: it is a synthetic visual\n         bucket (e.g. DATATYPES) whose `children` are built from the PARENT object.\n         groupLabel is the fixed header text. -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"group\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"groupLabel\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter: only objects whose eClass is exactly this\n         EClass become nodes (discriminate e.g. EClass vs EEnum vs EDataType). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <!-- Optional filter: only domain objects for which this OCL/JS expression is\n         true become nodes (enables type discrimination, e.g. self.abstract). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"condition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Ordered path of EReferences from the diagram root to the node instances -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Feature whose value is rendered as the node header label -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"style\"\n        eType=\"#//DiagramStyle\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"compartments\"\n        upperBound=\"-1\" eType=\"#//Compartment\" containment=\"true\"/>\n    <!-- Nested node mappings rendered as children inside this (container) node;\n         their 'from' path is relative to THIS node's domain object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"children\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Declarative alternative to from: a query from the parent object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Badges in the node header (TMP, SYS, abstract) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"headerBadges\" upperBound=\"-1\"\n        eType=\"#//Badge\" containment=\"true\"/>\n    <!-- Title in italics when this holds (abstract classes) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"italicWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n      <!-- ELK options for this node's own content when it is a container (direction, aspect ratio, spacing) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\" upperBound=\"-1\"\n        eType=\"#//LayoutOption\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Compartment\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A group of rows inside a node. 'from' is an ordered path of EReferences from the owning node object.\"/>\n    </eAnnotations>\n    <!-- Ordered path of EReferences from the node object to the row items -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Optional uppercase section header drawn above the rows (e.g. ATTRIBUTES) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"title\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Optional per-row filter: only row objects for which this expression is\n         true are shown (e.g. only features that declare a default value). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowCondition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Optional boolean feature → leading key icon on the row (e.g. EAttribute.iD) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"keyFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional boolean feature → trailing edge marker: true = containment\n         diamond (◆), false = navigable arrow (›). E.g. EReference.containment. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"markerFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional 3rd column: multiplicity rendered as \"lower..upper\" (-1 = *) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"lowerBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"upperBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional nested rows (e.g. operation parameters): subFrom is a path from\n         the row object, subLabel/subDetail are read off each sub-row object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subFrom\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional metaclass filter for rows (e.g. only EAttribute, only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"badges\"\n        upperBound=\"-1\" eType=\"#//Badge\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Section colour: tints the title band and the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Declarative alternative to from: a query from the node object to the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to labelFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"label\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative alternative to detailFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detail\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative row filter -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Leading icons of a row, each with its condition (PK, FK, parameter direction) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"icons\" upperBound=\"-1\"\n        eType=\"#//RowIcon\" containment=\"true\"/>\n      <!-- Connectors inside the node: from each row to the rows of the objects this query leads to (index row -> its column rows) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"links\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative alternative to subFrom: the sub-rows of a row (an operation's parameters) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subRowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative multiplicity of a row (e.g. a Value with multiplicity=true) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"multiplicityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative label of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabel\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative detail of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetail\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Expression\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A boolean expression (OCL/JS) evaluated against a domain object, e.g. language='OCL' body='self.abstract = true'. Mirrors uimodel.ecore Expression.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"language\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"body\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Badge\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An icon shown on a row when 'whenFeature' is truthy, e.g. icon='PK' whenFeature=Column.primaryKey.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- EStructuralFeature (typically EAttribute of EBoolean) evaluated for truthiness -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"whenFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Badge colour; default amber -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"EdgeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects domain objects into edges. fromPath navigates from the diagram root to the edge objects. sourcePath/targetPath navigate from the edge object to source/target node objects. All paths are ordered lists of EReferences.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Ordered path from diagram root to the objects that represent edges -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"fromPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the source node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourcePath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the target node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter for edge objects (e.g. only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional per-end decoration overriding the kind-derived marker:\n         NONE | OPEN_ARROW | TRIANGLE_HOLLOW | TRIANGLE_FILLED | DIAMOND_HOLLOW | DIAMOND_FILLED -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- SOLID | DASHED; default by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"lineStyle\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- The edge starts at the source node's row with this label among the rows showing the node's own\n         object (e.g. a reference name listed in the node) - instead of at the node -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceRow\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Colour of the line and its arrow (CSS colour), e.g. one per kind of reference; empty = by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Cardinality at the source end, computed (e.g. the multiplicity of an association end) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Cardinality at the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n      <!-- Declarative alternative to sourcePath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to targetPath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Text at the source end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Text at the target end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the source end, computed (aggregation literal mapped to DIAMOND_HOLLOW / DIAMOND_FILLED) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramStyle\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Visual style for nodes/edges.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"headerColor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"css\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Query\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A navigation from a start object: an ordered list of steps; every step maps each current object to zero or more objects.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"steps\" upperBound=\"-1\"\n        eType=\"#//Step\" containment=\"true\"/>\n      <!-- Further queries from the same start object; their results are added (partners via associations AND via generalizations) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"union\" upperBound=\"-1\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Step\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"One navigation step: follow 'feature' forward, or inverse (the objects whose 'feature' holds the current object, searched in the diagram's resource), or go to the container. 'filterClass' keeps only instances of that class or its subclasses.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"inverse\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"container\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"filterClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <!-- Keep only the objects of this step for which the condition holds -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"where\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Instead of a feature: the other objects in the same containment list as the current one (the other end of an association) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"siblings\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Keep only the n-th object of this step per current object (0-based; \"last\") -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"index\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Instead of a feature: an ancestor whose class is filterClass - \"nearest\" or \"outermost\" -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"ancestor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Condition\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A declarative condition on an object. kind: EXISTS (query not empty), EQUALS (feature at the query's end has the value or literal), SET (feature set), NOT / AND / OR (over operands), SWITCH (the diagram's switch has one of the values), EXPRESSION (escape hatch: 'expression').\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Value, literal or comma-separated switch values -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Switch name for kind SWITCH -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"operands\" upperBound=\"-1\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"expression\"\n        eType=\"#//Expression\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Value\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A text read from an object: follow 'query', read 'feature' (a referenced object gives its name), join several results with ', '; 'multiplicity' reads a CWM-style multiplicity range as lower..upper; prefix/suffix wrap a non-empty text; 'text' is a fixed text; 'fallback' stands in when nothing was read (an attribute without a multiplicity shows 1) - not when 'when' fails.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"prefix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"suffix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"multiplicity\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Shown when nothing was read; the condition still decides whether anything shows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"fallback\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Maps a literal to a text (pdk_in -> arrow) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"literalMap\" upperBound=\"-1\"\n        eType=\"#//LiteralText\" containment=\"true\"/>\n      <!-- Several values joined into one text (e.g. timing, event, orientation), with 'separator' (default a space) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"parts\" upperBound=\"-1\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"upperCase\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n      <!-- Empty text unless this holds (e.g. a switch: column types on) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LiteralText\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"literal\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"RowIcon\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A leading icon of a row: PRIMARY_KEY, FOREIGN_KEY or a free glyph in 'glyph', shown when 'when' holds for the row object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"glyph\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Switch\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A diagram setting: kind BOOLEAN (values true/false) or CHOICE (values e.g. HIDDEN, INLINE, OBJECT, BOTH).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"values\" upperBound=\"-1\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"defaultValue\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Preset\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"settings\" upperBound=\"-1\"\n        eType=\"#//Setting\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Setting\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Binding\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An object of exactly 'sourceClass' shows this diagram. 'root' leads from it to the diagram root (none: the object itself). 'focus' leads to the objects to show; without it everything under the root shows. With a focus only those objects and their containers become nodes, and only edges between shown objects are drawn. The object itself is the diagram's main object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"root\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"focus\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n</ecore:EPackage>\n";
 
@@ -7770,23 +7770,23 @@ function diagramDefinition(object, kind) {
   return p;
 }
 
-const _hoisted_1$v = ["value"];
-const _hoisted_2$v = {
+const _hoisted_1$u = ["value"];
+const _hoisted_2$u = {
   key: 1,
   class: "state skeleton",
   role: "status",
   "aria-label": "Diagramm wird gezeichnet"
 };
-const _hoisted_3$t = {
+const _hoisted_3$s = {
   key: 2,
   class: "state"
 };
-const _hoisted_4$t = {
+const _hoisted_4$s = {
   class: "state error",
   role: "alert",
   "data-testid": "cwm.Editor.Diagram.Error"
 };
-const _sfc_main$y = /* @__PURE__ */ defineComponent({
+const _sfc_main$x = /* @__PURE__ */ defineComponent({
   __name: "CwmDiagram",
   props: {
     object: {},
@@ -7892,7 +7892,7 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
                   return openBlock(), createElementBlock("option", {
                     key: v.name,
                     value: v.name
-                  }, toDisplayString(v.label), 9, _hoisted_1$v);
+                  }, toDisplayString(v.label), 9, _hoisted_1$u);
                 }),
                 128
                 /* KEYED_FRAGMENT */
@@ -7904,14 +7904,14 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
             [vModelSelect, unref(chosen)]
           ]) : createCommentVNode("v-if", true),
           createCommentVNode(" Loading: placeholder boxes where the diagram's nodes will be "),
-          unref(loading) || unref(layoutPending) ? (openBlock(), createElementBlock("div", _hoisted_2$v, [..._cache[3] || (_cache[3] = [
+          unref(loading) || unref(layoutPending) ? (openBlock(), createElementBlock("div", _hoisted_2$u, [..._cache[3] || (_cache[3] = [
             createStaticVNode('<span class="node" style="left:8%;top:14%;width:22%;height:30%;" data-v-e4d874c4></span><span class="node" style="left:42%;top:8%;width:18%;height:22%;" data-v-e4d874c4></span><span class="node" style="left:70%;top:20%;width:22%;height:34%;" data-v-e4d874c4></span><span class="node" style="left:20%;top:58%;width:24%;height:28%;" data-v-e4d874c4></span><span class="node" style="left:56%;top:62%;width:20%;height:24%;" data-v-e4d874c4></span>', 5)
-          ])])) : !unref(definition) || !unref(root) ? (openBlock(), createElementBlock("div", _hoisted_3$t, "Kein Diagramm verfügbar")) : unref(layoutError) ? (openBlock(), createElementBlock(
+          ])])) : !unref(definition) || !unref(root) ? (openBlock(), createElementBlock("div", _hoisted_3$s, "Kein Diagramm verfügbar")) : unref(layoutError) ? (openBlock(), createElementBlock(
             Fragment,
             { key: 3 },
             [
               createCommentVNode(" The layout failed: say so, with the reason, instead of a skeleton that never ends "),
-              createElementVNode("div", _hoisted_4$t, [
+              createElementVNode("div", _hoisted_4$s, [
                 _cache[4] || (_cache[4] = createElementVNode(
                   "i",
                   { class: "pi pi-exclamation-triangle" },
@@ -7954,22 +7954,22 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmDiagram = /* @__PURE__ */ _export_sfc(_sfc_main$y, [["__scopeId", "data-v-e4d874c4"]]);
+const CwmDiagram = /* @__PURE__ */ _export_sfc(_sfc_main$x, [["__scopeId", "data-v-e4d874c4"]]);
 
-const _hoisted_1$u = ["data-testid"];
-const _hoisted_2$u = {
+const _hoisted_1$t = ["data-testid"];
+const _hoisted_2$t = {
   key: 0,
   class: "toolbar"
 };
-const _hoisted_3$s = { class: "tool-title" };
-const _hoisted_4$s = { class: "head" };
-const _hoisted_5$q = ["data-testid"];
-const _hoisted_6$q = {
+const _hoisted_3$r = { class: "tool-title" };
+const _hoisted_4$r = { class: "head" };
+const _hoisted_5$p = ["data-testid"];
+const _hoisted_6$p = {
   key: 1,
   class: "canvas"
 };
-const _hoisted_7$p = ["data-testid", "aria-pressed", "title"];
-const _sfc_main$x = /* @__PURE__ */ defineComponent({
+const _hoisted_7$o = ["data-testid", "aria-pressed", "title"];
+const _sfc_main$w = /* @__PURE__ */ defineComponent({
   __name: "DiagramArea",
   props: {
     title: {},
@@ -8002,10 +8002,10 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
               "data-testid": __props.testId,
               "data-wire-kind": "REGION"
             }, [
-              unref(expanded) ? (openBlock(), createElementBlock("div", _hoisted_2$u, [
+              unref(expanded) ? (openBlock(), createElementBlock("div", _hoisted_2$t, [
                 createElementVNode(
                   "span",
-                  _hoisted_3$s,
+                  _hoisted_3$r,
                   "Diagramm: " + toDisplayString(__props.title),
                   1
                   /* TEXT */
@@ -8018,7 +8018,7 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
                   /* CACHED */
                 ))
               ])) : createCommentVNode("v-if", true),
-              createElementVNode("div", _hoisted_4$s, [
+              createElementVNode("div", _hoisted_4$r, [
                 _cache[3] || (_cache[3] = createElementVNode(
                   "i",
                   { class: "pi pi-sitemap" },
@@ -8039,9 +8039,9 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
                   class: "toggle",
                   "data-testid": `${__props.testId}.Show`,
                   onClick: _cache[0] || (_cache[0] = ($event) => shown.value = !unref(shown))
-                }, toDisplayString(unref(shown) ? "ausblenden" : "anzeigen"), 9, _hoisted_5$q)) : createCommentVNode("v-if", true)
+                }, toDisplayString(unref(shown) ? "ausblenden" : "anzeigen"), 9, _hoisted_5$p)) : createCommentVNode("v-if", true)
               ]),
-              unref(drawing) ? (openBlock(), createElementBlock("div", _hoisted_6$q, [
+              unref(drawing) ? (openBlock(), createElementBlock("div", _hoisted_6$p, [
                 createVNode(CwmDiagram, {
                   object: __props.object,
                   fill: unref(expanded),
@@ -8056,8 +8056,8 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
                 "aria-pressed": unref(expanded),
                 title: unref(expanded) ? "Zurück in die Zeile" : "Auf das ganze Fenster vergrößern",
                 onClick: _cache[1] || (_cache[1] = ($event) => expanded.value = !unref(expanded))
-              }, toDisplayString(unref(expanded) ? "⤡ Verkleinern" : "⤢ Vollbild"), 9, _hoisted_7$p)
-            ], 10, _hoisted_1$u)
+              }, toDisplayString(unref(expanded) ? "⤡ Verkleinern" : "⤢ Vollbild"), 9, _hoisted_7$o)
+            ], 10, _hoisted_1$t)
           ], 8, ["disabled"]))
         ],
         2112
@@ -8067,24 +8067,24 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
   }
 });
 
-const DiagramArea = /* @__PURE__ */ _export_sfc(_sfc_main$x, [["__scopeId", "data-v-3839959b"]]);
+const DiagramArea = /* @__PURE__ */ _export_sfc(_sfc_main$w, [["__scopeId", "data-v-3839959b"]]);
 
-const _hoisted_1$t = ["data-testid"];
-const _hoisted_2$t = {
+const _hoisted_1$s = ["data-testid"];
+const _hoisted_2$s = {
   class: "avatar",
   "aria-hidden": "true"
 };
-const _hoisted_3$r = { class: "main" };
-const _hoisted_4$r = { class: "who" };
-const _hoisted_5$p = { class: "name" };
-const _hoisted_6$p = ["title", "data-testid"];
-const _hoisted_7$o = ["value"];
-const _hoisted_8$m = {
+const _hoisted_3$q = { class: "main" };
+const _hoisted_4$q = { class: "who" };
+const _hoisted_5$o = { class: "name" };
+const _hoisted_6$o = ["title", "data-testid"];
+const _hoisted_7$n = ["value"];
+const _hoisted_8$l = {
   key: 1,
   class: "responsibility"
 };
-const _hoisted_9$l = ["data-testid"];
-const _hoisted_10$l = {
+const _hoisted_9$k = ["data-testid"];
+const _hoisted_10$k = {
   key: 0,
   class: "contact-name"
 };
@@ -8114,7 +8114,7 @@ const _hoisted_23$a = {
   class: "none"
 };
 const _hoisted_24$9 = ["data-testid"];
-const _sfc_main$w = /* @__PURE__ */ defineComponent({
+const _sfc_main$v = /* @__PURE__ */ defineComponent({
   __name: "RowContactCard",
   props: {
     object: {},
@@ -8201,16 +8201,16 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
       }, [
         createElementVNode(
           "div",
-          _hoisted_2$t,
+          _hoisted_2$s,
           toDisplayString(unref(initials)),
           1
           /* TEXT */
         ),
-        createElementVNode("div", _hoisted_3$r, [
-          createElementVNode("div", _hoisted_4$r, [
+        createElementVNode("div", _hoisted_3$q, [
+          createElementVNode("div", _hoisted_4$q, [
             createElementVNode(
               "strong",
-              _hoisted_5$p,
+              _hoisted_5$o,
               toDisplayString(unref(name) || "(ohne Namen)"),
               1
               /* TEXT */
@@ -8232,7 +8232,7 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
                 2
                 /* CLASS */
               )
-            ], 10, _hoisted_6$p)) : createCommentVNode("v-if", true)
+            ], 10, _hoisted_6$o)) : createCommentVNode("v-if", true)
           ]),
           unref(editMode) ? (openBlock(), createElementBlock("textarea", {
             key: 0,
@@ -8242,9 +8242,9 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
             placeholder: "Zuständigkeit",
             "aria-label": "Zuständigkeit",
             onChange: setResponsibility
-          }, null, 40, _hoisted_7$o)) : unref(responsibility) ? (openBlock(), createElementBlock(
+          }, null, 40, _hoisted_7$n)) : unref(responsibility) ? (openBlock(), createElementBlock(
             "div",
-            _hoisted_8$m,
+            _hoisted_8$l,
             toDisplayString(unref(responsibility)),
             1
             /* TEXT */
@@ -8258,7 +8258,7 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
                 class: "contact",
                 "data-testid": `${__props.testId}.Contact@${n}`
               }, [
-                unref(contacts).length > 1 || unref(editMode) ? (openBlock(), createElementBlock("div", _hoisted_10$l, [
+                unref(contacts).length > 1 || unref(editMode) ? (openBlock(), createElementBlock("div", _hoisted_10$k, [
                   createTextVNode(
                     toDisplayString(c.name || "Kontakt") + " ",
                     1
@@ -8412,7 +8412,7 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
                     /* KEYED_FRAGMENT */
                   ))
                 ])) : createCommentVNode("v-if", true)
-              ], 8, _hoisted_9$l);
+              ], 8, _hoisted_9$k);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -8426,12 +8426,12 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
             onClick: newContact
           }, "+ Kontakt", 8, _hoisted_24$9)) : createCommentVNode("v-if", true)
         ])
-      ], 10, _hoisted_1$t);
+      ], 10, _hoisted_1$s);
     };
   }
 });
 
-const RowContactCard = /* @__PURE__ */ _export_sfc(_sfc_main$w, [["__scopeId", "data-v-e37e036e"]]);
+const RowContactCard = /* @__PURE__ */ _export_sfc(_sfc_main$v, [["__scopeId", "data-v-e37e036e"]]);
 
 const RELATIONAL$1 = "cwm/1.1/resource/relational";
 const BUSINESSINFO$1 = "cwm/1.1/foundation/businessinformation";
@@ -8784,26 +8784,26 @@ function createJumps(tsm, filePath, current, resource) {
   };
 }
 
-const _hoisted_1$s = ["data-testid"];
-const _hoisted_2$s = {
+const _hoisted_1$r = ["data-testid"];
+const _hoisted_2$r = {
   key: 0,
   class: "section-title"
 };
-const _hoisted_3$q = { key: 1 };
-const _hoisted_4$q = {
+const _hoisted_3$p = { key: 1 };
+const _hoisted_4$p = {
   key: 0,
   class: "jump-head"
 };
-const _hoisted_5$o = ["data-testid", "title", "onClick", "onMouseenter"];
-const _hoisted_6$o = { class: "name" };
-const _hoisted_7$n = {
+const _hoisted_5$n = ["data-testid", "title", "onClick", "onMouseenter"];
+const _hoisted_6$n = { class: "name" };
+const _hoisted_7$m = {
   key: 0,
   class: "pi pi-user party-icon",
   title: "Responsible Party – Visitenkarte beim Darüberfahren"
 };
-const _hoisted_8$l = ["title"];
-const _hoisted_9$k = { class: "path" };
-const _hoisted_10$k = {
+const _hoisted_8$k = ["title"];
+const _hoisted_9$j = { class: "path" };
+const _hoisted_10$j = {
   key: 0,
   class: "sep"
 };
@@ -8830,7 +8830,7 @@ const _hoisted_21$c = {
 };
 const _hoisted_22$b = ["disabled"];
 const CARD_WIDTH = 560;
-const _sfc_main$v = /* @__PURE__ */ defineComponent({
+const _sfc_main$u = /* @__PURE__ */ defineComponent({
   __name: "ReferencesTable",
   props: {
     object: {},
@@ -8899,8 +8899,8 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
         "data-testid": __props.testId,
         "data-wire-kind": "TABLE"
       }, [
-        unref(rows).length ? (openBlock(), createElementBlock("div", _hoisted_2$s, "Siehe auch")) : createCommentVNode("v-if", true),
-        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_3$q, [
+        unref(rows).length ? (openBlock(), createElementBlock("div", _hoisted_2$r, "Siehe auch")) : createCommentVNode("v-if", true),
+        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_3$p, [
           createElementVNode("thead", null, [
             createElementVNode("tr", null, [
               _cache[3] || (_cache[3] = createElementVNode(
@@ -8931,7 +8931,7 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
                 -1
                 /* CACHED */
               )),
-              unref(jumps) ? (openBlock(), createElementBlock("th", _hoisted_4$q, "Ansicht")) : createCommentVNode("v-if", true)
+              unref(jumps) ? (openBlock(), createElementBlock("th", _hoisted_4$p, "Ansicht")) : createCommentVNode("v-if", true)
             ])
           ]),
           createElementVNode("tbody", null, [
@@ -8948,8 +8948,8 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
                   onMouseenter: ($event) => showCard(r.object, $event),
                   onMouseleave: hideCard
                 }, [
-                  createElementVNode("td", _hoisted_6$o, [
-                    unref(isResponsibleParty)(r.object) ? (openBlock(), createElementBlock("i", _hoisted_7$n)) : createCommentVNode("v-if", true),
+                  createElementVNode("td", _hoisted_6$n, [
+                    unref(isResponsibleParty)(r.object) ? (openBlock(), createElementBlock("i", _hoisted_7$m)) : createCommentVNode("v-if", true),
                     createTextVNode(
                       toDisplayString(r.name),
                       1
@@ -8959,9 +8959,9 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
                       key: 1,
                       class: "via",
                       title: `Verweist auf ${r.via.join(", ")}`
-                    }, " → " + toDisplayString(r.via.join(", ")), 9, _hoisted_8$l)) : createCommentVNode("v-if", true)
+                    }, " → " + toDisplayString(r.via.join(", ")), 9, _hoisted_8$k)) : createCommentVNode("v-if", true)
                   ]),
-                  createElementVNode("td", _hoisted_9$k, [
+                  createElementVNode("td", _hoisted_9$j, [
                     (openBlock(true), createElementBlock(
                       Fragment,
                       null,
@@ -8970,7 +8970,7 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
                           Fragment,
                           { key: ci },
                           [
-                            ci > 0 ? (openBlock(), createElementBlock("span", _hoisted_10$k, " › ")) : createCommentVNode("v-if", true),
+                            ci > 0 ? (openBlock(), createElementBlock("span", _hoisted_10$j, " › ")) : createCommentVNode("v-if", true),
                             createElementVNode("a", {
                               class: "crumb",
                               title: `${c.name} wählen`,
@@ -9032,7 +9032,7 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
                       /* KEYED_FRAGMENT */
                     ))
                   ])) : createCommentVNode("v-if", true)
-                ], 42, _hoisted_5$o);
+                ], 42, _hoisted_5$n);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -9141,26 +9141,26 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
             ])
           ])) : createCommentVNode("v-if", true)
         ]))
-      ], 8, _hoisted_1$s);
+      ], 8, _hoisted_1$r);
     };
   }
 });
 
-const ReferencesTable = /* @__PURE__ */ _export_sfc(_sfc_main$v, [["__scopeId", "data-v-b2e09162"]]);
+const ReferencesTable = /* @__PURE__ */ _export_sfc(_sfc_main$u, [["__scopeId", "data-v-b2e09162"]]);
 
-const _hoisted_1$r = ["data-testid"];
-const _hoisted_2$r = { class: "block-head" };
-const _hoisted_3$p = ["for", "title"];
-const _hoisted_4$p = {
+const _hoisted_1$q = ["data-testid"];
+const _hoisted_2$q = { class: "block-head" };
+const _hoisted_3$o = ["for", "title"];
+const _hoisted_4$o = {
   key: 0,
   class: "hidden-mark"
 };
-const _hoisted_5$n = ["onClick"];
-const _hoisted_6$n = ["title", "data-testid", "onClick"];
-const _hoisted_7$m = ["aria-label", "data-testid", "onClick"];
-const _hoisted_8$k = ["data-testid", "onClick"];
-const _hoisted_9$j = ["data-testid"];
-const _hoisted_10$j = ["id", "data-testid", "placeholder", "onKeydown"];
+const _hoisted_5$m = ["onClick"];
+const _hoisted_6$m = ["title", "data-testid", "onClick"];
+const _hoisted_7$l = ["aria-label", "data-testid", "onClick"];
+const _hoisted_8$j = ["data-testid", "onClick"];
+const _hoisted_9$i = ["data-testid"];
+const _hoisted_10$i = ["id", "data-testid", "placeholder", "onKeydown"];
 const _hoisted_11$i = ["data-testid"];
 const _hoisted_12$i = {
   key: 0,
@@ -9191,7 +9191,7 @@ const _hoisted_24$8 = ["id", "type", "value", "placeholder", "title", "list", "o
 const _hoisted_25$7 = ["id"];
 const _hoisted_26$6 = ["value"];
 const _hoisted_27$6 = { class: "col-type" };
-const _sfc_main$u = /* @__PURE__ */ defineComponent({
+const _sfc_main$t = /* @__PURE__ */ defineComponent({
   __name: "RowFields",
   props: {
     object: {},
@@ -9259,7 +9259,7 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                 class: normalizeClass(["text-block", { unset: !f.isSet }])
               },
               [
-                createElementVNode("div", _hoisted_2$r, [
+                createElementVNode("div", _hoisted_2$q, [
                   createElementVNode("label", {
                     for: `${__props.testId}.${f.name}`,
                     title: f.hidden ? "Durch eine Feldregel ausgeblendet" : void 0
@@ -9269,14 +9269,14 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                       1
                       /* TEXT */
                     ),
-                    f.hidden ? (openBlock(), createElementBlock("span", _hoisted_4$p, " ◌")) : createCommentVNode("v-if", true)
-                  ], 8, _hoisted_3$p),
+                    f.hidden ? (openBlock(), createElementBlock("span", _hoisted_4$o, " ◌")) : createCommentVNode("v-if", true)
+                  ], 8, _hoisted_3$o),
                   createElementVNode("button", {
                     type: "button",
                     class: "rule",
                     title: "Feldregel bearbeiten",
                     onClick: ($event) => unref(editing).openFieldRules(__props.object, f.name)
-                  }, "⚙", 8, _hoisted_5$n),
+                  }, "⚙", 8, _hoisted_5$m),
                   createElementVNode("button", {
                     type: "button",
                     class: "rule eye",
@@ -9293,7 +9293,7 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                       2
                       /* CLASS */
                     )
-                  ], 8, _hoisted_6$n),
+                  ], 8, _hoisted_6$m),
                   unref(editingBlock) !== f.name ? (openBlock(), createElementBlock("button", {
                     key: 0,
                     type: "button",
@@ -9310,7 +9310,7 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                       -1
                       /* CACHED */
                     )
-                  ])], 8, _hoisted_7$m)) : (openBlock(), createElementBlock(
+                  ])], 8, _hoisted_7$l)) : (openBlock(), createElementBlock(
                     Fragment,
                     { key: 1 },
                     [
@@ -9319,13 +9319,13 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                         class: "block-action",
                         "data-testid": `${__props.testId}.${f.name}.Done`,
                         onClick: ($event) => finishBlock(f)
-                      }, "Fertig", 8, _hoisted_8$k),
+                      }, "Fertig", 8, _hoisted_8$j),
                       createElementVNode("button", {
                         type: "button",
                         class: "block-action muted",
                         "data-testid": `${__props.testId}.${f.name}.Cancel`,
                         onClick: cancelBlock
-                      }, "Abbrechen", 8, _hoisted_9$j)
+                      }, "Abbrechen", 8, _hoisted_9$i)
                     ],
                     64
                     /* STABLE_FRAGMENT */
@@ -9347,7 +9347,7 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
                     withKeys(withModifiers(($event) => finishBlock(f), ["ctrl", "prevent"]), ["enter"]),
                     withKeys(withModifiers(($event) => finishBlock(f), ["meta", "prevent"]), ["enter"])
                   ]
-                }, null, 40, _hoisted_10$j)), [
+                }, null, 40, _hoisted_10$i)), [
                   [vModelText, unref(blockDraft)]
                 ]) : (openBlock(), createElementBlock("p", {
                   key: 1,
@@ -9491,12 +9491,12 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
             ))
           ])
         ])) : createCommentVNode("v-if", true)
-      ], 8, _hoisted_1$r);
+      ], 8, _hoisted_1$q);
     };
   }
 });
 
-const RowFields = /* @__PURE__ */ _export_sfc(_sfc_main$u, [["__scopeId", "data-v-20e997d6"]]);
+const RowFields = /* @__PURE__ */ _export_sfc(_sfc_main$t, [["__scopeId", "data-v-20e997d6"]]);
 
 let fileSystem = null;
 function setDocumentFileSystem(fs) {
@@ -9579,25 +9579,25 @@ function typeFor(path) {
   return extensionOf(path);
 }
 
-const _hoisted_1$q = ["data-testid"];
-const _hoisted_2$q = { class: "bar" };
-const _hoisted_3$o = ["value", "data-testid"];
-const _hoisted_4$o = ["data-testid"];
-const _hoisted_5$m = {
+const _hoisted_1$p = ["data-testid"];
+const _hoisted_2$p = { class: "bar" };
+const _hoisted_3$n = ["value", "data-testid"];
+const _hoisted_4$n = ["data-testid"];
+const _hoisted_5$l = {
   key: 0,
   class: "chooser"
 };
-const _hoisted_6$m = ["onClick"];
-const _hoisted_7$l = {
+const _hoisted_6$l = ["onClick"];
+const _hoisted_7$k = {
   key: 0,
   class: "none"
 };
-const _hoisted_8$j = ["data-testid"];
-const _hoisted_9$i = {
+const _hoisted_8$i = ["data-testid"];
+const _hoisted_9$h = {
   key: 0,
   class: "missing"
 };
-const _hoisted_10$i = ["src", "alt"];
+const _hoisted_10$h = ["src", "alt"];
 const _hoisted_11$h = { class: "pdf-bar" };
 const _hoisted_12$h = { class: "pdf-name" };
 const _hoisted_13$f = ["href"];
@@ -9609,7 +9609,7 @@ const _hoisted_18$c = {
   key: 4,
   class: "where"
 };
-const _sfc_main$t = /* @__PURE__ */ defineComponent({
+const _sfc_main$s = /* @__PURE__ */ defineComponent({
   __name: "RowDocumentView",
   props: {
     object: {},
@@ -9677,7 +9677,7 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
         class: "document",
         "data-testid": __props.testId
       }, [
-        createElementVNode("div", _hoisted_2$q, [
+        createElementVNode("div", _hoisted_2$p, [
           _cache[2] || (_cache[2] = createElementVNode(
             "span",
             { class: "label" },
@@ -9692,15 +9692,15 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
             "aria-label": "Referenz",
             "data-testid": `${__props.testId}.Reference`,
             onChange: onInput
-          }, null, 40, _hoisted_3$o),
+          }, null, 40, _hoisted_3$n),
           createElementVNode("button", {
             type: "button",
             class: "choose",
             "data-testid": `${__props.testId}.Choose`,
             onClick: _cache[0] || (_cache[0] = ($event) => choosing.value = !unref(choosing))
-          }, "Workspace …", 8, _hoisted_4$o)
+          }, "Workspace …", 8, _hoisted_4$n)
         ]),
-        unref(choosing) ? (openBlock(), createElementBlock("div", _hoisted_5$m, [
+        unref(choosing) ? (openBlock(), createElementBlock("div", _hoisted_5$l, [
           withDirectives(createElementVNode(
             "input",
             {
@@ -9722,12 +9722,12 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
                 return openBlock(), createElementBlock("li", {
                   key: e.path,
                   onClick: ($event) => choose(e)
-                }, toDisplayString(e.path), 9, _hoisted_6$m);
+                }, toDisplayString(e.path), 9, _hoisted_6$l);
               }),
               128
               /* KEYED_FRAGMENT */
             )),
-            !unref(files).length ? (openBlock(), createElementBlock("li", _hoisted_7$l, "Keine Bilder oder PDFs im Workspace")) : createCommentVNode("v-if", true)
+            !unref(files).length ? (openBlock(), createElementBlock("li", _hoisted_7$k, "Keine Bilder oder PDFs im Workspace")) : createCommentVNode("v-if", true)
           ])
         ])) : createCommentVNode("v-if", true),
         unref(reference) ? (openBlock(), createElementBlock("div", {
@@ -9737,7 +9737,7 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
         }, [
           unref(missing) ? (openBlock(), createElementBlock(
             "p",
-            _hoisted_9$i,
+            _hoisted_9$h,
             toDisplayString(unref(isUrl)(unref(reference)) ? "Nicht erreichbar" : "Datei nicht im Workspace gefunden") + ": " + toDisplayString(unref(reference)),
             1
             /* TEXT */
@@ -9746,7 +9746,7 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
             src: unref(url),
             alt: unref(fileName),
             class: "image"
-          }, null, 8, _hoisted_10$i)) : unref(kind) === "pdf" && unref(url) ? (openBlock(), createElementBlock(
+          }, null, 8, _hoisted_10$h)) : unref(kind) === "pdf" && unref(url) ? (openBlock(), createElementBlock(
             Fragment,
             { key: 2 },
             [
@@ -9828,33 +9828,33 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
             )
           ], 8, _hoisted_17$c)) : createCommentVNode("v-if", true),
           unref(local) ? (openBlock(), createElementBlock("span", _hoisted_18$c, "aus dem Workspace")) : createCommentVNode("v-if", true)
-        ], 8, _hoisted_8$j)) : createCommentVNode("v-if", true)
-      ], 8, _hoisted_1$q);
+        ], 8, _hoisted_8$i)) : createCommentVNode("v-if", true)
+      ], 8, _hoisted_1$p);
     };
   }
 });
 
-const RowDocumentView = /* @__PURE__ */ _export_sfc(_sfc_main$t, [["__scopeId", "data-v-817fbd00"]]);
+const RowDocumentView = /* @__PURE__ */ _export_sfc(_sfc_main$s, [["__scopeId", "data-v-817fbd00"]]);
 
-const _hoisted_1$p = ["aria-label"];
-const _hoisted_2$p = {
+const _hoisted_1$o = ["aria-label"];
+const _hoisted_2$o = {
   key: 0,
   class: "hint"
 };
-const _hoisted_3$n = { key: 0 };
-const _hoisted_4$n = {
+const _hoisted_3$m = { key: 0 };
+const _hoisted_4$m = {
   key: 0,
   class: "fixed"
 };
-const _hoisted_5$l = { class: "list" };
-const _hoisted_6$l = ["onClick"];
-const _hoisted_7$k = { class: "path" };
-const _hoisted_8$i = {
+const _hoisted_5$k = { class: "list" };
+const _hoisted_6$k = ["onClick"];
+const _hoisted_7$j = { class: "path" };
+const _hoisted_8$h = {
   key: 0,
   class: "none"
 };
-const _hoisted_9$h = { key: 1 };
-const _hoisted_10$h = { class: "label" };
+const _hoisted_9$g = { key: 1 };
+const _hoisted_10$g = { class: "label" };
 const _hoisted_11$g = {
   key: 0,
   class: "fixed"
@@ -9870,7 +9870,7 @@ const _hoisted_16$b = {
 const _hoisted_17$b = { class: "access-row" };
 const _hoisted_18$b = ["value"];
 const _hoisted_19$b = ["disabled"];
-const _sfc_main$s = /* @__PURE__ */ defineComponent({
+const _sfc_main$r = /* @__PURE__ */ defineComponent({
   __name: "GrantDialog",
   props: {
     party: {},
@@ -9937,9 +9937,9 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
               1
               /* TEXT */
             ),
-            unref(assistant) ? (openBlock(), createElementBlock("p", _hoisted_2$p, "Der Grant wird unter der gewählten Responsible Party abgelegt.")) : createCommentVNode("v-if", true)
+            unref(assistant) ? (openBlock(), createElementBlock("p", _hoisted_2$o, "Der Grant wird unter der gewählten Responsible Party abgelegt.")) : createCommentVNode("v-if", true)
           ]),
-          unref(assistant) ? (openBlock(), createElementBlock("section", _hoisted_3$n, [
+          unref(assistant) ? (openBlock(), createElementBlock("section", _hoisted_3$m, [
             _cache[7] || (_cache[7] = createElementVNode(
               "div",
               { class: "label" },
@@ -9947,7 +9947,7 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             )),
-            __props.party ? (openBlock(), createElementBlock("div", _hoisted_4$n, [
+            __props.party ? (openBlock(), createElementBlock("div", _hoisted_4$m, [
               _cache[5] || (_cache[5] = createElementVNode(
                 "i",
                 { class: "pi pi-user" },
@@ -9977,7 +9977,7 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
                 ), [
                   [vModelText, unref(partyFilter)]
                 ]),
-                createElementVNode("ul", _hoisted_5$l, [
+                createElementVNode("ul", _hoisted_5$k, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
@@ -10001,27 +10001,27 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
                         ),
                         createElementVNode(
                           "span",
-                          _hoisted_7$k,
+                          _hoisted_7$j,
                           toDisplayString(pathText(p)),
                           1
                           /* TEXT */
                         )
-                      ], 10, _hoisted_6$l);
+                      ], 10, _hoisted_6$k);
                     }),
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  !unref(parties).length ? (openBlock(), createElementBlock("li", _hoisted_8$i, "Keine Responsible Party im Modell")) : createCommentVNode("v-if", true)
+                  !unref(parties).length ? (openBlock(), createElementBlock("li", _hoisted_8$h, "Keine Responsible Party im Modell")) : createCommentVNode("v-if", true)
                 ])
               ],
               64
               /* STABLE_FRAGMENT */
             ))
           ])) : createCommentVNode("v-if", true),
-          unref(needsTarget) ? (openBlock(), createElementBlock("section", _hoisted_9$h, [
+          unref(needsTarget) ? (openBlock(), createElementBlock("section", _hoisted_9$g, [
             createElementVNode(
               "div",
-              _hoisted_10$h,
+              _hoisted_10$g,
               toDisplayString(unref(assistant) ? "Objekt (Schema, Tabelle, Spalte oder Cube)" : __props.kind.level),
               1
               /* TEXT */
@@ -10143,32 +10143,32 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
               onClick: create
             }, "Anlegen", 8, _hoisted_19$b)
           ])
-        ], 8, _hoisted_1$p)
+        ], 8, _hoisted_1$o)
       ]);
     };
   }
 });
 
-const GrantDialog = /* @__PURE__ */ _export_sfc(_sfc_main$s, [["__scopeId", "data-v-e30d21a4"]]);
+const GrantDialog = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["__scopeId", "data-v-e30d21a4"]]);
 
-const _hoisted_1$o = ["data-testid"];
-const _hoisted_2$o = {
+const _hoisted_1$n = ["data-testid"];
+const _hoisted_2$n = {
   key: 0,
   class: "section-title"
 };
-const _hoisted_3$m = { key: 1 };
-const _hoisted_4$m = ["data-testid"];
-const _hoisted_5$k = { class: "target" };
-const _hoisted_6$k = ["onClick"];
-const _hoisted_7$j = ["value", "aria-label", "data-testid", "onChange"];
-const _hoisted_8$h = ["value"];
-const _hoisted_9$g = { class: "actions" };
-const _hoisted_10$g = ["title", "data-testid", "onClick"];
+const _hoisted_3$l = { key: 1 };
+const _hoisted_4$l = ["data-testid"];
+const _hoisted_5$j = { class: "target" };
+const _hoisted_6$j = ["onClick"];
+const _hoisted_7$i = ["value", "aria-label", "data-testid", "onChange"];
+const _hoisted_8$g = ["value"];
+const _hoisted_9$f = { class: "actions" };
+const _hoisted_10$f = ["title", "data-testid", "onClick"];
 const _hoisted_11$f = ["data-testid", "onClick"];
 const _hoisted_12$f = { class: "footer" };
 const _hoisted_13$d = ["data-testid"];
 const _hoisted_14$b = ["data-testid"];
-const _sfc_main$r = /* @__PURE__ */ defineComponent({
+const _sfc_main$q = /* @__PURE__ */ defineComponent({
   __name: "RowGrants",
   props: {
     object: {},
@@ -10220,8 +10220,8 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
         "data-testid": __props.testId,
         "data-wire-kind": "TABLE"
       }, [
-        unref(rows).length ? (openBlock(), createElementBlock("div", _hoisted_2$o, "Zugriffe")) : createCommentVNode("v-if", true),
-        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_3$m, [
+        unref(rows).length ? (openBlock(), createElementBlock("div", _hoisted_2$n, "Zugriffe")) : createCommentVNode("v-if", true),
+        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_3$l, [
           _cache[3] || (_cache[3] = createElementVNode(
             "thead",
             null,
@@ -10255,12 +10255,12 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
                     5
                     /* TEXT, STYLE */
                   ),
-                  createElementVNode("td", _hoisted_5$k, [
+                  createElementVNode("td", _hoisted_5$j, [
                     r.target ? (openBlock(), createElementBlock("a", {
                       key: 0,
                       class: "link",
                       onClick: ($event) => unref(editing).select(r.target)
-                    }, toDisplayString(r.targetName), 9, _hoisted_6$k)) : createCommentVNode("v-if", true)
+                    }, toDisplayString(r.targetName), 9, _hoisted_6$j)) : createCommentVNode("v-if", true)
                   ]),
                   createElementVNode("td", null, [
                     createElementVNode("select", {
@@ -10277,14 +10277,14 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
                           return openBlock(), createElementBlock("option", {
                             key: o,
                             value: o
-                          }, toDisplayString(o), 9, _hoisted_8$h);
+                          }, toDisplayString(o), 9, _hoisted_8$g);
                         }),
                         128
                         /* KEYED_FRAGMENT */
                       ))
-                    ], 42, _hoisted_7$j)
+                    ], 42, _hoisted_7$i)
                   ]),
-                  createElementVNode("td", _hoisted_9$g, [
+                  createElementVNode("td", _hoisted_9$f, [
                     (openBlock(true), createElementBlock(
                       Fragment,
                       null,
@@ -10296,7 +10296,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
                           title: `${k.level}-Grant hinzufügen`,
                           "data-testid": `${__props.testId}.Row@${n}.Add.${k.level}`,
                           onClick: ($event) => addChild(r.grant, k)
-                        }, "+ " + toDisplayString(k.level), 9, _hoisted_10$g);
+                        }, "+ " + toDisplayString(k.level), 9, _hoisted_10$f);
                       }),
                       128
                       /* KEYED_FRAGMENT */
@@ -10309,7 +10309,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
                       onClick: ($event) => remove(r)
                     }, "×", 8, _hoisted_11$f)
                   ])
-                ], 8, _hoisted_4$m);
+                ], 8, _hoisted_4$l);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -10345,41 +10345,41 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
             onClose: _cache[2] || (_cache[2] = ($event) => dialog.value = null)
           }, null, 8, ["parent", "kind"])) : createCommentVNode("v-if", true)
         ]))
-      ], 8, _hoisted_1$o)) : createCommentVNode("v-if", true);
+      ], 8, _hoisted_1$n)) : createCommentVNode("v-if", true);
     };
   }
 });
 
-const RowGrants = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["__scopeId", "data-v-be3ab042"]]);
+const RowGrants = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["__scopeId", "data-v-be3ab042"]]);
 
-const _hoisted_1$n = {
+const _hoisted_1$m = {
   class: "dialog",
   role: "dialog",
   "aria-label": "Privileges hinzufügen",
   "data-testid": "cwm.Editor.PrivilegeDialog"
 };
-const _hoisted_2$n = { class: "hint" };
-const _hoisted_3$l = { class: "target" };
-const _hoisted_4$l = {
+const _hoisted_2$m = { class: "hint" };
+const _hoisted_3$k = { class: "target" };
+const _hoisted_4$k = {
   key: 0,
   class: "warn"
 };
-const _hoisted_5$j = {
+const _hoisted_5$i = {
   key: 1,
   class: "options"
 };
-const _hoisted_6$j = {
+const _hoisted_6$i = {
   class: "columns",
   "data-testid": "cwm.Editor.PrivilegeDialog.Columns"
 };
-const _hoisted_7$i = ["onClick"];
-const _hoisted_8$g = {
+const _hoisted_7$h = ["onClick"];
+const _hoisted_8$f = {
   class: "grant-option",
   "data-testid": "cwm.Editor.PrivilegeDialog.Grantable",
   title: "WITH GRANT OPTION"
 };
-const _hoisted_9$f = { class: "table-wrap" };
-const _hoisted_10$f = ["data-testid", "onClick"];
+const _hoisted_9$e = { class: "table-wrap" };
+const _hoisted_10$e = ["data-testid", "onClick"];
 const _hoisted_11$e = { class: "tick" };
 const _hoisted_12$e = ["checked", "aria-label", "onClick"];
 const _hoisted_13$c = { class: "party-cell" };
@@ -10394,7 +10394,7 @@ const _hoisted_19$a = {
 };
 const _hoisted_20$a = { class: "count" };
 const _hoisted_21$a = ["disabled"];
-const _sfc_main$q = /* @__PURE__ */ defineComponent({
+const _sfc_main$p = /* @__PURE__ */ defineComponent({
   __name: "PrivilegeDialog",
   props: {
     target: {}
@@ -10460,7 +10460,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
         class: "backdrop",
         onClick: _cache[8] || (_cache[8] = withModifiers(($event) => emit("close"), ["self"]))
       }, [
-        createElementVNode("div", _hoisted_1$n, [
+        createElementVNode("div", _hoisted_1$m, [
           createElementVNode("header", null, [
             createElementVNode("div", null, [
               _cache[11] || (_cache[11] = createElementVNode(
@@ -10470,7 +10470,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
                 -1
                 /* CACHED */
               )),
-              createElementVNode("p", _hoisted_2$n, [
+              createElementVNode("p", _hoisted_2$m, [
                 _cache[9] || (_cache[9] = createTextVNode(
                   "auf ",
                   -1
@@ -10478,7 +10478,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
                 )),
                 createElementVNode(
                   "span",
-                  _hoisted_3$l,
+                  _hoisted_3$k,
                   toDisplayString(unref(className)(unref(object))) + " " + toDisplayString(unref(displayName)(unref(object))),
                   1
                   /* TEXT */
@@ -10505,7 +10505,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
               [vModelText, unref(filter)]
             ])
           ]),
-          !unref(available) ? (openBlock(), createElementBlock("p", _hoisted_4$l, [..._cache[12] || (_cache[12] = [
+          !unref(available) ? (openBlock(), createElementBlock("p", _hoisted_4$k, [..._cache[12] || (_cache[12] = [
             createElementVNode(
               "i",
               { class: "pi pi-exclamation-triangle" },
@@ -10519,8 +10519,8 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
               /* CACHED */
             )
           ])])) : createCommentVNode("v-if", true),
-          !unref(procedure) ? (openBlock(), createElementBlock("div", _hoisted_5$j, [
-            createElementVNode("div", _hoisted_6$j, [
+          !unref(procedure) ? (openBlock(), createElementBlock("div", _hoisted_5$i, [
+            createElementVNode("div", _hoisted_6$i, [
               _cache[13] || (_cache[13] = createElementVNode(
                 "span",
                 { class: "label" },
@@ -10548,13 +10548,13 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
                     type: "button",
                     class: normalizeClass(["col", { on: unref(columns).includes(c) }]),
                     onClick: ($event) => toggleColumn(c)
-                  }, toDisplayString(nameOf(c)), 11, _hoisted_7$i);
+                  }, toDisplayString(nameOf(c)), 11, _hoisted_7$h);
                 }),
                 128
                 /* KEYED_FRAGMENT */
               ))
             ]),
-            createElementVNode("label", _hoisted_8$g, [
+            createElementVNode("label", _hoisted_8$f, [
               withDirectives(createElementVNode(
                 "input",
                 {
@@ -10574,7 +10574,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
               ))
             ])
           ])) : createCommentVNode("v-if", true),
-          createElementVNode("div", _hoisted_9$f, [
+          createElementVNode("div", _hoisted_9$e, [
             createElementVNode("table", null, [
               _cache[17] || (_cache[17] = createElementVNode(
                 "thead",
@@ -10701,7 +10701,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
                           /* KEYED_FRAGMENT */
                         ))
                       ])
-                    ], 10, _hoisted_10$f);
+                    ], 10, _hoisted_10$e);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -10765,24 +10765,24 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
   }
 });
 
-const PrivilegeDialog = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["__scopeId", "data-v-73c39cf6"]]);
+const PrivilegeDialog = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["__scopeId", "data-v-73c39cf6"]]);
 
-const _hoisted_1$m = ["data-testid"];
-const _hoisted_2$m = { key: 0 };
-const _hoisted_3$k = { key: 0 };
-const _hoisted_4$k = { key: 1 };
-const _hoisted_5$i = ["data-testid"];
-const _hoisted_6$i = {
+const _hoisted_1$l = ["data-testid"];
+const _hoisted_2$l = { key: 0 };
+const _hoisted_3$j = { key: 0 };
+const _hoisted_4$j = { key: 1 };
+const _hoisted_5$h = ["data-testid"];
+const _hoisted_6$h = {
   key: 0,
   class: "who"
 };
-const _hoisted_7$h = ["onClick", "onMouseenter"];
-const _hoisted_8$f = { class: "path" };
-const _hoisted_9$e = {
+const _hoisted_7$g = ["onClick", "onMouseenter"];
+const _hoisted_8$e = { class: "path" };
+const _hoisted_9$d = {
   key: 1,
   class: "muted"
 };
-const _hoisted_10$e = {
+const _hoisted_10$d = {
   key: 1,
   class: "who"
 };
@@ -10805,7 +10805,7 @@ const _hoisted_21$9 = {
 };
 const _hoisted_22$9 = ["data-testid"];
 const _hoisted_23$8 = ["data-testid"];
-const _sfc_main$p = /* @__PURE__ */ defineComponent({
+const _sfc_main$o = /* @__PURE__ */ defineComponent({
   __name: "RowPrivileges",
   props: {
     object: {},
@@ -10854,10 +10854,10 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
           -1
           /* CACHED */
         )),
-        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_2$m, [
+        unref(rows).length ? (openBlock(), createElementBlock("table", _hoisted_2$l, [
           createElementVNode("thead", null, [
             createElementVNode("tr", null, [
-              unref(forTarget) ? (openBlock(), createElementBlock("th", _hoisted_3$k, "Responsible Party")) : (openBlock(), createElementBlock("th", _hoisted_4$k, "Objekt")),
+              unref(forTarget) ? (openBlock(), createElementBlock("th", _hoisted_3$j, "Responsible Party")) : (openBlock(), createElementBlock("th", _hoisted_4$j, "Objekt")),
               _cache[5] || (_cache[5] = createElementVNode(
                 "th",
                 null,
@@ -10897,7 +10897,7 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
                   key: n,
                   "data-testid": `${__props.testId}.Row@${n}`
                 }, [
-                  unref(forTarget) ? (openBlock(), createElementBlock("td", _hoisted_6$i, [
+                  unref(forTarget) ? (openBlock(), createElementBlock("td", _hoisted_6$h, [
                     v.grantee ? (openBlock(), createElementBlock(
                       Fragment,
                       { key: 0 },
@@ -10921,10 +10921,10 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
                             1
                             /* TEXT */
                           )
-                        ], 40, _hoisted_7$h),
+                        ], 40, _hoisted_7$g),
                         createElementVNode(
                           "span",
-                          _hoisted_8$f,
+                          _hoisted_8$e,
                           toDisplayString(pathText(v.grantee)),
                           1
                           /* TEXT */
@@ -10932,8 +10932,8 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
                       ],
                       64
                       /* STABLE_FRAGMENT */
-                    )) : (openBlock(), createElementBlock("span", _hoisted_9$e, "–"))
-                  ])) : (openBlock(), createElementBlock("td", _hoisted_10$e, [
+                    )) : (openBlock(), createElementBlock("span", _hoisted_9$d, "–"))
+                  ])) : (openBlock(), createElementBlock("td", _hoisted_10$d, [
                     v.target ? (openBlock(), createElementBlock(
                       Fragment,
                       { key: 0 },
@@ -11023,7 +11023,7 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
                       onClick: ($event) => unref(editing).deleteObject(v.privilege)
                     }, "×", 8, _hoisted_20$9)
                   ])
-                ], 8, _hoisted_5$i);
+                ], 8, _hoisted_5$h);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -11065,12 +11065,12 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
             onClose: _cache[4] || (_cache[4] = ($event) => adding.value = false)
           }, null, 8, ["target"])) : createCommentVNode("v-if", true)
         ]))
-      ], 8, _hoisted_1$m)) : createCommentVNode("v-if", true);
+      ], 8, _hoisted_1$l)) : createCommentVNode("v-if", true);
     };
   }
 });
 
-const RowPrivileges = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["__scopeId", "data-v-9693b3ce"]]);
+const RowPrivileges = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9693b3ce"]]);
 
 const dragged = shallowRef(null);
 function startDrag(object, event) {
@@ -11098,16 +11098,16 @@ function dropFields(target, object) {
   });
 }
 
-const _hoisted_1$l = ["data-testid"];
-const _hoisted_2$l = ["data-testid", "onDragover", "onDragenter", "onDrop"];
-const _hoisted_3$j = ["data-testid"];
-const _hoisted_4$j = { class: "section-title about-head" };
-const _hoisted_5$h = ["title", "aria-label", "data-testid", "onClick"];
-const _hoisted_6$h = { class: "about-chips" };
-const _hoisted_7$g = ["title"];
-const _hoisted_8$e = { class: "chip-icon" };
-const _hoisted_9$d = ["src"];
-const _hoisted_10$d = ["onClick"];
+const _hoisted_1$k = ["data-testid"];
+const _hoisted_2$k = ["data-testid", "onDragover", "onDragenter", "onDrop"];
+const _hoisted_3$i = ["data-testid"];
+const _hoisted_4$i = { class: "section-title about-head" };
+const _hoisted_5$g = ["title", "aria-label", "data-testid", "onClick"];
+const _hoisted_6$g = { class: "about-chips" };
+const _hoisted_7$f = ["title"];
+const _hoisted_8$d = { class: "chip-icon" };
+const _hoisted_9$c = ["src"];
+const _hoisted_10$c = ["onClick"];
 const _hoisted_11$c = {
   key: 0,
   class: "chip-note"
@@ -11186,18 +11186,18 @@ const _hoisted_64$4 = {
   key: 0,
   class: "path"
 };
-const _hoisted_65$3 = {
+const _hoisted_65$4 = {
   key: 3,
   class: "type"
 };
-const _hoisted_66$2 = {
+const _hoisted_66$3 = {
   key: 0,
   class: "empty"
 };
-const _hoisted_67$2 = { class: "counter" };
+const _hoisted_67$3 = { class: "counter" };
 const LIMIT = 8;
 const INLINE = 3;
-const _sfc_main$o = /* @__PURE__ */ defineComponent({
+const _sfc_main$n = /* @__PURE__ */ defineComponent({
   __name: "RowReferenceFields",
   props: {
     object: {},
@@ -11373,12 +11373,12 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                       /* TEXT */
                     )
                   ])
-                ], 42, _hoisted_2$l);
+                ], 42, _hoisted_2$k);
               }),
               128
               /* KEYED_FRAGMENT */
             ))
-          ], 8, _hoisted_1$l)) : createCommentVNode("v-if", true),
+          ], 8, _hoisted_1$k)) : createCommentVNode("v-if", true),
           createCommentVNode(' What the object is about, below its title: "modelElement ▣ Schulwesen" '),
           (openBlock(true), createElementBlock(
             Fragment,
@@ -11389,7 +11389,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                 class: "about",
                 "data-testid": `${__props.testId}.Row@${f.name}`
               }, [
-                createElementVNode("div", _hoisted_4$j, [
+                createElementVNode("div", _hoisted_4$i, [
                   createTextVNode(
                     toDisplayString(f.name) + " ",
                     1
@@ -11411,9 +11411,9 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                       -1
                       /* CACHED */
                     )
-                  ])], 8, _hoisted_5$h)) : createCommentVNode("v-if", true)
+                  ])], 8, _hoisted_5$g)) : createCommentVNode("v-if", true)
                 ]),
-                createElementVNode("div", _hoisted_6$h, [
+                createElementVNode("div", _hoisted_6$g, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
@@ -11423,12 +11423,12 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                         class: normalizeClass(["chip", { parent: isParent(t.object) }]),
                         title: `${t.type}${t.path ? ` · ${t.path}` : ""}${isParent(t.object) ? " (übergeordnetes Element)" : ""}`
                       }, [
-                        createElementVNode("span", _hoisted_8$e, [
+                        createElementVNode("span", _hoisted_8$d, [
                           targetIcon(t.object)?.iconDataUrl ? (openBlock(), createElementBlock("img", {
                             key: 0,
                             src: targetIcon(t.object).iconDataUrl,
                             alt: ""
-                          }, null, 8, _hoisted_9$d)) : targetIcon(t.object)?.iconClass ? (openBlock(), createElementBlock(
+                          }, null, 8, _hoisted_9$c)) : targetIcon(t.object)?.iconClass ? (openBlock(), createElementBlock(
                             "i",
                             {
                               key: 1,
@@ -11441,7 +11441,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                         ]),
                         createElementVNode("a", {
                           onClick: ($event) => unref(editing).select(t.object)
-                        }, toDisplayString(t.name), 9, _hoisted_10$d),
+                        }, toDisplayString(t.name), 9, _hoisted_10$c),
                         isParent(t.object) ? (openBlock(), createElementBlock("span", _hoisted_11$c, "übergeordnet")) : createCommentVNode("v-if", true),
                         createElementVNode("button", {
                           type: "button",
@@ -11449,14 +11449,14 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                           title: f.containment ? "Objekt löschen" : "Verweis entfernen",
                           onClick: ($event) => remove(f, t.object)
                         }, "×", 8, _hoisted_12$c)
-                      ], 10, _hoisted_7$g);
+                      ], 10, _hoisted_7$f);
                     }),
                     128
                     /* KEYED_FRAGMENT */
                   )),
                   !f.targets.length ? (openBlock(), createElementBlock("span", _hoisted_13$a, "–")) : createCommentVNode("v-if", true)
                 ])
-              ], 8, _hoisted_3$j);
+              ], 8, _hoisted_3$i);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -11928,7 +11928,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                         ]),
                         !unref(picking).containment ? (openBlock(), createElementBlock(
                           "span",
-                          _hoisted_65$3,
+                          _hoisted_65$4,
                           toDisplayString(unref(className)(o)),
                           1
                           /* TEXT */
@@ -11940,13 +11940,13 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
                   )),
                   unref(filtered).length === 0 ? (openBlock(), createElementBlock(
                     "div",
-                    _hoisted_66$2,
+                    _hoisted_66$3,
                     toDisplayString(unref(filter).trim() ? `Nichts passt zu „${unref(filter).trim()}“` : "Nichts zur Auswahl"),
                     1
                     /* TEXT */
                   )) : createCommentVNode("v-if", true)
                 ]),
-                createElementVNode("div", _hoisted_67$2, [
+                createElementVNode("div", _hoisted_67$3, [
                   createTextVNode(
                     toDisplayString(unref(filtered).length) + " von " + toDisplayString(unref(options).length),
                     1
@@ -11979,29 +11979,29 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowReferenceFields = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-b4f1611e"]]);
+const RowReferenceFields = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-b4f1611e"]]);
 
-const _hoisted_1$k = ["data-testid"];
-const _hoisted_2$k = ["data-testid", "title", "aria-label", "onClick"];
-const _hoisted_3$i = {
+const _hoisted_1$j = ["data-testid"];
+const _hoisted_2$j = ["data-testid", "title", "aria-label", "onClick"];
+const _hoisted_3$h = {
   key: 0,
   class: "jump-sep",
   "aria-hidden": "true"
 };
-const _hoisted_4$i = ["disabled", "data-testid", "title", "aria-label", "aria-pressed"];
-const _hoisted_5$g = ["data-testid"];
-const _hoisted_6$g = ["data-testid", "title", "aria-label"];
-const _hoisted_7$f = {
+const _hoisted_4$h = ["disabled", "data-testid", "title", "aria-label", "aria-pressed"];
+const _hoisted_5$f = ["data-testid"];
+const _hoisted_6$f = ["data-testid", "title", "aria-label"];
+const _hoisted_7$e = {
   key: 0,
   class: "count"
 };
-const _hoisted_8$d = ["data-testid"];
-const _hoisted_9$c = ["aria-expanded"];
-const _hoisted_10$c = ["data-rail-menu"];
+const _hoisted_8$c = ["data-testid"];
+const _hoisted_9$b = ["aria-expanded"];
+const _hoisted_10$b = ["data-rail-menu"];
 const _hoisted_11$b = ["data-action", "disabled", "onClick"];
 const _hoisted_12$b = ["aria-checked", "data-testid", "onClick"];
 const _hoisted_13$9 = ["aria-checked", "data-testid", "onClick"];
-const _sfc_main$n = /* @__PURE__ */ defineComponent({
+const _sfc_main$m = /* @__PURE__ */ defineComponent({
   __name: "RowRightRail",
   props: {
     object: {},
@@ -12129,12 +12129,12 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
                 2
                 /* CLASS */
               )
-            ], 8, _hoisted_2$k);
+            ], 8, _hoisted_2$j);
           }),
           128
           /* KEYED_FRAGMENT */
         )),
-        unref(jumpTargets).length ? (openBlock(), createElementBlock("span", _hoisted_3$i)) : createCommentVNode("v-if", true),
+        unref(jumpTargets).length ? (openBlock(), createElementBlock("span", _hoisted_3$h)) : createCommentVNode("v-if", true),
         createElementVNode("button", {
           type: "button",
           class: normalizeClass(["icon", { on: __props.showAll }]),
@@ -12154,7 +12154,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
             2
             /* CLASS */
           )
-        ], 10, _hoisted_4$i),
+        ], 10, _hoisted_4$h),
         createElementVNode("button", {
           type: "button",
           class: "icon",
@@ -12170,7 +12170,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
             -1
             /* CACHED */
           )
-        ])], 8, _hoisted_5$g),
+        ])], 8, _hoisted_5$f),
         createElementVNode("button", {
           type: "button",
           class: normalizeClass(["badge", unref(badge).kind]),
@@ -12182,12 +12182,12 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
         }, [
           unref(badge).count ? (openBlock(), createElementBlock(
             "span",
-            _hoisted_7$f,
+            _hoisted_7$e,
             toDisplayString(unref(badge).count),
             1
             /* TEXT */
           )) : createCommentVNode("v-if", true)
-        ], 10, _hoisted_6$g),
+        ], 10, _hoisted_6$f),
         createElementVNode("div", {
           class: "actions-wrap",
           "data-testid": `${__props.testId}.Actions`,
@@ -12211,7 +12211,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             )
-          ])], 8, _hoisted_9$c),
+          ])], 8, _hoisted_9$b),
           (openBlock(), createBlock(Teleport, { to: "body" }, [
             unref(open) ? (openBlock(), createElementBlock("ul", {
               key: 0,
@@ -12347,15 +12347,15 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
                 64
                 /* STABLE_FRAGMENT */
               )) : createCommentVNode("v-if", true)
-            ], 12, _hoisted_10$c)) : createCommentVNode("v-if", true)
+            ], 12, _hoisted_10$b)) : createCommentVNode("v-if", true)
           ]))
-        ], 8, _hoisted_8$d)
-      ], 8, _hoisted_1$k);
+        ], 8, _hoisted_8$c)
+      ], 8, _hoisted_1$j);
     };
   }
 });
 
-const RowRightRail = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-da102ac8"]]);
+const RowRightRail = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da102ac8"]]);
 
 /**
  * marked v16.4.2 - a markdown parser
@@ -15006,22 +15006,22 @@ async function renderMermaid(text) {
   }
 }
 
-const _hoisted_1$j = ["data-testid"];
-const _hoisted_2$j = ["data-testid"];
-const _hoisted_3$h = ["title", "aria-label", "data-testid"];
-const _hoisted_4$h = ["innerHTML"];
-const _hoisted_5$f = ["innerHTML"];
-const _hoisted_6$f = {
+const _hoisted_1$i = ["data-testid"];
+const _hoisted_2$i = ["data-testid"];
+const _hoisted_3$g = ["title", "aria-label", "data-testid"];
+const _hoisted_4$g = ["innerHTML"];
+const _hoisted_5$e = ["innerHTML"];
+const _hoisted_6$e = {
   key: 0,
   class: "mermaid-error"
 };
-const _hoisted_7$e = { class: "mermaid-source" };
-const _hoisted_8$c = {
+const _hoisted_7$d = { class: "mermaid-source" };
+const _hoisted_8$b = {
   key: 1,
   class: "editor"
 };
-const _hoisted_9$b = { class: "text-bar" };
-const _hoisted_10$b = {
+const _hoisted_9$a = { class: "text-bar" };
+const _hoisted_10$a = {
   key: 0,
   class: "type",
   title: "Beschreibungsfeld: Description vom Typ remark, nur Plain Text"
@@ -15029,7 +15029,7 @@ const _hoisted_10$b = {
 const _hoisted_11$a = ["value"];
 const _hoisted_12$a = { class: "text-area" };
 const _hoisted_13$8 = ["title", "aria-label"];
-const _sfc_main$m = /* @__PURE__ */ defineComponent({
+const _sfc_main$l = /* @__PURE__ */ defineComponent({
   __name: "RowTextView",
   props: {
     object: {},
@@ -15137,7 +15137,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
           class: "create",
           "data-testid": `${__props.testId}.Create`,
           onClick: startEdit
-        }, "+ Beschreibung", 8, _hoisted_2$j)) : createCommentVNode("v-if", true),
+        }, "+ Beschreibung", 8, _hoisted_2$i)) : createCommentVNode("v-if", true),
         unref(text) || unref(editMode) ? (openBlock(), createElementBlock(
           Fragment,
           { key: 1 },
@@ -15166,12 +15166,12 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
                     -1
                     /* CACHED */
                   )
-                ])], 8, _hoisted_3$h),
+                ])], 8, _hoisted_3$g),
                 unref(text).type === "markdown" || unref(text).type === "html" ? (openBlock(), createElementBlock("div", {
                   key: 0,
                   class: "markdown",
                   innerHTML: unref(html)
-                }, null, 8, _hoisted_4$h)) : unref(text).type === "mermaid" ? (openBlock(), createElementBlock(
+                }, null, 8, _hoisted_4$g)) : unref(text).type === "mermaid" ? (openBlock(), createElementBlock(
                   Fragment,
                   { key: 1 },
                   [
@@ -15179,20 +15179,20 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
                       key: 0,
                       class: "mermaid-diagram",
                       innerHTML: unref(mermaidSvg)
-                    }, null, 8, _hoisted_5$f)) : (openBlock(), createElementBlock(
+                    }, null, 8, _hoisted_5$e)) : (openBlock(), createElementBlock(
                       Fragment,
                       { key: 1 },
                       [
                         unref(mermaidError) ? (openBlock(), createElementBlock(
                           "p",
-                          _hoisted_6$f,
+                          _hoisted_6$e,
                           "Mermaid-Fehler: " + toDisplayString(unref(mermaidError)),
                           1
                           /* TEXT */
                         )) : createCommentVNode("v-if", true),
                         createElementVNode(
                           "pre",
-                          _hoisted_7$e,
+                          _hoisted_7$d,
                           toDisplayString(unref(text).body),
                           1
                           /* TEXT */
@@ -15222,9 +15222,9 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
               ],
               34
               /* CLASS, NEED_HYDRATION */
-            )) : (openBlock(), createElementBlock("div", _hoisted_8$c, [
-              createElementVNode("div", _hoisted_9$b, [
-                unref(isRemarkText) ? (openBlock(), createElementBlock("span", _hoisted_10$b, "remark")) : withDirectives((openBlock(), createElementBlock(
+            )) : (openBlock(), createElementBlock("div", _hoisted_8$b, [
+              createElementVNode("div", _hoisted_9$a, [
+                unref(isRemarkText) ? (openBlock(), createElementBlock("span", _hoisted_10$a, "remark")) : withDirectives((openBlock(), createElementBlock(
                   "select",
                   {
                     key: 1,
@@ -15299,12 +15299,12 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
           64
           /* STABLE_FRAGMENT */
         )) : createCommentVNode("v-if", true)
-      ], 8, _hoisted_1$j);
+      ], 8, _hoisted_1$i);
     };
   }
 });
 
-const RowTextView = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-d11ec7a1"]]);
+const RowTextView = /* @__PURE__ */ _export_sfc(_sfc_main$l, [["__scopeId", "data-v-d11ec7a1"]]);
 
 const chosen = shallowReactive(/* @__PURE__ */ new WeakMap());
 function focusOf(entityMappings) {
@@ -15316,23 +15316,23 @@ function setFocusOf(entityMappings, focus) {
   if (key) chosen.set(key, typeof focus === "string" ? focus : toRaw(focus));
 }
 
-const _hoisted_1$i = ["data-testid"];
-const _hoisted_2$i = { class: "bar" };
-const _hoisted_3$g = {
+const _hoisted_1$h = ["data-testid"];
+const _hoisted_2$h = { class: "bar" };
+const _hoisted_3$f = {
   key: 0,
   class: "panes",
   role: "tablist"
 };
-const _hoisted_4$g = ["aria-selected", "data-testid"];
-const _hoisted_5$e = ["aria-selected", "data-testid", "onClick"];
-const _hoisted_6$e = { class: "n" };
-const _hoisted_7$d = { class: "legend" };
-const _hoisted_8$b = ["data-testid", "title"];
-const _hoisted_9$a = {
+const _hoisted_4$f = ["aria-selected", "data-testid"];
+const _hoisted_5$d = ["aria-selected", "data-testid", "onClick"];
+const _hoisted_6$d = { class: "n" };
+const _hoisted_7$c = { class: "legend" };
+const _hoisted_8$a = ["data-testid", "title"];
+const _hoisted_9$9 = {
   key: 0,
   class: "extras"
 };
-const _hoisted_10$a = { class: "extra-table" };
+const _hoisted_10$9 = { class: "extra-table" };
 const _hoisted_11$9 = { key: 0 };
 const _hoisted_12$9 = { key: 1 };
 const _hoisted_13$7 = { key: 2 };
@@ -15421,12 +15421,12 @@ const _hoisted_64$3 = {
   key: 0,
   class: "dot r"
 };
-const _hoisted_65$2 = {
+const _hoisted_65$3 = {
   key: 0,
   class: "empty"
 };
-const _hoisted_66$1 = ["data-testid", "onPointerenter"];
-const _hoisted_67$1 = { class: "name mono" };
+const _hoisted_66$2 = ["data-testid", "onPointerenter"];
+const _hoisted_67$2 = { class: "name mono" };
 const _hoisted_68$1 = { class: "type" };
 const _hoisted_69$1 = ["onClick"];
 const _hoisted_70$1 = ["aria-expanded", "data-testid", "onClick"];
@@ -15485,7 +15485,7 @@ const _hoisted_105$1 = { class: "popover-label" };
 const FOCUS_FROM = 7;
 const ENTITY_COLOR = "#475569";
 const LANES = 6;
-const _sfc_main$l = /* @__PURE__ */ defineComponent({
+const _sfc_main$k = /* @__PURE__ */ defineComponent({
   __name: "RowMapping",
   props: {
     object: {},
@@ -16095,7 +16095,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
         class: "mapping",
         "data-testid": __props.testId
       }, [
-        createElementVNode("header", _hoisted_2$i, [
+        createElementVNode("header", _hoisted_2$h, [
           _cache[16] || (_cache[16] = createElementVNode(
             "span",
             { class: "heading" },
@@ -16104,7 +16104,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
             /* CACHED */
           )),
           createCommentVNode(" the board, and a tab per kind of what the set holds besides its types "),
-          unref(extras).length ? (openBlock(), createElementBlock("nav", _hoisted_3$g, [
+          unref(extras).length ? (openBlock(), createElementBlock("nav", _hoisted_3$f, [
             createElementVNode("button", {
               type: "button",
               role: "tab",
@@ -16112,7 +16112,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
               class: normalizeClass({ on: unref(pane) === "board" }),
               "data-testid": `${__props.testId}.Pane@board`,
               onClick: _cache[0] || (_cache[0] = ($event) => pane.value = "board")
-            }, "Tafel", 10, _hoisted_4$g),
+            }, "Tafel", 10, _hoisted_4$f),
             (openBlock(true), createElementBlock(
               Fragment,
               null,
@@ -16133,12 +16133,12 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                   ),
                   createElementVNode(
                     "span",
-                    _hoisted_6$e,
+                    _hoisted_6$d,
                     toDisplayString(g.items.length),
                     1
                     /* TEXT */
                   )
-                ], 10, _hoisted_5$e);
+                ], 10, _hoisted_5$d);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -16148,7 +16148,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
             Fragment,
             { key: 1 },
             [
-              createElementVNode("span", _hoisted_7$d, [
+              createElementVNode("span", _hoisted_7$c, [
                 (openBlock(true), createElementBlock(
                   Fragment,
                   null,
@@ -16189,15 +16189,15 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                   1
                   /* TEXT */
                 )
-              ], 8, _hoisted_8$b)) : createCommentVNode("v-if", true)
+              ], 8, _hoisted_8$a)) : createCommentVNode("v-if", true)
             ],
             64
             /* STABLE_FRAGMENT */
           )) : createCommentVNode("v-if", true)
         ]),
         createCommentVNode(" queries, result set mappings, entity graphs … "),
-        unref(currentExtras) ? (openBlock(), createElementBlock("div", _hoisted_9$a, [
-          createElementVNode("table", _hoisted_10$a, [
+        unref(currentExtras) ? (openBlock(), createElementBlock("div", _hoisted_9$9, [
+          createElementVNode("table", _hoisted_10$9, [
             createElementVNode("thead", null, [
               createElementVNode("tr", null, [
                 _cache[17] || (_cache[17] = createElementVNode(
@@ -16701,7 +16701,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                           !unref(linksByType).get(t.type) ? (openBlock(), createElementBlock("span", _hoisted_64$3)) : createCommentVNode("v-if", true)
                         ], 42, _hoisted_59$3),
                         createCommentVNode(" each table it is stored in, with the mappings whose columns lie there; then those without "),
-                        !t.model.mappings.length && !unref(linksByType).get(t.type) ? (openBlock(), createElementBlock("div", _hoisted_65$2, "Keine Mappings – ein Attribut auf eine Spalte ziehen.")) : createCommentVNode("v-if", true),
+                        !t.model.mappings.length && !unref(linksByType).get(t.type) ? (openBlock(), createElementBlock("div", _hoisted_65$3, "Keine Mappings – ein Attribut auf eine Spalte ziehen.")) : createCommentVNode("v-if", true),
                         (openBlock(true), createElementBlock(
                           Fragment,
                           null,
@@ -16730,7 +16730,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                                   )),
                                   createElementVNode(
                                     "span",
-                                    _hoisted_67$1,
+                                    _hoisted_67$2,
                                     toDisplayString(nameOf(g.link.set)),
                                     1
                                     /* TEXT */
@@ -16763,7 +16763,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
                                     -1
                                     /* CACHED */
                                   ))
-                                ], 42, _hoisted_66$1)) : g.overrides ? (openBlock(), createElementBlock("button", {
+                                ], 42, _hoisted_66$2)) : g.overrides ? (openBlock(), createElementBlock("button", {
                                   key: 1,
                                   type: "button",
                                   class: "item fold-row",
@@ -17239,23 +17239,23 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
           64
           /* STABLE_FRAGMENT */
         ))
-      ], 8, _hoisted_1$i);
+      ], 8, _hoisted_1$h);
     };
   }
 });
 
-const RowMapping = /* @__PURE__ */ _export_sfc(_sfc_main$l, [["__scopeId", "data-v-66d2ff15"]]);
+const RowMapping = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-66d2ff15"]]);
 
-const _hoisted_1$h = ["data-testid", "data-row-key", "data-depth"];
-const _hoisted_2$h = ["data-testid"];
-const _hoisted_3$f = ["data-testid"];
-const _hoisted_4$f = ["data-testid"];
-const _hoisted_5$d = ["data-testid"];
-const _hoisted_6$d = ["data-testid", "title", "onClick"];
-const _hoisted_7$c = ["data-testid", "onClick"];
-const _hoisted_8$a = ["data-testid"];
-const _hoisted_9$9 = ["data-testid", "data-level", "title"];
-const _hoisted_10$9 = ["data-testid"];
+const _hoisted_1$g = ["data-testid", "data-row-key", "data-depth"];
+const _hoisted_2$g = ["data-testid"];
+const _hoisted_3$e = ["data-testid"];
+const _hoisted_4$e = ["data-testid"];
+const _hoisted_5$c = ["data-testid"];
+const _hoisted_6$c = ["data-testid", "title", "onClick"];
+const _hoisted_7$b = ["data-testid", "onClick"];
+const _hoisted_8$9 = ["data-testid"];
+const _hoisted_9$8 = ["data-testid", "data-level", "title"];
+const _hoisted_10$8 = ["data-testid"];
 const _hoisted_11$8 = ["title"];
 const _hoisted_12$8 = ["src"];
 const _hoisted_13$6 = ["data-testid"];
@@ -17277,7 +17277,7 @@ const END_STEP = 7;
 const CORNER = 15;
 const SOFT = 10;
 const KIND_ACCENT = true;
-const _sfc_main$k = /* @__PURE__ */ defineComponent({
+const _sfc_main$j = /* @__PURE__ */ defineComponent({
   __name: "ContextObjectRow",
   props: {
     row: {},
@@ -17558,8 +17558,8 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             )
-          ])], 8, _hoisted_3$f)
-        ], 44, _hoisted_2$h)) : createCommentVNode("v-if", true),
+          ])], 8, _hoisted_3$e)
+        ], 44, _hoisted_2$g)) : createCommentVNode("v-if", true),
         createCommentVNode(" The element's lower edge: hovering it offers a new child "),
         unref(canHaveChildren) ? (openBlock(), createElementBlock("div", {
           key: 1,
@@ -17590,8 +17590,8 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             )
-          ])], 8, _hoisted_5$d)
-        ], 46, _hoisted_4$f)) : createCommentVNode("v-if", true),
+          ])], 8, _hoisted_5$c)
+        ], 46, _hoisted_4$e)) : createCommentVNode("v-if", true),
         createCommentVNode(" Below it, for every element ending here without a sibling right below: a new sister after it, at its own level "),
         (openBlock(true), createElementBlock(
           Fragment,
@@ -17625,8 +17625,8 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                   1
                   /* TEXT */
                 )
-              ], 8, _hoisted_7$c)
-            ], 46, _hoisted_6$d);
+              ], 8, _hoisted_7$b)
+            ], 46, _hoisted_6$c);
           }),
           128
           /* KEYED_FRAGMENT */
@@ -17658,7 +17658,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
                 "data-level": line.level,
                 title: lineTitle(line.owner, line.level),
                 style: normalizeStyle(lineStyle(line))
-              }, null, 14, _hoisted_9$9);
+              }, null, 14, _hoisted_9$8);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -17669,8 +17669,8 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
             "data-testid": `${unref(id)}.Selected`,
             style: normalizeStyle({ left: `${__props.row.depth * SLOT$1 + SLOT$1 / 2 + 1}px`, top: `calc(${unref(gap)}px + 0.9rem)` }),
             title: "Ausgewähltes Objekt"
-          }, null, 12, _hoisted_10$9)) : createCommentVNode("v-if", true)
-        ], 12, _hoisted_8$a),
+          }, null, 12, _hoisted_10$8)) : createCommentVNode("v-if", true)
+        ], 12, _hoisted_8$9),
         createElementVNode("div", {
           class: "row-icon",
           style: normalizeStyle({ marginTop: `${unref(gap)}px`, marginLeft: `calc(var(--icon-inset) - ${ICON_SHIFT}px)` }),
@@ -17947,32 +17947,32 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
             onClose: _cache[12] || (_cache[12] = ($event) => creating.value = null)
           }, null, 8, ["parent", "feature", "index"])) : createCommentVNode("v-if", true)
         ], 12, _hoisted_13$6)
-      ], 46, _hoisted_1$h);
+      ], 46, _hoisted_1$g);
     };
   }
 });
 
-const ContextObjectRow = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-bfd75df8"]]);
+const ContextObjectRow = /* @__PURE__ */ _export_sfc(_sfc_main$j, [["__scopeId", "data-v-bfd75df8"]]);
 
-const _hoisted_1$g = ["data-testid"];
-const _hoisted_2$g = ["data-testid"];
-const _hoisted_3$e = {
+const _hoisted_1$f = ["data-testid"];
+const _hoisted_2$f = ["data-testid"];
+const _hoisted_3$d = {
   key: 0,
   class: "sep"
 };
-const _hoisted_4$e = ["title", "onClick"];
-const _hoisted_5$c = ["data-testid"];
-const _hoisted_6$c = {
+const _hoisted_4$d = ["title", "onClick"];
+const _hoisted_5$b = ["data-testid"];
+const _hoisted_6$b = {
   key: 0,
   class: "sep"
 };
-const _hoisted_7$b = ["title", "onClick"];
-const _hoisted_8$9 = ["data-testid"];
-const _hoisted_9$8 = ["disabled", "title"];
-const _hoisted_10$8 = ["disabled", "title"];
+const _hoisted_7$a = ["title", "onClick"];
+const _hoisted_8$8 = ["data-testid"];
+const _hoisted_9$7 = ["disabled", "title"];
+const _hoisted_10$7 = ["disabled", "title"];
 const _hoisted_11$7 = ["disabled", "title"];
 const _hoisted_12$7 = ["data-testid", "disabled"];
-const _sfc_main$j = /* @__PURE__ */ defineComponent({
+const _sfc_main$i = /* @__PURE__ */ defineComponent({
   __name: "ContextHeader",
   props: {
     contextObject: {},
@@ -18010,12 +18010,12 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                 Fragment,
                 { key: i },
                 [
-                  i > 0 ? (openBlock(), createElementBlock("span", _hoisted_3$e, "›")) : createCommentVNode("v-if", true),
+                  i > 0 ? (openBlock(), createElementBlock("span", _hoisted_3$d, "›")) : createCommentVNode("v-if", true),
                   createElementVNode("a", {
                     class: normalizeClass(["crumb", { current: o === __props.contextObject }]),
                     title: label(o),
                     onClick: ($event) => emit("set-context", o)
-                  }, toDisplayString(unref(displayName)(o)), 11, _hoisted_4$e)
+                  }, toDisplayString(unref(displayName)(o)), 11, _hoisted_4$d)
                 ],
                 64
                 /* STABLE_FRAGMENT */
@@ -18024,7 +18024,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
             128
             /* KEYED_FRAGMENT */
           ))
-        ], 8, _hoisted_2$g),
+        ], 8, _hoisted_2$f),
         createElementVNode("nav", {
           class: "crumbs flow",
           "data-testid": `${__props.testId}.FlowBreadcrumb`,
@@ -18045,12 +18045,12 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
                 Fragment,
                 { key: i },
                 [
-                  i > 0 ? (openBlock(), createElementBlock("span", _hoisted_6$c, "›")) : createCommentVNode("v-if", true),
+                  i > 0 ? (openBlock(), createElementBlock("span", _hoisted_6$b, "›")) : createCommentVNode("v-if", true),
                   createElementVNode("a", {
                     class: normalizeClass(["crumb", { current: o === __props.selected }]),
                     title: label(o),
                     onClick: ($event) => emit("select", o)
-                  }, toDisplayString(unref(displayName)(o)), 11, _hoisted_7$b)
+                  }, toDisplayString(unref(displayName)(o)), 11, _hoisted_7$a)
                 ],
                 64
                 /* STABLE_FRAGMENT */
@@ -18059,7 +18059,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
             128
             /* KEYED_FRAGMENT */
           ))
-        ], 8, _hoisted_5$c),
+        ], 8, _hoisted_5$b),
         createElementVNode("div", {
           class: "jumps",
           "data-testid": `${__props.testId}.Jumps`,
@@ -18070,20 +18070,20 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
             disabled: !unref(up),
             title: unref(up) ? label(unref(up)) : "",
             onClick: _cache[0] || (_cache[0] = ($event) => emit("set-context", unref(up)))
-          }, "▲ oben", 8, _hoisted_9$8),
+          }, "▲ oben", 8, _hoisted_9$7),
           createElementVNode("button", {
             type: "button",
             disabled: !unref(back),
             title: unref(back) ? label(unref(back)) : "",
             onClick: _cache[1] || (_cache[1] = ($event) => emit("set-context", unref(back)))
-          }, "◀ zurück", 8, _hoisted_10$8),
+          }, "◀ zurück", 8, _hoisted_10$7),
           createElementVNode("button", {
             type: "button",
             disabled: !unref(forward),
             title: unref(forward) ? label(unref(forward)) : "",
             onClick: _cache[2] || (_cache[2] = ($event) => emit("set-context", unref(forward)))
           }, "▶ vor", 8, _hoisted_11$7)
-        ], 8, _hoisted_8$9),
+        ], 8, _hoisted_8$8),
         createElementVNode("button", {
           type: "button",
           class: "set-context",
@@ -18094,20 +18094,20 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
         }, "Als Kontextobjekt setzen", 8, _hoisted_12$7),
         createCommentVNode(" Switches the tab adds, such as the mode and the glossary "),
         renderSlot(_ctx.$slots, "default", {}, void 0, true)
-      ], 8, _hoisted_1$g);
+      ], 8, _hoisted_1$f);
     };
   }
 });
 
-const ContextHeader = /* @__PURE__ */ _export_sfc(_sfc_main$j, [["__scopeId", "data-v-484205f1"]]);
+const ContextHeader = /* @__PURE__ */ _export_sfc(_sfc_main$i, [["__scopeId", "data-v-484205f1"]]);
 
-const _hoisted_1$f = {
+const _hoisted_1$e = {
   class: "skeleton-row",
   "aria-hidden": "true"
 };
-const _hoisted_2$f = { class: "body" };
+const _hoisted_2$e = { class: "body" };
 const SLOT = 20;
-const _sfc_main$i = /* @__PURE__ */ defineComponent({
+const _sfc_main$h = /* @__PURE__ */ defineComponent({
   __name: "RowSkeleton",
   props: {
     depth: {},
@@ -18115,7 +18115,7 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
   },
   setup(__props) {
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("div", _hoisted_1$f, [
+      return openBlock(), createElementBlock("div", _hoisted_1$e, [
         createElementVNode(
           "div",
           {
@@ -18133,7 +18133,7 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
           -1
           /* CACHED */
         )),
-        createElementVNode("div", _hoisted_2$f, [
+        createElementVNode("div", _hoisted_2$e, [
           _cache[0] || (_cache[0] = createElementVNode(
             "div",
             { class: "block title" },
@@ -18166,32 +18166,32 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowSkeleton = /* @__PURE__ */ _export_sfc(_sfc_main$i, [["__scopeId", "data-v-3fd0503c"]]);
+const RowSkeleton = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["__scopeId", "data-v-3fd0503c"]]);
 
-const _hoisted_1$e = {
+const _hoisted_1$d = {
   key: 0,
   class: "loading",
   role: "status"
 };
-const _hoisted_2$e = {
+const _hoisted_2$d = {
   key: 1,
   class: "field-rules"
 };
-const _hoisted_3$d = { class: "top" };
-const _hoisted_4$d = ["title"];
-const _hoisted_5$b = {
+const _hoisted_3$c = { class: "top" };
+const _hoisted_4$c = ["title"];
+const _hoisted_5$a = {
   key: 0,
   class: "dirty",
   title: "Ungespeicherte Änderungen"
 };
-const _hoisted_6$b = {
+const _hoisted_6$a = {
   key: 1,
   class: "more-files"
 };
-const _hoisted_7$a = { class: "search" };
-const _hoisted_8$8 = ["title"];
-const _hoisted_9$7 = { class: "center" };
-const _hoisted_10$7 = { class: "attr" };
+const _hoisted_7$9 = { class: "search" };
+const _hoisted_8$7 = ["title"];
+const _hoisted_9$6 = { class: "center" };
+const _hoisted_10$6 = { class: "attr" };
 const _hoisted_11$6 = ["value", "onChange"];
 const _hoisted_12$6 = ["value"];
 const _hoisted_13$5 = ["value"];
@@ -18230,7 +18230,7 @@ const _hoisted_31$3 = {
   class: "status"
 };
 const WORKSPACE = "";
-const _sfc_main$h = /* @__PURE__ */ defineComponent({
+const _sfc_main$g = /* @__PURE__ */ defineComponent({
   __name: "FieldRulesDialog",
   props: {
     classes: {},
@@ -18457,7 +18457,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
           }, null, 8, ["disabled"])
         ]),
         default: withCtx(() => [
-          !unref(ready) ? (openBlock(), createElementBlock("div", _hoisted_1$e, [
+          !unref(ready) ? (openBlock(), createElementBlock("div", _hoisted_1$d, [
             createVNode(unref(ProgressBar), {
               mode: "indeterminate",
               style: { "height": "4px" }
@@ -18469,8 +18469,8 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
               -1
               /* CACHED */
             ))
-          ])) : (openBlock(), createElementBlock("div", _hoisted_2$e, [
-            createElementVNode("div", _hoisted_3$d, [
+          ])) : (openBlock(), createElementBlock("div", _hoisted_2$d, [
+            createElementVNode("div", _hoisted_3$c, [
               createElementVNode("span", {
                 class: "file",
                 title: unref(legacyCount) > 0 ? "Ältere *.fielddefaults.xmi werden angewendet, aber hier nicht bearbeitet" : "Die Regeln liegen in der Workspace-Datei"
@@ -18487,16 +18487,16 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
                   1
                   /* TEXT */
                 ),
-                unref(dirty) ? (openBlock(), createElementBlock("span", _hoisted_5$b, " ●")) : createCommentVNode("v-if", true),
+                unref(dirty) ? (openBlock(), createElementBlock("span", _hoisted_5$a, " ●")) : createCommentVNode("v-if", true),
                 unref(legacyCount) > 0 ? (openBlock(), createElementBlock(
                   "span",
-                  _hoisted_6$b,
+                  _hoisted_6$a,
                   "(+" + toDisplayString(unref(legacyCount)) + " ältere " + toDisplayString(unref(legacyCount) === 1 ? "Datei" : "Dateien") + ", nur lesend)",
                   1
                   /* TEXT */
                 )) : createCommentVNode("v-if", true)
-              ], 8, _hoisted_4$d),
-              createElementVNode("span", _hoisted_7$a, [
+              ], 8, _hoisted_4$c),
+              createElementVNode("span", _hoisted_7$9, [
                 _cache[9] || (_cache[9] = createElementVNode(
                   "i",
                   { class: "pi pi-search" },
@@ -18564,8 +18564,8 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
                             createElementVNode("td", {
                               class: "cls",
                               title: r.nsUri
-                            }, toDisplayString(r.className || "?"), 9, _hoisted_8$8),
-                            createElementVNode("td", _hoisted_9$7, [
+                            }, toDisplayString(r.className || "?"), 9, _hoisted_8$7),
+                            createElementVNode("td", _hoisted_9$6, [
                               createVNode(unref(Checkbox), {
                                 "model-value": r.values.includeSubclasses,
                                 binary: "",
@@ -18575,7 +18575,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
                             ]),
                             createElementVNode(
                               "td",
-                              _hoisted_10$7,
+                              _hoisted_10$6,
                               toDisplayString(r.attributeName || "?"),
                               1
                               /* TEXT */
@@ -18821,9 +18821,9 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
   }
 });
 
-const FieldRulesDialog = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["__scopeId", "data-v-32516da7"]]);
+const FieldRulesDialog = /* @__PURE__ */ _export_sfc(_sfc_main$g, [["__scopeId", "data-v-32516da7"]]);
 
-const _sfc_main$g = /* @__PURE__ */ defineComponent({
+const _sfc_main$f = /* @__PURE__ */ defineComponent({
   __name: "FieldRulesHost",
   props: {
     classes: { type: Function }
@@ -19087,11 +19087,11 @@ function cwmMenu(frontTabId, emit, viewFilter) {
   ];
 }
 
-const _hoisted_1$d = {
+const _hoisted_1$c = {
   key: 0,
   class: "empty"
 };
-const _hoisted_2$d = {
+const _hoisted_2$c = {
   class: "rows skeletons",
   "data-testid": "cwm.Editor.ContextView.Loading",
   role: "status",
@@ -19100,7 +19100,7 @@ const _hoisted_2$d = {
 const BIG_CONTEXT = 60;
 const ESTIMATED_ROW_HEIGHT = 120;
 const OVERSCAN_PX = 800;
-const _sfc_main$f = /* @__PURE__ */ defineComponent({
+const _sfc_main$e = /* @__PURE__ */ defineComponent({
   __name: "CwmContextView",
   props: {
     context: {},
@@ -19518,12 +19518,12 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
             _: 3
             /* FORWARDED */
           }, 8, ["context-object", "selected", "visited"]),
-          createVNode(_sfc_main$g, {
+          createVNode(_sfc_main$f, {
             ref_key: "fieldRulesHost",
             ref: fieldRulesHost,
             classes: () => unref(modelClasses)
           }, null, 8, ["classes"]),
-          !unref(contextObject) ? (openBlock(), createElementBlock("div", _hoisted_1$d, [..._cache[0] || (_cache[0] = [
+          !unref(contextObject) ? (openBlock(), createElementBlock("div", _hoisted_1$c, [..._cache[0] || (_cache[0] = [
             createElementVNode(
               "i",
               { class: "pi pi-sitemap" },
@@ -19543,7 +19543,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
             { key: 1 },
             [
               createCommentVNode(" Loading: placeholders shaped like the rows to come "),
-              createElementVNode("div", _hoisted_2$d, [
+              createElementVNode("div", _hoisted_2$c, [
                 (openBlock(), createElementBlock(
                   Fragment,
                   null,
@@ -19638,7 +19638,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmContextView = /* @__PURE__ */ _export_sfc(_sfc_main$f, [["__scopeId", "data-v-ef79c5cd"]]);
+const CwmContextView = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["__scopeId", "data-v-ef79c5cd"]]);
 
 const NOT_A_COLUMN = /* @__PURE__ */ new Set(["body"]);
 function columnKey(feature) {
@@ -19722,27 +19722,27 @@ function compareCells(a, b) {
   return a.localeCompare(b, void 0, { numeric: true, sensitivity: "base" });
 }
 
-const _hoisted_1$c = {
+const _hoisted_1$b = {
   class: "glossary",
   "data-testid": "cwm.Editor.Glossary",
   "data-wire-kind": "REGION"
 };
-const _hoisted_2$c = { key: 0 };
-const _hoisted_3$c = {
+const _hoisted_2$b = { key: 0 };
+const _hoisted_3$b = {
   key: 1,
   class: "classes",
   "data-testid": "cwm.Editor.Glossary.Classes"
 };
-const _hoisted_4$c = ["title"];
-const _hoisted_5$a = ["onClick"];
-const _hoisted_6$a = { class: "picker" };
-const _hoisted_7$9 = ["onKeydown"];
-const _hoisted_8$7 = {
+const _hoisted_4$b = ["title"];
+const _hoisted_5$9 = ["onClick"];
+const _hoisted_6$9 = { class: "picker" };
+const _hoisted_7$8 = ["onKeydown"];
+const _hoisted_8$6 = {
   key: 0,
   class: "matches"
 };
-const _hoisted_9$6 = ["onMousedown"];
-const _hoisted_10$6 = { class: "pkg" };
+const _hoisted_9$5 = ["onMousedown"];
+const _hoisted_10$5 = { class: "pkg" };
 const _hoisted_11$5 = {
   class: "subclasses",
   "data-testid": "cwm.Editor.Glossary.Subclasses"
@@ -19858,10 +19858,10 @@ const _hoisted_61$2 = { class: "menu-actions" };
 const _hoisted_62$2 = ["title"];
 const _hoisted_63$2 = ["checked", "onChange"];
 const _hoisted_64$2 = { class: "n" };
-const _hoisted_65$1 = ["value", "placeholder", "aria-label"];
+const _hoisted_65$2 = ["value", "placeholder", "aria-label"];
 const PREVIEW_WIDTH = 560;
 const PREVIEW_HEIGHT = 380;
-const _sfc_main$e = /* @__PURE__ */ defineComponent({
+const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __name: "GlossaryView",
   props: {
     objects: {},
@@ -20401,10 +20401,10 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
     }
     onBeforeUnmount(() => clearTimeout(previewTimer));
     return (_ctx, _cache) => {
-      return openBlock(), createElementBlock("section", _hoisted_1$c, [
+      return openBlock(), createElementBlock("section", _hoisted_1$b, [
         createElementVNode("header", null, [
-          !__props.embedded ? (openBlock(), createElementBlock("strong", _hoisted_2$c, "Overview")) : createCommentVNode("v-if", true),
-          !__props.embedded ? (openBlock(), createElementBlock("div", _hoisted_3$c, [
+          !__props.embedded ? (openBlock(), createElementBlock("strong", _hoisted_2$b, "Overview")) : createCommentVNode("v-if", true),
+          !__props.embedded ? (openBlock(), createElementBlock("div", _hoisted_3$b, [
             (openBlock(true), createElementBlock(
               Fragment,
               null,
@@ -20423,13 +20423,13 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
                     type: "button",
                     title: "Entfernen",
                     onClick: ($event) => unchoose(c)
-                  }, "×", 8, _hoisted_5$a)
-                ], 8, _hoisted_4$c);
+                  }, "×", 8, _hoisted_5$9)
+                ], 8, _hoisted_4$b);
               }),
               128
               /* KEYED_FRAGMENT */
             )),
-            createElementVNode("div", _hoisted_6$a, [
+            createElementVNode("div", _hoisted_6$9, [
               withDirectives(createElementVNode("input", {
                 "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => isRef(query) ? query.value = $event : null),
                 placeholder: "Classifier hinzufügen …",
@@ -20441,10 +20441,10 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
                   withKeys(withModifiers(onEnter, ["prevent"]), ["enter"]),
                   _cache[3] || (_cache[3] = withKeys(($event) => picking.value = false, ["escape"]))
                 ]
-              }, null, 40, _hoisted_7$9), [
+              }, null, 40, _hoisted_7$8), [
                 [vModelText, unref(query)]
               ]),
-              unref(picking) && unref(matches).length ? (openBlock(), createElementBlock("ul", _hoisted_8$7, [
+              unref(picking) && unref(matches).length ? (openBlock(), createElementBlock("ul", _hoisted_8$6, [
                 (openBlock(true), createElementBlock(
                   Fragment,
                   null,
@@ -20460,12 +20460,12 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
                       ),
                       createElementVNode(
                         "span",
-                        _hoisted_10$6,
+                        _hoisted_10$5,
                         toDisplayString(c.getEPackage?.()?.getName?.()),
                         1
                         /* TEXT */
                       )
-                    ], 40, _hoisted_9$6);
+                    ], 40, _hoisted_9$5);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -21284,7 +21284,7 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
                   placeholder: `${unref(openFilter).label} enthält …`,
                   "aria-label": `${unref(openFilter).label} filtern`,
                   onInput: _cache[28] || (_cache[28] = ($event) => setFilterText($event.target.value))
-                }, null, 40, _hoisted_65$1)
+                }, null, 40, _hoisted_65$2)
               ],
               36
               /* STYLE, NEED_HYDRATION */
@@ -21298,7 +21298,7 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
   }
 });
 
-const GlossaryView = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["__scopeId", "data-v-ed996ab8"]]);
+const GlossaryView = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-ed996ab8"]]);
 
 function useSplitPane(storageKey, defaults = {}) {
   let saved = {};
@@ -21332,23 +21332,23 @@ function useSplitPane(storageKey, defaults = {}) {
   return { orientation, share, startDrag };
 }
 
-const _hoisted_1$b = {
+const _hoisted_1$a = {
   key: 0,
   class: "cwm-editor",
   "data-testid": "cwm.Editor"
 };
-const _hoisted_2$b = {
+const _hoisted_2$a = {
   class: "tree",
   "data-testid": "cwm.Editor.Tree",
   "data-wire-kind": "REGION"
 };
-const _hoisted_3$b = { class: "pane main" };
-const _hoisted_4$b = {
+const _hoisted_3$a = { class: "pane main" };
+const _hoisted_4$a = {
   key: 1,
   class: "missing"
 };
 const GLOSSARY_OPEN_KEY = "cwm.editor.glossary.open";
-const _sfc_main$d = /* @__PURE__ */ defineComponent({
+const _sfc_main$c = /* @__PURE__ */ defineComponent({
   __name: "CwmEditorTab",
   props: {
     tabId: {}
@@ -21420,7 +21420,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
       return `cwm.Editor.Tree.TreeItem@${objectSlug(object)}`;
     }
     return (_ctx, _cache) => {
-      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$b, [
+      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$a, [
         (openBlock(), createBlock(
           resolveDynamicComponent(unref(TabLayout)),
           {
@@ -21434,7 +21434,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
           },
           createSlots({
             left: withCtx(() => [
-              createElementVNode("div", _hoisted_2$b, [
+              createElementVNode("div", _hoisted_2$a, [
                 unref(InstanceTree) ? (openBlock(), createBlock(resolveDynamicComponent(unref(InstanceTree)), {
                   key: 0,
                   context: unref(ctx),
@@ -21453,7 +21453,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   class: normalizeClass(["split", unref(orientation)])
                 },
                 [
-                  createElementVNode("div", _hoisted_3$b, [
+                  createElementVNode("div", _hoisted_3$a, [
                     createVNode(CwmContextView, {
                       ref_key: "contextView",
                       ref: contextView,
@@ -21520,14 +21520,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
           1024
           /* DYNAMIC_SLOTS */
         ))
-      ])) : (openBlock(), createElementBlock("div", _hoisted_4$b, "CWM-Editor nicht verfügbar — Instanzbaum oder Layout fehlen."));
+      ])) : (openBlock(), createElementBlock("div", _hoisted_4$a, "CWM-Editor nicht verfügbar — Instanzbaum oder Layout fehlen."));
     };
   }
 });
 
-const CwmEditorTab = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-ea6d0e32"]]);
+const CwmEditorTab = /* @__PURE__ */ _export_sfc(_sfc_main$c, [["__scopeId", "data-v-ea6d0e32"]]);
 
-const _sfc_main$c = /* @__PURE__ */ defineComponent({
+const _sfc_main$b = /* @__PURE__ */ defineComponent({
   __name: "CwmViewFilter",
   setup(__props) {
     const tsm = inject$1("tsm");
@@ -21976,31 +21976,31 @@ function modelingMenu(frontTabId, emit) {
   ];
 }
 
-const _hoisted_1$a = {
+const _hoisted_1$9 = {
   class: "head",
   "data-testid": "cwm.Modeling.Header"
 };
-const _hoisted_2$a = {
+const _hoisted_2$9 = {
   class: "crumbs",
   "data-testid": "cwm.Modeling.Header.Breadcrumb"
 };
-const _hoisted_3$a = {
+const _hoisted_3$9 = {
   key: 0,
   class: "sep"
 };
-const _hoisted_4$a = ["onClick"];
-const _hoisted_5$9 = {
+const _hoisted_4$9 = ["onClick"];
+const _hoisted_5$8 = {
   key: 0,
   class: "muted"
 };
-const _hoisted_6$9 = ["value"];
-const _hoisted_7$8 = {
+const _hoisted_6$8 = ["value"];
+const _hoisted_7$7 = {
   key: 1,
   class: "muted"
 };
-const _hoisted_8$6 = ["value"];
-const _hoisted_9$5 = { class: "body" };
-const _hoisted_10$5 = {
+const _hoisted_8$5 = ["value"];
+const _hoisted_9$4 = { class: "body" };
+const _hoisted_10$4 = {
   class: "palette",
   role: "toolbar",
   "aria-label": "Werkzeuge",
@@ -22031,7 +22031,7 @@ const _hoisted_22$3 = {
   class: "hint",
   "data-testid": "cwm.Modeling.Hint"
 };
-const _sfc_main$b = /* @__PURE__ */ defineComponent({
+const _sfc_main$a = /* @__PURE__ */ defineComponent({
   __name: "ModelingCanvas",
   props: {
     context: {},
@@ -22342,12 +22342,12 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
           onKeydown
         },
         [
-          createElementVNode("div", _hoisted_1$a, [
+          createElementVNode("div", _hoisted_1$9, [
             unref(diagramScope) === "package" ? (openBlock(), createElementBlock(
               Fragment,
               { key: 0 },
               [
-                createElementVNode("nav", _hoisted_2$a, [
+                createElementVNode("nav", _hoisted_2$9, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
@@ -22356,11 +22356,11 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                         Fragment,
                         { key: i },
                         [
-                          i > 0 ? (openBlock(), createElementBlock("span", _hoisted_3$a, "›")) : createCommentVNode("v-if", true),
+                          i > 0 ? (openBlock(), createElementBlock("span", _hoisted_3$9, "›")) : createCommentVNode("v-if", true),
                           createElementVNode("a", {
                             class: normalizeClass(["crumb", { current: p === unref(currentPackage) }]),
                             onClick: ($event) => currentPackage.value = p
-                          }, toDisplayString(unref(displayName)(p) || unref(className)(p)), 11, _hoisted_4$a)
+                          }, toDisplayString(unref(displayName)(p) || unref(className)(p)), 11, _hoisted_4$9)
                         ],
                         64
                         /* STABLE_FRAGMENT */
@@ -22369,7 +22369,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     128
                     /* KEYED_FRAGMENT */
                   )),
-                  !unref(crumbs).length ? (openBlock(), createElementBlock("span", _hoisted_5$9, "Kein Paket gewählt")) : createCommentVNode("v-if", true)
+                  !unref(crumbs).length ? (openBlock(), createElementBlock("span", _hoisted_5$8, "Kein Paket gewählt")) : createCommentVNode("v-if", true)
                 ]),
                 unref(packages).length > 1 && !unref(crumbs).length ? (openBlock(), createElementBlock(
                   "select",
@@ -22398,7 +22398,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                         return openBlock(), createElementBlock("option", {
                           key: i,
                           value: i
-                        }, toDisplayString(unref(displayName)(p)), 9, _hoisted_6$9);
+                        }, toDisplayString(unref(displayName)(p)), 9, _hoisted_6$8);
                       }),
                       128
                       /* KEYED_FRAGMENT */
@@ -22412,7 +22412,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
               /* STABLE_FRAGMENT */
             )) : (openBlock(), createElementBlock(
               "span",
-              _hoisted_7$8,
+              _hoisted_7$7,
               "Alle Pakete der Datei (" + toDisplayString(unref(packages).length) + ")",
               1
               /* TEXT */
@@ -22441,7 +22441,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     return openBlock(), createElementBlock("option", {
                       key: v.name,
                       value: v.name
-                    }, toDisplayString(v.label), 9, _hoisted_8$6);
+                    }, toDisplayString(v.label), 9, _hoisted_8$5);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -22507,8 +22507,8 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
               )
             ])])
           ]),
-          createElementVNode("div", _hoisted_9$5, [
-            createElementVNode("div", _hoisted_10$5, [
+          createElementVNode("div", _hoisted_9$4, [
+            createElementVNode("div", _hoisted_10$4, [
               (openBlock(true), createElementBlock(
                 Fragment,
                 null,
@@ -22651,26 +22651,26 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ModelingCanvas = /* @__PURE__ */ _export_sfc(_sfc_main$b, [["__scopeId", "data-v-ff52fbce"]]);
+const ModelingCanvas = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-ff52fbce"]]);
 
-const _hoisted_1$9 = {
+const _hoisted_1$8 = {
   key: 0,
   class: "cwm-modeling-tab",
   "data-testid": "cwm.ModelingEditor"
 };
-const _hoisted_2$9 = {
+const _hoisted_2$8 = {
   class: "tree",
   "data-testid": "cwm.ModelingEditor.Tree"
 };
-const _hoisted_3$9 = {
+const _hoisted_3$8 = {
   class: "properties",
   "data-testid": "cwm.ModelingEditor.Properties"
 };
-const _hoisted_4$9 = {
+const _hoisted_4$8 = {
   key: 1,
   class: "missing"
 };
-const _sfc_main$a = /* @__PURE__ */ defineComponent({
+const _sfc_main$9 = /* @__PURE__ */ defineComponent({
   __name: "CwmModelingTab",
   props: {
     tabId: {}
@@ -22700,7 +22700,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
       fit: () => canvas.value?.fit()
     }));
     return (_ctx, _cache) => {
-      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$9, [
+      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$8, [
         (openBlock(), createBlock(
           resolveDynamicComponent(unref(TabLayout)),
           {
@@ -22715,7 +22715,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
           },
           createSlots({
             left: withCtx(() => [
-              createElementVNode("div", _hoisted_2$9, [
+              createElementVNode("div", _hoisted_2$8, [
                 unref(InstanceTree) ? (openBlock(), createBlock(resolveDynamicComponent(unref(InstanceTree)), {
                   key: 0,
                   context: unref(ctx)
@@ -22736,7 +22736,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
             unref(PropertiesPanel) ? {
               name: "right",
               fn: withCtx(() => [
-                createElementVNode("div", _hoisted_3$9, [
+                createElementVNode("div", _hoisted_3$8, [
                   (openBlock(), createBlock(resolveDynamicComponent(unref(PropertiesPanel)), { context: unref(ctx) }, null, 8, ["context"]))
                 ])
               ]),
@@ -22746,29 +22746,29 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
           1024
           /* DYNAMIC_SLOTS */
         ))
-      ])) : (openBlock(), createElementBlock("div", _hoisted_4$9, "CWM-Modellierung nicht verfügbar — Instanzbaum oder Layout fehlen."));
+      ])) : (openBlock(), createElementBlock("div", _hoisted_4$8, "CWM-Modellierung nicht verfügbar — Instanzbaum oder Layout fehlen."));
     };
   }
 });
 
-const CwmModelingTab = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-fbc89bc2"]]);
+const CwmModelingTab = /* @__PURE__ */ _export_sfc(_sfc_main$9, [["__scopeId", "data-v-fbc89bc2"]]);
 
-const _hoisted_1$8 = ["data-key", "data-testid", "aria-expanded", "onClick", "onDblclick", "onContextmenu"];
-const _hoisted_2$8 = ["aria-label", "onClick"];
-const _hoisted_3$8 = { class: "section-label" };
-const _hoisted_4$8 = { class: "count" };
-const _hoisted_5$8 = { class: "icon" };
-const _hoisted_6$8 = ["src"];
-const _hoisted_7$7 = ["onKeydown"];
-const _hoisted_8$5 = {
+const _hoisted_1$7 = ["data-key", "data-testid", "aria-expanded", "onClick", "onDblclick", "onContextmenu"];
+const _hoisted_2$7 = ["aria-label", "onClick"];
+const _hoisted_3$7 = { class: "section-label" };
+const _hoisted_4$7 = { class: "count" };
+const _hoisted_5$7 = { class: "icon" };
+const _hoisted_6$7 = ["src"];
+const _hoisted_7$6 = ["onKeydown"];
+const _hoisted_8$4 = {
   key: 1,
   class: "label"
 };
-const _hoisted_9$4 = {
+const _hoisted_9$3 = {
   key: 2,
   class: "kind"
 };
-const _hoisted_10$4 = {
+const _hoisted_10$3 = {
   key: 3,
   class: "feature"
 };
@@ -22777,7 +22777,7 @@ const _hoisted_12$3 = {
   key: 0,
   class: "empty"
 };
-const _sfc_main$9 = /* @__PURE__ */ defineComponent({
+const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   __name: "ModelTree",
   props: {
     resource: {},
@@ -22973,21 +22973,21 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                     2
                     /* CLASS */
                   )
-                ], 10, _hoisted_2$8),
+                ], 10, _hoisted_2$7),
                 row.section ? (openBlock(), createElementBlock(
                   Fragment,
                   { key: 0 },
                   [
                     createElementVNode(
                       "span",
-                      _hoisted_3$8,
+                      _hoisted_3$7,
                       toDisplayString(row.label),
                       1
                       /* TEXT */
                     ),
                     createElementVNode(
                       "span",
-                      _hoisted_4$8,
+                      _hoisted_4$7,
                       toDisplayString(row.count),
                       1
                       /* TEXT */
@@ -22999,12 +22999,12 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                   Fragment,
                   { key: 1 },
                   [
-                    createElementVNode("span", _hoisted_5$8, [
+                    createElementVNode("span", _hoisted_5$7, [
                       icon(row.object)?.iconDataUrl ? (openBlock(), createElementBlock("img", {
                         key: 0,
                         src: icon(row.object).iconDataUrl,
                         alt: ""
-                      }, null, 8, _hoisted_6$8)) : icon(row.object)?.iconClass ? (openBlock(), createElementBlock(
+                      }, null, 8, _hoisted_6$7)) : icon(row.object)?.iconClass ? (openBlock(), createElementBlock(
                         "i",
                         {
                           key: 1,
@@ -23040,25 +23040,25 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                         _cache[2] || (_cache[2] = withKeys(withModifiers(($event) => renaming.value = null, ["prevent"]), ["esc"]))
                       ],
                       onBlur: onNameBlur
-                    }, null, 40, _hoisted_7$7)), [
+                    }, null, 40, _hoisted_7$6)), [
                       [vModelText, unref(nameDraft)]
                     ]) : (openBlock(), createElementBlock(
                       "span",
-                      _hoisted_8$5,
+                      _hoisted_8$4,
                       toDisplayString(row.label),
                       1
                       /* TEXT */
                     )),
                     row.kind ? (openBlock(), createElementBlock(
                       "span",
-                      _hoisted_9$4,
+                      _hoisted_9$3,
                       toDisplayString(row.kind),
                       1
                       /* TEXT */
                     )) : createCommentVNode("v-if", true),
                     row.feature && row.feature !== "ownedElement" ? (openBlock(), createElementBlock(
                       "span",
-                      _hoisted_10$4,
+                      _hoisted_10$3,
                       toDisplayString(row.feature),
                       1
                       /* TEXT */
@@ -23084,7 +23084,7 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                   64
                   /* STABLE_FRAGMENT */
                 ))
-              ], 46, _hoisted_1$8);
+              ], 46, _hoisted_1$7);
             }),
             128
             /* KEYED_FRAGMENT */
@@ -23098,19 +23098,19 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ModelTree = /* @__PURE__ */ _export_sfc(_sfc_main$9, [["__scopeId", "data-v-2f91cfe0"]]);
+const ModelTree = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-2f91cfe0"]]);
 
-const _hoisted_1$7 = { class: "list" };
-const _hoisted_2$7 = ["data-testid", "onClick"];
-const _hoisted_3$7 = { class: "name" };
-const _hoisted_4$7 = { class: "kind" };
-const _hoisted_5$7 = { class: "path" };
-const _hoisted_6$7 = {
+const _hoisted_1$6 = { class: "list" };
+const _hoisted_2$6 = ["data-testid", "onClick"];
+const _hoisted_3$6 = { class: "name" };
+const _hoisted_4$6 = { class: "kind" };
+const _hoisted_5$6 = { class: "path" };
+const _hoisted_6$6 = {
   key: 0,
   class: "empty"
 };
-const _hoisted_7$6 = { class: "count" };
-const _sfc_main$8 = /* @__PURE__ */ defineComponent({
+const _hoisted_7$5 = { class: "count" };
+const _sfc_main$7 = /* @__PURE__ */ defineComponent({
   __name: "PickObjectDialog",
   props: {
     title: {},
@@ -23143,7 +23143,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
         footer: withCtx(() => [
           createElementVNode(
             "span",
-            _hoisted_7$6,
+            _hoisted_7$5,
             toDisplayString(unref(rows).length) + " von " + toDisplayString(__props.candidates.length),
             1
             /* TEXT */
@@ -23164,7 +23164,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
             autofocus: "",
             "data-testid": "cwm.Model.Pick.Search"
           }, null, 8, ["modelValue"]),
-          createElementVNode("ul", _hoisted_1$7, [
+          createElementVNode("ul", _hoisted_1$6, [
             (openBlock(true), createElementBlock(
               Fragment,
               null,
@@ -23176,31 +23176,31 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                 }, [
                   createElementVNode(
                     "span",
-                    _hoisted_3$7,
+                    _hoisted_3$6,
                     toDisplayString(r.name || "(ohne Namen)"),
                     1
                     /* TEXT */
                   ),
                   createElementVNode(
                     "span",
-                    _hoisted_4$7,
+                    _hoisted_4$6,
                     toDisplayString(r.kind),
                     1
                     /* TEXT */
                   ),
                   createElementVNode(
                     "span",
-                    _hoisted_5$7,
+                    _hoisted_5$6,
                     toDisplayString(r.path),
                     1
                     /* TEXT */
                   )
-                ], 8, _hoisted_2$7);
+                ], 8, _hoisted_2$6);
               }),
               128
               /* KEYED_FRAGMENT */
             )),
-            !unref(rows).length ? (openBlock(), createElementBlock("li", _hoisted_6$7, "Nichts gefunden")) : createCommentVNode("v-if", true)
+            !unref(rows).length ? (openBlock(), createElementBlock("li", _hoisted_6$6, "Nichts gefunden")) : createCommentVNode("v-if", true)
           ])
         ]),
         _: 1
@@ -23210,7 +23210,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const PickObjectDialog = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-a013625b"]]);
+const PickObjectDialog = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-a013625b"]]);
 
 const BUSINESSINFO_NS = "http://www.omg.org/spec/CWM/1.1/foundation/businessinformation";
 const DATATYPES_NS = "http://www.omg.org/spec/CWM/1.1/foundation/datatypes";
@@ -23469,30 +23469,30 @@ function modelMenu(frontTabId, emit) {
   ];
 }
 
-const _hoisted_1$6 = {
+const _hoisted_1$5 = {
   key: 0,
   class: "cwm-model-tab",
   "data-testid": "cwm.ModelEditor"
 };
-const _hoisted_2$6 = {
+const _hoisted_2$5 = {
   class: "pane",
   "data-testid": "cwm.ModelEditor.Panel"
 };
-const _hoisted_3$6 = { class: "panel-head" };
-const _hoisted_4$6 = { class: "panel-body" };
-const _hoisted_5$6 = {
+const _hoisted_3$5 = { class: "panel-head" };
+const _hoisted_4$5 = { class: "panel-body" };
+const _hoisted_5$5 = {
   key: 1,
   class: "hint"
 };
-const _hoisted_6$6 = {
+const _hoisted_6$5 = {
   class: "properties",
   "data-testid": "cwm.ModelEditor.Properties"
 };
-const _hoisted_7$5 = {
+const _hoisted_7$4 = {
   key: 1,
   class: "missing"
 };
-const _sfc_main$7 = /* @__PURE__ */ defineComponent({
+const _sfc_main$6 = /* @__PURE__ */ defineComponent({
   __name: "CwmModelTab",
   props: {
     tabId: {}
@@ -23606,7 +23606,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
       showDiagram: () => showDiagram()
     }));
     return (_ctx, _cache) => {
-      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$6, [
+      return unref(TabLayout) && unref(ctx) ? (openBlock(), createElementBlock("div", _hoisted_1$5, [
         (openBlock(), createBlock(
           resolveDynamicComponent(unref(TabLayout)),
           {
@@ -23630,12 +23630,12 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
               }, null, 8, ["resource", "version"])
             ]),
             center: withCtx(() => [
-              createElementVNode("div", _hoisted_2$6, [
+              createElementVNode("div", _hoisted_2$5, [
                 unref(panel) ? (openBlock(), createElementBlock(
                   Fragment,
                   { key: 0 },
                   [
-                    createElementVNode("div", _hoisted_3$6, [
+                    createElementVNode("div", _hoisted_3$5, [
                       createElementVNode(
                         "i",
                         {
@@ -23653,7 +23653,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
                         /* TEXT */
                       )
                     ]),
-                    createElementVNode("div", _hoisted_4$6, [
+                    createElementVNode("div", _hoisted_4$5, [
                       unref(panel).kind === "text" ? (openBlock(), createElementBlock(
                         Fragment,
                         { key: 0 },
@@ -23682,7 +23682,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
                   ],
                   64
                   /* STABLE_FRAGMENT */
-                )) : (openBlock(), createElementBlock("div", _hoisted_5$6, [..._cache[2] || (_cache[2] = [
+                )) : (openBlock(), createElementBlock("div", _hoisted_5$5, [..._cache[2] || (_cache[2] = [
                   createElementVNode(
                     "i",
                     { class: "pi pi-sitemap" },
@@ -23706,7 +23706,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
             unref(PropertiesPanel) ? {
               name: "right",
               fn: withCtx(() => [
-                createElementVNode("div", _hoisted_6$6, [
+                createElementVNode("div", _hoisted_6$5, [
                   (openBlock(), createBlock(resolveDynamicComponent(unref(PropertiesPanel)), { context: unref(ctx) }, null, 8, ["context"]))
                 ])
               ]),
@@ -23734,17 +23734,17 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
           parent: unref(creating),
           onClose: _cache[1] || (_cache[1] = ($event) => creating.value = null)
         }, null, 8, ["parent"])) : createCommentVNode("v-if", true),
-        createVNode(_sfc_main$g, {
+        createVNode(_sfc_main$f, {
           ref_key: "fieldRulesHost",
           ref: fieldRulesHost,
           classes: () => unref(modelClasses)
         }, null, 8, ["classes"])
-      ])) : (openBlock(), createElementBlock("div", _hoisted_7$5, "CWM-Modell nicht verfügbar — Instanzbaum oder Layout fehlen."));
+      ])) : (openBlock(), createElementBlock("div", _hoisted_7$4, "CWM-Modell nicht verfügbar — Instanzbaum oder Layout fehlen."));
     };
   }
 });
 
-const CwmModelTab = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-fe04fac0"]]);
+const CwmModelTab = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["__scopeId", "data-v-fe04fac0"]]);
 
 const TAG_STATIONS = "gene.map.stations";
 const OVERVIEW_EDITOR = "cwm";
@@ -24328,303 +24328,6 @@ function assess(resource) {
   return { stations, percent, gaps: counted.flatMap((s) => s.gaps) };
 }
 
-const _hoisted_1$5 = { class: "steps" };
-const _hoisted_2$5 = {
-  key: 0,
-  class: "page",
-  "data-testid": "cwm.Map.Assistant.Page1"
-};
-const _hoisted_3$5 = {
-  key: 1,
-  class: "page",
-  "data-testid": "cwm.Map.Assistant.Page2"
-};
-const _hoisted_4$5 = { class: "stations" };
-const _hoisted_5$5 = ["for"];
-const _hoisted_6$5 = {
-  key: 0,
-  class: "about"
-};
-const _hoisted_7$4 = { class: "about" };
-const _hoisted_8$4 = {
-  key: 2,
-  class: "page",
-  "data-testid": "cwm.Map.Assistant.Page3"
-};
-const _hoisted_9$3 = { class: "row" };
-const _hoisted_10$3 = { class: "row" };
-const _sfc_main$6 = /* @__PURE__ */ defineComponent({
-  __name: "StartAssistant",
-  props: {
-    model: {}
-  },
-  emits: ["finish", "close"],
-  setup(__props, { expose: __expose, emit: __emit }) {
-    const props = __props;
-    const emit = __emit;
-    const visible = ref$1(true);
-    const page = ref$1(0);
-    const PAGES = ["Modell", "Aspekte", "Grundgerüst"];
-    const name = ref$1(String(attr(props.model, "name") ?? "") || "Neues Modell");
-    const purpose = ref$1("");
-    const stations = ref$1(STATIONS.filter((s) => !s.optional).map((s) => s.id));
-    const withTypes = ref$1(true);
-    const withHandbook = ref$1(true);
-    const party = ref$1("");
-    const canFinish = computed(() => name.value.trim().length > 0 && stations.value.length > 0);
-    function toggleStation(id, on) {
-      stations.value = on ? [.../* @__PURE__ */ new Set([...stations.value, id])] : stations.value.filter((x) => x !== id);
-    }
-    function apply() {
-      const m = toRaw(props.model);
-      setByName(m, "name", name.value.trim());
-      setTag$9(m, TAG_STATIONS, stations.value.join(","));
-      if (purpose.value.trim()) {
-        const d = createDescription(m, "Zweck");
-        if (d) setByName(d, "body", purpose.value.trim());
-      }
-      if (withHandbook.value) {
-        const h = createNamed(m, "ownedElement", BUSINESSINFO_NS, "Description", "Handbuch");
-        if (h) {
-          describeDefaults(h);
-          setByName(h, "body", `# ${name.value.trim()}
-
-`);
-          for (const chapter of ["Einleitung", "Fachliches Modell", "Datenbanken", "Auswertung"]) {
-            const c = createNamed(h, "ownedElement", BUSINESSINFO_NS, "Description", chapter);
-            if (c) describeDefaults(c);
-          }
-        }
-      }
-      if (withTypes.value) createStandardDataTypes(m);
-      if (party.value.trim()) {
-        const p = createNamed(m, "ownedElement", BUSINESSINFO_NS, "ResponsibleParty", party.value.trim());
-        if (p) {
-          setByName(p, "responsibility", "Fachliche Verantwortung");
-          const me = p.eClass().getEStructuralFeature("modelElement");
-          if (me) p.eGet(me).add(m);
-        }
-      }
-    }
-    function finish() {
-      visible.value = false;
-      emit("finish");
-    }
-    __expose({ apply });
-    return (_ctx, _cache) => {
-      return openBlock(), createBlock(unref(Dialog), {
-        visible: unref(visible),
-        "onUpdate:visible": _cache[8] || (_cache[8] = ($event) => isRef(visible) ? visible.value = $event : null),
-        header: "Neues Modell einrichten",
-        modal: "",
-        style: { width: "40rem" },
-        "data-testid": "cwm.Map.Assistant",
-        onHide: _cache[9] || (_cache[9] = ($event) => emit("close"))
-      }, {
-        footer: withCtx(() => [
-          createVNode(unref(Button), {
-            label: "Abbrechen",
-            severity: "secondary",
-            text: "",
-            onClick: _cache[5] || (_cache[5] = ($event) => visible.value = false)
-          }),
-          unref(page) > 0 ? (openBlock(), createBlock(unref(Button), {
-            key: 0,
-            label: "Zurück",
-            severity: "secondary",
-            onClick: _cache[6] || (_cache[6] = ($event) => page.value--)
-          })) : createCommentVNode("v-if", true),
-          unref(page) < PAGES.length - 1 ? (openBlock(), createBlock(unref(Button), {
-            key: 1,
-            label: "Weiter",
-            disabled: unref(page) === 0 && !unref(name).trim(),
-            "data-testid": "cwm.Map.Assistant.Next",
-            onClick: _cache[7] || (_cache[7] = ($event) => page.value++)
-          }, null, 8, ["disabled"])) : (openBlock(), createBlock(unref(Button), {
-            key: 2,
-            label: "Fertig",
-            disabled: !unref(canFinish),
-            "data-testid": "cwm.Map.Assistant.Finish",
-            onClick: finish
-          }, null, 8, ["disabled"]))
-        ]),
-        default: withCtx(() => [
-          createElementVNode("nav", _hoisted_1$5, [
-            (openBlock(), createElementBlock(
-              Fragment,
-              null,
-              renderList(PAGES, (p, i) => {
-                return createElementVNode(
-                  "span",
-                  {
-                    key: p,
-                    class: normalizeClass(["step", { active: i === unref(page), done: i < unref(page) }])
-                  },
-                  toDisplayString(i + 1) + " " + toDisplayString(p),
-                  3
-                  /* TEXT, CLASS */
-                );
-              }),
-              64
-              /* STABLE_FRAGMENT */
-            ))
-          ]),
-          unref(page) === 0 ? (openBlock(), createElementBlock("section", _hoisted_2$5, [
-            createElementVNode("label", null, [
-              _cache[10] || (_cache[10] = createTextVNode(
-                "Name des Modells ",
-                -1
-                /* CACHED */
-              )),
-              createVNode(unref(InputText), {
-                modelValue: unref(name),
-                "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => isRef(name) ? name.value = $event : null),
-                class: "wide",
-                autofocus: "",
-                "data-testid": "cwm.Map.Assistant.Name"
-              }, null, 8, ["modelValue"])
-            ]),
-            createElementVNode("label", null, [
-              _cache[11] || (_cache[11] = createTextVNode(
-                "Zweck (wird die erste Beschreibung des Modells) ",
-                -1
-                /* CACHED */
-              )),
-              createVNode(unref(Textarea), {
-                modelValue: unref(purpose),
-                "onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => isRef(purpose) ? purpose.value = $event : null),
-                class: "wide",
-                rows: "4",
-                placeholder: "Wofür ist die Landschaft, wer nutzt sie, was soll sie leisten?",
-                "data-testid": "cwm.Map.Assistant.Purpose"
-              }, null, 8, ["modelValue"])
-            ])
-          ])) : unref(page) === 1 ? (openBlock(), createElementBlock("section", _hoisted_3$5, [
-            _cache[14] || (_cache[14] = createElementVNode(
-              "p",
-              { class: "hint" },
-              "Welche Aspekte gehören zu diesem Projekt? Abgewählte erscheinen nicht auf der Landkarte und lassen sich später über das Zahnrad dazunehmen.",
-              -1
-              /* CACHED */
-            )),
-            createElementVNode("ul", _hoisted_4$5, [
-              (openBlock(true), createElementBlock(
-                Fragment,
-                null,
-                renderList(unref(STATIONS), (s) => {
-                  return openBlock(), createElementBlock("li", {
-                    key: s.id
-                  }, [
-                    createVNode(unref(Checkbox), {
-                      "model-value": unref(stations).includes(s.id),
-                      binary: "",
-                      "input-id": `st-${s.id}`,
-                      "data-testid": `cwm.Map.Assistant.Station.${s.id}`,
-                      "onUpdate:modelValue": ($event) => toggleStation(s.id, $event)
-                    }, null, 8, ["model-value", "input-id", "data-testid", "onUpdate:modelValue"]),
-                    createElementVNode("label", {
-                      for: `st-${s.id}`
-                    }, [
-                      createElementVNode(
-                        "i",
-                        {
-                          class: normalizeClass(s.icon)
-                        },
-                        null,
-                        2
-                        /* CLASS */
-                      ),
-                      _cache[12] || (_cache[12] = createTextVNode()),
-                      createElementVNode(
-                        "b",
-                        null,
-                        toDisplayString(s.group ? `${s.group.title}: ${s.title}` : s.title),
-                        1
-                        /* TEXT */
-                      ),
-                      s.optional ? (openBlock(), createElementBlock("span", _hoisted_6$5, "(optional)")) : createCommentVNode("v-if", true),
-                      _cache[13] || (_cache[13] = createTextVNode()),
-                      createElementVNode(
-                        "span",
-                        _hoisted_7$4,
-                        toDisplayString(s.about),
-                        1
-                        /* TEXT */
-                      )
-                    ], 8, _hoisted_5$5)
-                  ]);
-                }),
-                128
-                /* KEYED_FRAGMENT */
-              ))
-            ])
-          ])) : (openBlock(), createElementBlock("section", _hoisted_8$4, [
-            _cache[20] || (_cache[20] = createElementVNode(
-              "p",
-              { class: "hint" },
-              "Womit das Modell beginnt:",
-              -1
-              /* CACHED */
-            )),
-            createElementVNode("label", _hoisted_9$3, [
-              createVNode(unref(Checkbox), {
-                modelValue: unref(withTypes),
-                "onUpdate:modelValue": _cache[2] || (_cache[2] = ($event) => isRef(withTypes) ? withTypes.value = $event : null),
-                binary: "",
-                "input-id": "gs-types",
-                "data-testid": "cwm.Map.Assistant.Types"
-              }, null, 8, ["modelValue"]),
-              _cache[15] || (_cache[15] = createTextVNode()),
-              _cache[16] || (_cache[16] = createElementVNode(
-                "span",
-                null,
-                "Paket „datatypes“ mit String, Integer, Boolean, Decimal, Date",
-                -1
-                /* CACHED */
-              ))
-            ]),
-            createElementVNode("label", _hoisted_10$3, [
-              createVNode(unref(Checkbox), {
-                modelValue: unref(withHandbook),
-                "onUpdate:modelValue": _cache[3] || (_cache[3] = ($event) => isRef(withHandbook) ? withHandbook.value = $event : null),
-                binary: "",
-                "input-id": "gs-handbook",
-                "data-testid": "cwm.Map.Assistant.Handbook"
-              }, null, 8, ["modelValue"]),
-              _cache[17] || (_cache[17] = createTextVNode()),
-              _cache[18] || (_cache[18] = createElementVNode(
-                "span",
-                null,
-                "Handbuch mit den Kapiteln Einleitung, Fachliches Modell, Datenbanken, Auswertung",
-                -1
-                /* CACHED */
-              ))
-            ]),
-            createElementVNode("label", null, [
-              _cache[19] || (_cache[19] = createTextVNode(
-                "Erste Verantwortliche Partei (Fachbereich oder Person, optional) ",
-                -1
-                /* CACHED */
-              )),
-              createVNode(unref(InputText), {
-                modelValue: unref(party),
-                "onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => isRef(party) ? party.value = $event : null),
-                class: "wide",
-                placeholder: "z. B. Fachdienst Bildung",
-                "data-testid": "cwm.Map.Assistant.Party"
-              }, null, 8, ["modelValue"])
-            ])
-          ]))
-        ]),
-        _: 1
-        /* STABLE */
-      }, 8, ["visible"]);
-    };
-  }
-});
-
-const StartAssistant = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["__scopeId", "data-v-02dbc787"]]);
-
 const tabs = shallowReactive(/* @__PURE__ */ new Map());
 function registerMapTools(tabId, tools) {
   tabs.set(tabId, tools);
@@ -24673,105 +24376,114 @@ const _hoisted_6$4 = {
 const _hoisted_7$3 = { class: "hero-text" };
 const _hoisted_8$3 = { class: "hero-kicker" };
 const _hoisted_9$2 = {
+  class: "roots",
+  "data-testid": "cwm.Map.Roots"
+};
+const _hoisted_10$2 = {
+  key: 0,
+  class: "muted"
+};
+const _hoisted_11$2 = {
   key: 0,
   class: "purpose"
 };
-const _hoisted_10$2 = {
+const _hoisted_12$2 = {
   key: 1,
   class: "purpose muted"
 };
-const _hoisted_11$2 = { class: "parties" };
-const _hoisted_12$2 = { class: "hero-actions" };
-const _hoisted_13$2 = { class: "tally" };
-const _hoisted_14$2 = { class: "tally-item complete" };
-const _hoisted_15$2 = { class: "tally-item partial" };
-const _hoisted_16$2 = { class: "tally-item empty" };
-const _hoisted_17$2 = { class: "tally-item gaps" };
-const _hoisted_18$2 = {
+const _hoisted_13$2 = { class: "parties" };
+const _hoisted_14$2 = { class: "hero-actions" };
+const _hoisted_15$2 = ["disabled", "title"];
+const _hoisted_16$2 = { class: "tally" };
+const _hoisted_17$2 = { class: "tally-item complete" };
+const _hoisted_18$2 = { class: "tally-item partial" };
+const _hoisted_19$2 = { class: "tally-item empty" };
+const _hoisted_20$2 = { class: "tally-item gaps" };
+const _hoisted_21$2 = {
   key: 0,
   class: "entries"
 };
-const _hoisted_19$2 = {
+const _hoisted_22$2 = {
   key: 1,
   class: "settings",
   "data-testid": "cwm.Map.Settings.Panel"
 };
-const _hoisted_20$2 = { class: "settings-grid" };
-const _hoisted_21$2 = ["checked", "data-testid", "onChange"];
-const _hoisted_22$2 = {
+const _hoisted_23$2 = { class: "settings-grid" };
+const _hoisted_24$2 = ["checked", "data-testid", "onChange"];
+const _hoisted_25$1 = {
   key: 0,
   class: "muted"
 };
-const _hoisted_23$2 = { class: "body" };
-const _hoisted_24$2 = {
+const _hoisted_26$1 = { class: "body" };
+const _hoisted_27$1 = {
   class: "sections",
   "data-testid": "cwm.Map.Stations"
 };
-const _hoisted_25$1 = ["data-testid"];
-const _hoisted_26$1 = { class: "section-head" };
-const _hoisted_27$1 = {
+const _hoisted_28$1 = ["data-testid"];
+const _hoisted_29$1 = { class: "section-head" };
+const _hoisted_30$1 = {
   key: 0,
   class: "section-sum"
 };
-const _hoisted_28$1 = { class: "tiles" };
-const _hoisted_29$1 = ["title", "data-testid"];
-const _hoisted_30$1 = { class: "tile-head" };
-const _hoisted_31$1 = { class: "tile-icon" };
-const _hoisted_32$1 = { class: "about" };
-const _hoisted_33$1 = ["title", "data-testid", "onClick"];
-const _hoisted_34$1 = ["data-testid"];
-const _hoisted_35$1 = { class: "tile-head" };
-const _hoisted_36$1 = { class: "tile-icon" };
-const _hoisted_37$1 = { class: "about" };
-const _hoisted_38$1 = { class: "stats" };
-const _hoisted_39$1 = ["data-testid"];
-const _hoisted_40$1 = ["onClick"];
-const _hoisted_41$1 = { class: "meter" };
-const _hoisted_42$1 = { class: "cond-sum" };
-const _hoisted_43$1 = {
+const _hoisted_31$1 = { class: "tiles" };
+const _hoisted_32$1 = ["title", "data-testid"];
+const _hoisted_33$1 = { class: "tile-head" };
+const _hoisted_34$1 = { class: "tile-icon" };
+const _hoisted_35$1 = { class: "about" };
+const _hoisted_36$1 = ["title", "data-testid", "onClick"];
+const _hoisted_37$1 = ["data-testid"];
+const _hoisted_38$1 = { class: "tile-head" };
+const _hoisted_39$1 = { class: "tile-icon" };
+const _hoisted_40$1 = { class: "about" };
+const _hoisted_41$1 = { class: "stats" };
+const _hoisted_42$1 = ["data-testid"];
+const _hoisted_43$1 = ["onClick"];
+const _hoisted_44$1 = { class: "meter" };
+const _hoisted_45$1 = { class: "cond-sum" };
+const _hoisted_46$1 = {
   key: 0,
   class: "cond-list"
 };
-const _hoisted_44$1 = { class: "cond-count" };
-const _hoisted_45$1 = ["title"];
-const _hoisted_46$1 = ["onClick"];
-const _hoisted_47$1 = {
+const _hoisted_47$1 = { class: "cond-count" };
+const _hoisted_48$1 = ["title"];
+const _hoisted_49$1 = ["onClick"];
+const _hoisted_50$1 = {
   key: 0,
   class: "more"
 };
-const _hoisted_48$1 = {
+const _hoisted_51$1 = {
   key: 1,
   class: "clean"
 };
-const _hoisted_49$1 = ["title", "data-testid", "onClick"];
-const _hoisted_50$1 = {
+const _hoisted_52$1 = ["title", "data-testid", "onClick"];
+const _hoisted_53$1 = {
   key: 0,
   class: "section pending",
   "data-testid": "cwm.Map.Pending"
 };
-const _hoisted_51$1 = { class: "pending-list" };
-const _hoisted_52$1 = ["data-testid"];
-const _hoisted_53$1 = { class: "pending-title" };
-const _hoisted_54$1 = { class: "pending-parts" };
-const _hoisted_55$1 = ["title", "data-testid", "onClick"];
-const _hoisted_56$1 = {
+const _hoisted_54$1 = { class: "pending-list" };
+const _hoisted_55$1 = ["data-testid"];
+const _hoisted_56$1 = { class: "pending-title" };
+const _hoisted_57$1 = { class: "pending-parts" };
+const _hoisted_58$1 = ["title", "data-testid", "onClick"];
+const _hoisted_59$1 = {
   class: "missing",
   "data-testid": "cwm.Map.Gaps"
 };
-const _hoisted_57$1 = { key: 0 };
-const _hoisted_58$1 = ["data-testid"];
-const _hoisted_59$1 = ["onClick"];
-const _hoisted_60$1 = { class: "tag" };
-const _hoisted_61$1 = { class: "gap-text" };
-const _hoisted_62$1 = {
+const _hoisted_60$1 = { key: 0 };
+const _hoisted_61$1 = ["data-testid"];
+const _hoisted_62$1 = ["onClick"];
+const _hoisted_63$1 = { class: "tag" };
+const _hoisted_64$1 = { class: "gap-text" };
+const _hoisted_65$1 = {
   key: 1,
   class: "clean"
 };
-const _hoisted_63$1 = {
+const _hoisted_66$1 = {
   key: 1,
   class: "empty-state"
 };
-const _hoisted_64$1 = {
+const _hoisted_67$1 = {
   key: 1,
   class: "missing-tab"
 };
@@ -24790,6 +24502,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     const tabDocument = trees?.instanzTabDokument?.(props.tabId);
     const ctx = tabDocument && contexts?.createInstanceContext ? contexts.createInstanceContext(tabDocument.instance) : null;
     if (ctx && contexts?.EDITOR_CONTEXT_KEY) provide(contexts.EDITOR_CONTEXT_KEY, ctx);
+    const filePath = props.tabId.replace(/^cwm-map:/, "");
     const resource = shallowRef(null);
     watch(() => tabDocument?.resources?.value, (list) => {
       resource.value = list?.[0] ?? null;
@@ -24812,24 +24525,28 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     });
     const head = computed(() => {
       void version.value;
-      const root = many(toRaw(resource.value)?.getContents?.())[0] ?? null;
-      if (!root) return null;
+      if (!resource.value) return null;
+      const roots = many(toRaw(resource.value)?.getContents?.());
       const all = [];
       const walk = (o) => {
         all.push(o);
         for (const c of many(toRaw(o).eContents?.())) walk(c);
       };
-      walk(root);
+      roots.forEach(walk);
+      const rootSet = new Set(roots.map((r) => toRaw(r)));
       const parties = all.filter((o) => className(o) === "ResponsibleParty").map(displayName).filter(Boolean);
-      const purpose = all.find((o) => className(o) === "Description" && many(o.eGet(o.eClass().getEStructuralFeature("modelElement"))).some((t) => toRaw(t) === toRaw(root)));
-      return { name: displayName(root), kind: className(root), purpose: purpose ? String(purpose.eGet(purpose.eClass().getEStructuralFeature("body")) ?? "").slice(0, 160) : "", parties, root };
+      const purpose = all.find((o) => className(o) === "Description" && many(o.eGet(o.eClass().getEStructuralFeature("modelElement"))).some((t) => rootSet.has(toRaw(t))));
+      return {
+        name: filePath.split("/").pop() ?? filePath,
+        kind: roots.length === 1 ? className(roots[0]) : "XMI",
+        roots: roots.map((r) => ({ kind: className(r), name: displayName(r) })),
+        purpose: purpose ? String(purpose.eGet(purpose.eClass().getEStructuralFeature("body")) ?? "").slice(0, 160) : "",
+        parties,
+        /** Where the project's aspects are stored and an editor opens by default: the first root */
+        root: roots[0] ?? null
+      };
     });
-    const empty = computed(() => {
-      void version.value;
-      const root = head.value?.root;
-      return !!root && many(toRaw(root).eContents?.()).length === 0;
-    });
-    const filePath = props.tabId.replace(/^cwm-map:/, "");
+    const empty = computed(() => (head.value?.roots.length ?? 0) === 0);
     const EDITOR_NAMES = { "cwm": "CWM-Dokumentation", "cwm-model": "CWM-Modell", "cwm-parties": "CWM-Verantwortliche", "cwm-taxonomy": "CWM-Taxonomie", "cwm-classes": "CWM-Klassen", "cwm-data": "CWM-Datenbanken", "cwm-orm": "CWM-Relationales-Mapping", "cwm-architecture": "CWM-Architektur", "cwm-changes": "CWM-Change-Requests", "cwm-measures": "CWM-Measures", "cwm-handbook": "CWM-Handbuch", "cwm-files": "CWM-Files", "cwm-rolap": "CWM-ROLAP-Mapping", "cwm-governance": "CWM-Governance", "cwm-units": "CWM-Units", "cwm-geo": "CWM-Geodaten", "cwm-sensinact": "CWM-sensiNact", "cwm-transformation": "CWM-Transformation" };
     async function openIn(editorId, object) {
       const res = toRaw(resource.value);
@@ -24917,7 +24634,6 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
       return s.conditions.length ? s.conditions.filter((c) => c.ok).length / s.conditions.length : s.state === "empty" ? 0 : 1;
     }
     const stationTitle = (id) => map.value?.stations.find((s) => s.id === id)?.title ?? "";
-    const assistant = ref$1(false);
     const settings = ref$1(false);
     function setIncluded(id, on) {
       const m = map.value;
@@ -24935,12 +24651,6 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     }
     const showAllGaps = ref$1(false);
     const gapsShown = computed(() => map.value ? showAllGaps.value ? map.value.gaps : map.value.gaps.slice(0, GAPS_SHOWN) : []);
-    const assistantRef = ref$1(null);
-    function assistantDone() {
-      change(() => assistantRef.value?.apply());
-      assistant.value = false;
-      refreshTick.value++;
-    }
     onBeforeUnmount(registerMapTools(props.tabId, { refresh: () => {
       refreshTick.value++;
     } }));
@@ -24985,7 +24695,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                 ], 8, _hoisted_4$4)),
                 createElementVNode("div", _hoisted_7$3, [
                   createElementVNode("div", _hoisted_8$3, [
-                    _cache[4] || (_cache[4] = createElementVNode(
+                    _cache[2] || (_cache[2] = createElementVNode(
                       "i",
                       { class: "pi pi-map" },
                       null,
@@ -25005,15 +24715,49 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                     1
                     /* TEXT */
                   ),
+                  createElementVNode("div", _hoisted_9$2, [
+                    !unref(head).roots.length ? (openBlock(), createElementBlock("span", _hoisted_10$2, "Noch keine Elemente")) : createCommentVNode("v-if", true),
+                    (openBlock(true), createElementBlock(
+                      Fragment,
+                      null,
+                      renderList(unref(head).roots, (r, ri) => {
+                        return openBlock(), createElementBlock("span", {
+                          key: ri,
+                          class: "root-chip"
+                        }, [
+                          createTextVNode(
+                            toDisplayString(r.kind),
+                            1
+                            /* TEXT */
+                          ),
+                          r.name ? (openBlock(), createElementBlock(
+                            Fragment,
+                            { key: 0 },
+                            [
+                              createTextVNode(
+                                " · " + toDisplayString(r.name),
+                                1
+                                /* TEXT */
+                              )
+                            ],
+                            64
+                            /* STABLE_FRAGMENT */
+                          )) : createCommentVNode("v-if", true)
+                        ]);
+                      }),
+                      128
+                      /* KEYED_FRAGMENT */
+                    ))
+                  ]),
                   unref(head).purpose ? (openBlock(), createElementBlock(
                     "p",
-                    _hoisted_9$2,
+                    _hoisted_11$2,
                     toDisplayString(unref(head).purpose),
                     1
                     /* TEXT */
-                  )) : (openBlock(), createElementBlock("p", _hoisted_10$2, "Zweck noch nicht beschrieben")),
-                  createElementVNode("div", _hoisted_11$2, [
-                    _cache[5] || (_cache[5] = createElementVNode(
+                  )) : (openBlock(), createElementBlock("p", _hoisted_12$2, "Zweck noch nicht beschrieben")),
+                  createElementVNode("div", _hoisted_13$2, [
+                    _cache[3] || (_cache[3] = createElementVNode(
                       "i",
                       { class: "pi pi-users" },
                       null,
@@ -25027,14 +24771,14 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                     )
                   ])
                 ]),
-                createElementVNode("div", _hoisted_12$2, [
+                createElementVNode("div", _hoisted_14$2, [
                   createElementVNode("button", {
                     type: "button",
                     class: "btn",
                     title: "Das ganze Modell in der CWM-Dokumentation",
                     "data-testid": "cwm.Map.Overview",
                     onClick: openOverview
-                  }, [..._cache[6] || (_cache[6] = [
+                  }, [..._cache[4] || (_cache[4] = [
                     createElementVNode(
                       "i",
                       { class: "pi pi-book" },
@@ -25048,32 +24792,27 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                       /* CACHED */
                     )
                   ])]),
-                  createElementVNode(
-                    "button",
-                    {
-                      type: "button",
-                      class: normalizeClass(["btn icon", { active: unref(settings) }]),
-                      title: "Aspekte dieses Projekts",
-                      "data-testid": "cwm.Map.Settings",
-                      onClick: _cache[0] || (_cache[0] = ($event) => settings.value = !unref(settings))
-                    },
-                    [..._cache[7] || (_cache[7] = [
-                      createElementVNode(
-                        "i",
-                        { class: "pi pi-cog" },
-                        null,
-                        -1
-                        /* CACHED */
-                      )
-                    ])],
-                    2
-                    /* CLASS */
-                  )
+                  createElementVNode("button", {
+                    type: "button",
+                    class: normalizeClass(["btn icon", { active: unref(settings) }]),
+                    disabled: !unref(head).root,
+                    title: unref(head).root ? "Aspekte dieses Projekts" : "Aspekte werden am ersten Element gespeichert - die Datei hat noch keins",
+                    "data-testid": "cwm.Map.Settings",
+                    onClick: _cache[0] || (_cache[0] = ($event) => settings.value = !unref(settings))
+                  }, [..._cache[5] || (_cache[5] = [
+                    createElementVNode(
+                      "i",
+                      { class: "pi pi-cog" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 10, _hoisted_15$2)
                 ])
               ]),
-              createElementVNode("div", _hoisted_13$2, [
-                createElementVNode("span", _hoisted_14$2, [
-                  _cache[8] || (_cache[8] = createElementVNode(
+              createElementVNode("div", _hoisted_16$2, [
+                createElementVNode("span", _hoisted_17$2, [
+                  _cache[6] || (_cache[6] = createElementVNode(
                     "span",
                     { class: "dot" },
                     null,
@@ -25086,8 +24825,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                     /* TEXT */
                   )
                 ]),
-                createElementVNode("span", _hoisted_15$2, [
-                  _cache[9] || (_cache[9] = createElementVNode(
+                createElementVNode("span", _hoisted_18$2, [
+                  _cache[7] || (_cache[7] = createElementVNode(
                     "span",
                     { class: "dot" },
                     null,
@@ -25100,8 +24839,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                     /* TEXT */
                   )
                 ]),
-                createElementVNode("span", _hoisted_16$2, [
-                  _cache[10] || (_cache[10] = createElementVNode(
+                createElementVNode("span", _hoisted_19$2, [
+                  _cache[8] || (_cache[8] = createElementVNode(
                     "span",
                     { class: "dot" },
                     null,
@@ -25114,8 +24853,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                     /* TEXT */
                   )
                 ]),
-                createElementVNode("span", _hoisted_17$2, [
-                  _cache[11] || (_cache[11] = createElementVNode(
+                createElementVNode("span", _hoisted_20$2, [
+                  _cache[9] || (_cache[9] = createElementVNode(
                     "i",
                     { class: "pi pi-flag" },
                     null,
@@ -25129,32 +24868,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                   )
                 ])
               ]),
-              unref(empty) ? (openBlock(), createElementBlock("div", _hoisted_18$2, [
-                createElementVNode("button", {
-                  type: "button",
-                  class: "entry",
-                  "data-testid": "cwm.Map.Start",
-                  onClick: _cache[1] || (_cache[1] = ($event) => assistant.value = true)
-                }, [..._cache[12] || (_cache[12] = [
-                  createElementVNode(
-                    "i",
-                    { class: "pi pi-sparkles" },
-                    null,
-                    -1
-                    /* CACHED */
-                  ),
-                  createElementVNode(
-                    "span",
-                    null,
-                    [
-                      createElementVNode("b", null, "Grüne Wiese"),
-                      createElementVNode("small", null, "Startassistent")
-                    ],
-                    -1
-                    /* CACHED */
-                  )
-                ])]),
-                _cache[13] || (_cache[13] = createElementVNode(
+              unref(empty) ? (openBlock(), createElementBlock("div", _hoisted_21$2, [..._cache[10] || (_cache[10] = [
+                createElementVNode(
                   "button",
                   {
                     type: "button",
@@ -25171,10 +24886,10 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                   ],
                   -1
                   /* CACHED */
-                ))
-              ])) : createCommentVNode("v-if", true),
-              unref(settings) ? (openBlock(), createElementBlock("div", _hoisted_19$2, [
-                _cache[14] || (_cache[14] = createElementVNode(
+                )
+              ])])) : createCommentVNode("v-if", true),
+              unref(settings) && unref(head).root ? (openBlock(), createElementBlock("div", _hoisted_22$2, [
+                _cache[11] || (_cache[11] = createElementVNode(
                   "div",
                   { class: "settings-head" },
                   [
@@ -25184,7 +24899,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                   -1
                   /* CACHED */
                 )),
-                createElementVNode("div", _hoisted_20$2, [
+                createElementVNode("div", _hoisted_23$2, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
@@ -25198,7 +24913,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                           checked: s.included,
                           "data-testid": `cwm.Map.Settings.${s.id}`,
                           onChange: ($event) => setIncluded(s.id, $event.target.checked)
-                        }, null, 40, _hoisted_21$2),
+                        }, null, 40, _hoisted_24$2),
                         createElementVNode(
                           "i",
                           {
@@ -25214,7 +24929,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                             1
                             /* TEXT */
                           ),
-                          s.optional ? (openBlock(), createElementBlock("span", _hoisted_22$2, " · optional")) : createCommentVNode("v-if", true)
+                          s.optional ? (openBlock(), createElementBlock("span", _hoisted_25$1, " · optional")) : createCommentVNode("v-if", true)
                         ])
                       ]);
                     }),
@@ -25223,8 +24938,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                   ))
                 ])
               ])) : createCommentVNode("v-if", true),
-              createElementVNode("div", _hoisted_23$2, [
-                createElementVNode("main", _hoisted_24$2, [
+              createElementVNode("div", _hoisted_26$1, [
+                createElementVNode("main", _hoisted_27$1, [
                   createCommentVNode(" a section per group (the single aspects together): its parts as equal tiles "),
                   (openBlock(true), createElementBlock(
                     Fragment,
@@ -25235,7 +24950,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                         class: "section",
                         "data-testid": `cwm.Map.Card.${sec.key}`
                       }, [
-                        createElementVNode("header", _hoisted_26$1, [
+                        createElementVNode("header", _hoisted_29$1, [
                           createElementVNode(
                             "span",
                             {
@@ -25264,12 +24979,12 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                           ),
                           sec.members.length > 1 ? (openBlock(), createElementBlock(
                             "span",
-                            _hoisted_27$1,
+                            _hoisted_30$1,
                             toDisplayString(sec.done) + "/" + toDisplayString(sec.members.length) + " vollständig",
                             1
                             /* TEXT */
                           )) : createCommentVNode("v-if", true),
-                          _cache[15] || (_cache[15] = createElementVNode(
+                          _cache[12] || (_cache[12] = createElementVNode(
                             "span",
                             { class: "rule" },
                             null,
@@ -25277,7 +24992,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                             /* CACHED */
                           ))
                         ]),
-                        createElementVNode("div", _hoisted_28$1, [
+                        createElementVNode("div", _hoisted_31$1, [
                           (openBlock(true), createElementBlock(
                             Fragment,
                             null,
@@ -25295,8 +25010,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                     title: s.about,
                                     "data-testid": `cwm.Map.Station.${s.id}`
                                   }, [
-                                    createElementVNode("div", _hoisted_30$1, [
-                                      createElementVNode("span", _hoisted_31$1, [
+                                    createElementVNode("div", _hoisted_33$1, [
+                                      createElementVNode("span", _hoisted_34$1, [
                                         createElementVNode(
                                           "i",
                                           {
@@ -25317,7 +25032,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                     ]),
                                     createElementVNode(
                                       "p",
-                                      _hoisted_32$1,
+                                      _hoisted_35$1,
                                       toDisplayString(s.about),
                                       1
                                       /* TEXT */
@@ -25329,7 +25044,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                       "data-testid": `cwm.Map.Station.${s.id}.Go`,
                                       onClick: ($event) => openStation(s)
                                     }, [
-                                      _cache[16] || (_cache[16] = createElementVNode(
+                                      _cache[13] || (_cache[13] = createElementVNode(
                                         "i",
                                         { class: "pi pi-plus" },
                                         null,
@@ -25341,14 +25056,14 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                         1
                                         /* TEXT */
                                       )
-                                    ], 8, _hoisted_33$1)
-                                  ], 8, _hoisted_29$1)) : (openBlock(), createElementBlock("article", {
+                                    ], 8, _hoisted_36$1)
+                                  ], 8, _hoisted_32$1)) : (openBlock(), createElementBlock("article", {
                                     key: 1,
                                     class: normalizeClass(["tile", s.state]),
                                     "data-testid": sec.key === "single" ? `cwm.Map.Card.${s.id}` : `cwm.Map.Station.${s.id}`
                                   }, [
-                                    createElementVNode("div", _hoisted_35$1, [
-                                      createElementVNode("span", _hoisted_36$1, [
+                                    createElementVNode("div", _hoisted_38$1, [
+                                      createElementVNode("span", _hoisted_39$1, [
                                         createElementVNode(
                                           "i",
                                           {
@@ -25378,12 +25093,12 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                     ]),
                                     createElementVNode(
                                       "p",
-                                      _hoisted_37$1,
+                                      _hoisted_40$1,
                                       toDisplayString(s.about),
                                       1
                                       /* TEXT */
                                     ),
-                                    createElementVNode("ul", _hoisted_38$1, [
+                                    createElementVNode("ul", _hoisted_41$1, [
                                       (openBlock(true), createElementBlock(
                                         Fragment,
                                         null,
@@ -25421,7 +25136,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                         class: "cond-toggle",
                                         onClick: ($event) => toggleConditions(s.id)
                                       }, [
-                                        createElementVNode("span", _hoisted_41$1, [
+                                        createElementVNode("span", _hoisted_44$1, [
                                           createElementVNode(
                                             "span",
                                             {
@@ -25435,7 +25150,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                         ]),
                                         createElementVNode(
                                           "span",
-                                          _hoisted_42$1,
+                                          _hoisted_45$1,
                                           "Fertig, wenn … " + toDisplayString(s.conditions.filter((c) => c.ok).length) + "/" + toDisplayString(s.conditions.length),
                                           1
                                           /* TEXT */
@@ -25449,8 +25164,8 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                           2
                                           /* CLASS */
                                         )
-                                      ], 8, _hoisted_40$1),
-                                      unref(openConditions).has(s.id) ? (openBlock(), createElementBlock("ul", _hoisted_43$1, [
+                                      ], 8, _hoisted_43$1),
+                                      unref(openConditions).has(s.id) ? (openBlock(), createElementBlock("ul", _hoisted_46$1, [
                                         (openBlock(true), createElementBlock(
                                           Fragment,
                                           null,
@@ -25480,7 +25195,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                                 ),
                                                 createElementVNode(
                                                   "span",
-                                                  _hoisted_44$1,
+                                                  _hoisted_47$1,
                                                   toDisplayString(!c.ok ? `${c.failing}/${c.total} fehlen` : c.total ? `${c.total} geprüft` : "noch nichts da"),
                                                   1
                                                   /* TEXT */
@@ -25494,7 +25209,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                           /* KEYED_FRAGMENT */
                                         ))
                                       ])) : createCommentVNode("v-if", true)
-                                    ], 8, _hoisted_39$1)) : createCommentVNode("v-if", true),
+                                    ], 8, _hoisted_42$1)) : createCommentVNode("v-if", true),
                                     createElementVNode(
                                       "ul",
                                       {
@@ -25511,20 +25226,20 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                             }, [
                                               createElementVNode("a", {
                                                 onClick: ($event) => openGap(g)
-                                              }, toDisplayString(g.message), 9, _hoisted_46$1)
-                                            ], 8, _hoisted_45$1);
+                                              }, toDisplayString(g.message), 9, _hoisted_49$1)
+                                            ], 8, _hoisted_48$1);
                                           }),
                                           128
                                           /* KEYED_FRAGMENT */
                                         )),
                                         s.gaps.length > 2 ? (openBlock(), createElementBlock(
                                           "li",
-                                          _hoisted_47$1,
+                                          _hoisted_50$1,
                                           "+" + toDisplayString(s.gaps.length - 2) + " weitere",
                                           1
                                           /* TEXT */
                                         )) : createCommentVNode("v-if", true),
-                                        !s.gaps.length ? (openBlock(), createElementBlock("li", _hoisted_48$1, [..._cache[17] || (_cache[17] = [
+                                        !s.gaps.length ? (openBlock(), createElementBlock("li", _hoisted_51$1, [..._cache[14] || (_cache[14] = [
                                           createElementVNode(
                                             "i",
                                             { class: "pi pi-check" },
@@ -25554,15 +25269,15 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                         1
                                         /* TEXT */
                                       ),
-                                      _cache[18] || (_cache[18] = createElementVNode(
+                                      _cache[15] || (_cache[15] = createElementVNode(
                                         "i",
                                         { class: "pi pi-arrow-right" },
                                         null,
                                         -1
                                         /* CACHED */
                                       ))
-                                    ], 10, _hoisted_49$1)
-                                  ], 10, _hoisted_34$1))
+                                    ], 10, _hoisted_52$1)
+                                  ], 10, _hoisted_37$1))
                                 ],
                                 64
                                 /* STABLE_FRAGMENT */
@@ -25572,14 +25287,14 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                             /* KEYED_FRAGMENT */
                           ))
                         ])
-                      ], 8, _hoisted_25$1);
+                      ], 8, _hoisted_28$1);
                     }),
                     128
                     /* KEYED_FRAGMENT */
                   )),
                   createCommentVNode(" aspects of the project not begun yet: one row per area "),
-                  unref(pendingCards).length ? (openBlock(), createElementBlock("section", _hoisted_50$1, [
-                    _cache[19] || (_cache[19] = createElementVNode(
+                  unref(pendingCards).length ? (openBlock(), createElementBlock("section", _hoisted_53$1, [
+                    _cache[16] || (_cache[16] = createElementVNode(
                       "header",
                       { class: "section-head" },
                       [
@@ -25592,7 +25307,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                       -1
                       /* CACHED */
                     )),
-                    createElementVNode("div", _hoisted_51$1, [
+                    createElementVNode("div", _hoisted_54$1, [
                       (openBlock(true), createElementBlock(
                         Fragment,
                         null,
@@ -25602,7 +25317,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                             class: "pending-row",
                             "data-testid": `cwm.Map.Card.${card.key}`
                           }, [
-                            createElementVNode("span", _hoisted_53$1, [
+                            createElementVNode("span", _hoisted_56$1, [
                               createElementVNode(
                                 "i",
                                 {
@@ -25618,7 +25333,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                 /* TEXT */
                               )
                             ]),
-                            createElementVNode("span", _hoisted_54$1, [
+                            createElementVNode("span", _hoisted_57$1, [
                               (openBlock(true), createElementBlock(
                                 Fragment,
                                 null,
@@ -25645,13 +25360,13 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                                       1
                                       /* TEXT */
                                     )
-                                  ], 8, _hoisted_55$1);
+                                  ], 8, _hoisted_58$1);
                                 }),
                                 128
                                 /* KEYED_FRAGMENT */
                               ))
                             ])
-                          ], 8, _hoisted_52$1);
+                          ], 8, _hoisted_55$1);
                         }),
                         128
                         /* KEYED_FRAGMENT */
@@ -25660,16 +25375,16 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                   ])) : createCommentVNode("v-if", true)
                 ]),
                 createCommentVNode(" what is missing, across all aspects "),
-                createElementVNode("aside", _hoisted_56$1, [
+                createElementVNode("aside", _hoisted_59$1, [
                   createElementVNode("header", null, [
-                    _cache[20] || (_cache[20] = createElementVNode(
+                    _cache[17] || (_cache[17] = createElementVNode(
                       "i",
                       { class: "pi pi-flag" },
                       null,
                       -1
                       /* CACHED */
                     )),
-                    _cache[21] || (_cache[21] = createElementVNode(
+                    _cache[18] || (_cache[18] = createElementVNode(
                       "h3",
                       null,
                       "Was fehlt",
@@ -25686,7 +25401,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                       /* TEXT, CLASS */
                     )
                   ]),
-                  unref(map).gaps.length ? (openBlock(), createElementBlock("ul", _hoisted_57$1, [
+                  unref(map).gaps.length ? (openBlock(), createElementBlock("ul", _hoisted_60$1, [
                     (openBlock(true), createElementBlock(
                       Fragment,
                       null,
@@ -25700,32 +25415,32 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                           }, [
                             createElementVNode(
                               "span",
-                              _hoisted_60$1,
+                              _hoisted_63$1,
                               toDisplayString(stationTitle(g.station)),
                               1
                               /* TEXT */
                             ),
                             createElementVNode(
                               "span",
-                              _hoisted_61$1,
+                              _hoisted_64$1,
                               toDisplayString(g.message),
                               1
                               /* TEXT */
                             ),
-                            _cache[22] || (_cache[22] = createElementVNode(
+                            _cache[19] || (_cache[19] = createElementVNode(
                               "i",
                               { class: "pi pi-arrow-up-right" },
                               null,
                               -1
                               /* CACHED */
                             ))
-                          ], 8, _hoisted_59$1)
-                        ], 8, _hoisted_58$1);
+                          ], 8, _hoisted_62$1)
+                        ], 8, _hoisted_61$1);
                       }),
                       128
                       /* KEYED_FRAGMENT */
                     ))
-                  ])) : (openBlock(), createElementBlock("p", _hoisted_62$1, [..._cache[23] || (_cache[23] = [
+                  ])) : (openBlock(), createElementBlock("p", _hoisted_65$1, [..._cache[20] || (_cache[20] = [
                     createElementVNode(
                       "i",
                       { class: "pi pi-check-circle" },
@@ -25745,7 +25460,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
                       key: 2,
                       type: "button",
                       class: "link",
-                      onClick: _cache[2] || (_cache[2] = ($event) => showAllGaps.value = !unref(showAllGaps))
+                      onClick: _cache[1] || (_cache[1] = ($event) => showAllGaps.value = !unref(showAllGaps))
                     },
                     toDisplayString(unref(showAllGaps) ? "weniger" : `alle ${unref(map).gaps.length} anzeigen`),
                     1
@@ -25756,22 +25471,14 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
             ],
             64
             /* STABLE_FRAGMENT */
-          )) : (openBlock(), createElementBlock("div", _hoisted_63$1, "Keine Datei geladen."))
-        ]),
-        unref(assistant) && unref(head) ? (openBlock(), createBlock(StartAssistant, {
-          key: 0,
-          ref_key: "assistantRef",
-          ref: assistantRef,
-          model: unref(head).root,
-          onFinish: assistantDone,
-          onClose: _cache[3] || (_cache[3] = ($event) => assistant.value = false)
-        }, null, 8, ["model"])) : createCommentVNode("v-if", true)
-      ])) : (openBlock(), createElementBlock("div", _hoisted_64$1, "CWM-Editor nicht verfügbar — Instanzbaum fehlt."));
+          )) : (openBlock(), createElementBlock("div", _hoisted_66$1, "Keine Datei geladen."))
+        ])
+      ])) : (openBlock(), createElementBlock("div", _hoisted_67$1, "CWM-Editor nicht verfügbar — Instanzbaum fehlt."));
     };
   }
 });
 
-const CwmMapTab = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-b5e1da65"]]);
+const CwmMapTab = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-1b0c6cf6"]]);
 
 const _hoisted_1$3 = ["data-testid"];
 const _hoisted_2$3 = ["data-testid"];
@@ -29937,34 +29644,24 @@ serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 const INSTANCE_TEMPLATES = serviceId("gene.workspace.instanceTemplates");
 
-function corePackage(resourceSet) {
-  return resourceSet?.getPackageRegistry?.()?.getEPackage?.(CORE_NS) ?? EPackageRegistry.INSTANCE.getEPackage(CORE_NS) ?? null;
-}
-async function emptyCwmModel(name, path, deps) {
+serviceId("gene.workspace.metamodels");
+
+async function emptyCwmResource(path, deps) {
   try {
     await deps.ensureMetamodels?.([CORE_NS]);
   } catch (e) {
     console.warn("[CWM] Loading the bundled core metamodel failed:", e);
   }
-  const model = corePackage(deps.resourceSet())?.getEClassifier?.("Model");
-  const root = model ? newObject(model) : null;
-  if (!root) {
-    throw new Error("Das CWM-Metamodell ließ sich nicht laden. Die mitgelieferten CWM-Metamodelle fehlen oder sind nicht erreichbar.");
-  }
-  setByName(root, "name", name);
-  const resource = new XMIResource(URI$1.createURI(path));
-  resource.getContents().add(root);
-  deps.assignXmiId(root);
-  return resource.saveToString();
+  return new XMIResource(URI$1.createURI(path)).saveToString();
 }
 function createCwmModelTemplate(deps) {
   return {
-    id: "cwm-model",
-    label: "Neues CWM-Modell",
-    icon: "pi pi-map",
+    id: "cwm-file",
+    label: "Neue CWM-Datei",
+    icon: "pi pi-file",
     workspaceKinds: ["cwm"],
     openWith: "cwm-map",
-    create: (name, path) => emptyCwmModel(name, path, deps)
+    create: (_name, path) => emptyCwmResource(path, deps)
   };
 }
 
@@ -30138,7 +29835,7 @@ async function activate(context) {
     () => context.services.get("gene.editor.front")?.frontTabId?.(),
     (event, payload) => eventBus?.emit(event, payload),
     {
-      popover: markRaw(_sfc_main$c),
+      popover: markRaw(_sfc_main$b),
       // The CWM scope of the views, looked up late: the instance tree may activate after this plugin
       active: () => !!context.services.get("ui.instance-tree.views")?.useSharedViews?.(CWM_VIEW_SCOPE)?.activeViewId?.value
     }
@@ -30177,8 +29874,6 @@ async function activate(context) {
   });
   contribute(context, METAMODEL_SOURCES, bundled);
   contribute(context, INSTANCE_TEMPLATES, createCwmModelTemplate({
-    resourceSet: () => context.services.get("gene.resourceset"),
-    assignXmiId: (o) => context.services.get("ui.instance-tree.composables")?.assignXmiId?.(o),
     ensureMetamodels: async (nsURIs) => {
       const missing = nsURIs.filter((ns) => !registered(ns));
       if (missing.length === 0) return;

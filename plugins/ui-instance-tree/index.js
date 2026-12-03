@@ -12,6 +12,8 @@ serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
 
+const PROJECT_METAMODELS = serviceId("gene.workspace.metamodels");
+
 function containmentReferences(eClass) {
   const features = eClass.getEAllStructuralFeatures();
   return [...features].filter(
@@ -558,6 +560,11 @@ function getObjectIconInfo(obj) {
     return { icon: "", iconDataUrl: dataUrl };
   }
   return { icon: "", iconClass: cssClass };
+}
+function getClassIconInfo(eClass) {
+  const cssClass = getIconForClass(eClass);
+  const dataUrl = resolveCustomIconDataUrl(cssClass);
+  return dataUrl ? { iconDataUrl: dataUrl } : { iconClass: cssClass };
 }
 function getClassName(eClass) {
   if (typeof eClass.getName === "function") {
@@ -5193,7 +5200,7 @@ const _hoisted_16$7 = ["onMouseenter"];
 const _hoisted_17$7 = ["d"];
 const _hoisted_18$7 = ["d", "marker-start", "marker-end"];
 const _hoisted_19$6 = ["x", "y", "text-anchor"];
-const _hoisted_20$5 = ["x", "y", "text-anchor"];
+const _hoisted_20$6 = ["x", "y", "text-anchor"];
 const _hoisted_21$5 = ["transform"];
 const _hoisted_22$5 = ["x", "width"];
 const _hoisted_23$5 = {
@@ -5206,14 +5213,14 @@ const _hoisted_26$3 = {
   y: "3",
   "text-anchor": "middle"
 };
-const _hoisted_27$3 = ["transform", "onMouseenter"];
-const _hoisted_28$2 = ["x", "width"];
-const _hoisted_29$2 = ["cx"];
-const _hoisted_30$2 = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick", "onMouseenter"];
-const _hoisted_31$2 = ["width", "height"];
-const _hoisted_32$2 = ["width", "height"];
-const _hoisted_33$2 = ["y1", "x2", "y2"];
-const _hoisted_34$2 = ["cx"];
+const _hoisted_27$2 = ["transform", "onMouseenter"];
+const _hoisted_28$1 = ["x", "width"];
+const _hoisted_29$1 = ["cx"];
+const _hoisted_30$1 = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick", "onMouseenter"];
+const _hoisted_31$1 = ["width", "height"];
+const _hoisted_32$1 = ["width", "height"];
+const _hoisted_33$1 = ["y1", "x2", "y2"];
+const _hoisted_34$1 = ["cx"];
 const _hoisted_35$1 = ["x"];
 const _hoisted_36$1 = ["x"];
 const _hoisted_37$1 = ["x"];
@@ -6296,7 +6303,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     y: edge.tl.y,
                     "text-anchor": edge.tl.anchor,
                     class: "end-label"
-                  }, toDisplayString(edge.targetLabel), 9, _hoisted_20$5)) : createCommentVNode("v-if", true),
+                  }, toDisplayString(edge.targetLabel), 9, _hoisted_20$6)) : createCommentVNode("v-if", true),
                   edge.sourceCard ? (openBlock(), createElementBlock("g", {
                     key: 2,
                     transform: `translate(${edge.sc.x}, ${edge.sc.y})`,
@@ -6367,7 +6374,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                         height: "14",
                         rx: "7",
                         style: normalizeStyle(edge.color ? { stroke: edge.color } : void 0)
-                      }, null, 12, _hoisted_28$2),
+                      }, null, 12, _hoisted_28$1),
                       createElementVNode(
                         "text",
                         {
@@ -6385,8 +6392,8 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                         cy: "-7",
                         r: "3",
                         class: "note-dot"
-                      }, null, 8, _hoisted_29$2)) : createCommentVNode("v-if", true)
-                    ], 42, _hoisted_27$3)) : createCommentVNode("v-if", true)
+                      }, null, 8, _hoisted_29$1)) : createCommentVNode("v-if", true)
+                    ], 42, _hoisted_27$2)) : createCommentVNode("v-if", true)
                   ],
                   64
                   /* STABLE_FRAGMENT */
@@ -6419,7 +6426,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     height: node.h,
                     rx: "4",
                     ry: "4"
-                  }, null, 8, _hoisted_31$2),
+                  }, null, 8, _hoisted_31$1),
                   createElementVNode("rect", {
                     class: "header",
                     x: "0",
@@ -6429,7 +6436,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     rx: "4",
                     ry: "4",
                     style: normalizeStyle({ fill: node.headerColor, fillOpacity: 0.16 })
-                  }, null, 12, _hoisted_32$2),
+                  }, null, 12, _hoisted_32$1),
                   createElementVNode("line", {
                     x1: "0",
                     y1: unref(HEADER_H),
@@ -6437,7 +6444,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     y2: unref(HEADER_H),
                     class: "header-rule",
                     style: normalizeStyle({ stroke: node.headerColor })
-                  }, null, 12, _hoisted_33$2),
+                  }, null, 12, _hoisted_33$1),
                   createCommentVNode(" A dot where a note hangs: the node has a remark "),
                   node.note ? (openBlock(), createElementBlock("circle", {
                     key: 0,
@@ -6445,7 +6452,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     cy: "0",
                     r: "3.5",
                     class: "note-dot"
-                  }, null, 8, _hoisted_34$2)) : createCommentVNode("v-if", true),
+                  }, null, 8, _hoisted_34$1)) : createCommentVNode("v-if", true),
                   node.icon ? (openBlock(), createElementBlock(
                     "text",
                     {
@@ -6829,7 +6836,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ], 42, _hoisted_30$2);
+                ], 42, _hoisted_30$1);
               }),
               128
               /* KEYED_FRAGMENT */
@@ -7248,7 +7255,7 @@ const _hoisted_19$5 = {
   role: "listbox",
   "aria-label": "Metamodelle"
 };
-const _hoisted_20$4 = { class: "rs-group" };
+const _hoisted_20$5 = { class: "rs-group" };
 const _hoisted_21$4 = { class: "rs-group__count" };
 const _hoisted_22$4 = {
   key: 0,
@@ -7261,17 +7268,17 @@ const _hoisted_26$2 = {
   key: 0,
   class: "rs-item__origin"
 };
-const _hoisted_27$2 = {
+const _hoisted_27$1 = {
   class: "rs-group",
   "data-testid": "gene.ResourceSetDialog.Catalog"
 };
-const _hoisted_28$1 = { class: "rs-group__count" };
-const _hoisted_29$1 = { class: "rs-group__sub" };
-const _hoisted_30$1 = ["aria-selected", "disabled", "data-testid", "onClick"];
-const _hoisted_31$1 = { class: "rs-item__name" };
-const _hoisted_32$1 = { class: "rs-item__ns" };
-const _hoisted_33$1 = { class: "rs-diagram" };
-const _hoisted_34$1 = {
+const _hoisted_28 = { class: "rs-group__count" };
+const _hoisted_29 = { class: "rs-group__sub" };
+const _hoisted_30 = ["aria-selected", "disabled", "data-testid", "onClick"];
+const _hoisted_31 = { class: "rs-item__name" };
+const _hoisted_32 = { class: "rs-item__ns" };
+const _hoisted_33 = { class: "rs-diagram" };
+const _hoisted_34 = {
   key: 0,
   class: "rs-placeholder"
 };
@@ -7571,7 +7578,7 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                   createCommentVNode(" Metamodels: list and class diagram "),
                   createElementVNode("div", _hoisted_18$6, [
                     createElementVNode("div", _hoisted_19$5, [
-                      createElementVNode("div", _hoisted_20$4, [
+                      createElementVNode("div", _hoisted_20$5, [
                         _cache[8] || (_cache[8] = createTextVNode(
                           "Geladen ",
                           -1
@@ -7635,7 +7642,7 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                               key: bundle.label
                             },
                             [
-                              createElementVNode("div", _hoisted_27$2, [
+                              createElementVNode("div", _hoisted_27$1, [
                                 createTextVNode(
                                   toDisplayString(bundle.label) + " ",
                                   1
@@ -7643,12 +7650,12 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                                 ),
                                 createElementVNode(
                                   "span",
-                                  _hoisted_28$1,
+                                  _hoisted_28,
                                   toDisplayString(bundle.models.length),
                                   1
                                   /* TEXT */
                                 ),
-                                createElementVNode("div", _hoisted_29$1, [
+                                createElementVNode("div", _hoisted_29, [
                                   _cache[9] || (_cache[9] = createTextVNode(
                                     " nicht geladen, kommt bei Bedarf",
                                     -1
@@ -7685,19 +7692,19 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                                   }, [
                                     createElementVNode(
                                       "span",
-                                      _hoisted_31$1,
+                                      _hoisted_31,
                                       toDisplayString(m.name),
                                       1
                                       /* TEXT */
                                     ),
                                     createElementVNode(
                                       "span",
-                                      _hoisted_32$1,
+                                      _hoisted_32,
                                       toDisplayString(m.nsURI),
                                       1
                                       /* TEXT */
                                     )
-                                  ], 10, _hoisted_30$1);
+                                  ], 10, _hoisted_30);
                                 }),
                                 128
                                 /* KEYED_FRAGMENT */
@@ -7711,8 +7718,8 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
                         /* KEYED_FRAGMENT */
                       ))
                     ]),
-                    createElementVNode("div", _hoisted_33$1, [
-                      !unref(selected) ? (openBlock(), createElementBlock("div", _hoisted_34$1, [..._cache[10] || (_cache[10] = [
+                    createElementVNode("div", _hoisted_33, [
+                      !unref(selected) ? (openBlock(), createElementBlock("div", _hoisted_34, [..._cache[10] || (_cache[10] = [
                         createElementVNode(
                           "i",
                           { class: "pi pi-sitemap" },
@@ -8560,19 +8567,20 @@ const _hoisted_10$5 = {
 };
 const _hoisted_11$5 = { class: "klassenauswahl__anzahl" };
 const _hoisted_12$5 = ["title", "data-testid", "onClick"];
-const _hoisted_13$5 = { class: "klassenauswahl__name" };
-const _hoisted_14$5 = {
-  key: 0,
+const _hoisted_13$5 = ["src"];
+const _hoisted_14$5 = { class: "klassenauswahl__name" };
+const _hoisted_15$5 = {
+  key: 2,
   class: "klassenauswahl__klasse"
 };
-const _hoisted_15$5 = { class: "klassenauswahl__paket" };
-const _hoisted_16$5 = {
+const _hoisted_16$5 = { class: "klassenauswahl__paket" };
+const _hoisted_17$5 = {
   key: 0,
   class: "klassenauswahl__leer"
 };
-const _hoisted_17$5 = { class: "klassenauswahl__fuss" };
-const _hoisted_18$5 = { class: "klassenauswahl__legende" };
-const _hoisted_19$4 = { class: "klassenauswahl__zaehler" };
+const _hoisted_18$5 = { class: "klassenauswahl__fuss" };
+const _hoisted_19$4 = { class: "klassenauswahl__legende" };
+const _hoisted_20$4 = { class: "klassenauswahl__zaehler" };
 const INTENDED_GROUP = "@intended";
 const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   __name: "AddChildDialog",
@@ -8580,7 +8588,9 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
     visible: { type: Boolean },
     options: {},
     start: {},
-    target: {}
+    target: {},
+    header: {},
+    targetPrefix: {}
   },
   emits: ["update:visible", "choose"],
   setup(__props, { emit: __emit }) {
@@ -8601,7 +8611,8 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
       if (!visible) return;
       query.value = "";
       search.value = "";
-      if (props.start) chooseField(props.start);
+      const first = props.start ?? props.options[0]?.ref;
+      if (first !== void 0) chooseField(first);
     }, { immediate: true });
     function chooseField(r) {
       field.value = r;
@@ -8643,24 +8654,24 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
       return !!search.value || openModels.value.has(model);
     }
     function choose(info) {
-      if (field.value) emit("choose", info.eClass, field.value);
+      if (props.options.some((o) => o.ref === field.value)) emit("choose", info.eClass, field.value);
     }
     return (_ctx, _cache) => {
       return openBlock(), createBlock(unref(Dialog), {
         visible: __props.visible,
         modal: "",
-        header: "Element hinzufügen",
+        header: __props.header ?? "Element hinzufügen",
         style: { width: "48rem", maxWidth: "95vw" },
         "onUpdate:visible": _cache[1] || (_cache[1] = ($event) => emit("update:visible", $event))
       }, {
         default: withCtx(() => [
           createElementVNode("div", _hoisted_1$7, [
             createElementVNode("div", _hoisted_2$7, [
-              _cache[2] || (_cache[2] = createTextVNode(
-                "unter ",
-                -1
-                /* CACHED */
-              )),
+              createTextVNode(
+                toDisplayString(__props.targetPrefix ?? "unter") + " ",
+                1
+                /* TEXT */
+              ),
               createElementVNode(
                 "b",
                 null,
@@ -8764,30 +8775,38 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                               "data-testid": `InstanceTree.AddChild.Class@${info.name}`,
                               onClick: ($event) => choose(info)
                             }, [
-                              _cache[3] || (_cache[3] = createElementVNode(
+                              info.icon?.iconDataUrl ? (openBlock(), createElementBlock("img", {
+                                key: 0,
+                                src: info.icon.iconDataUrl,
+                                class: "klassenauswahl__icon klassenauswahl__icon--img",
+                                alt: ""
+                              }, null, 8, _hoisted_13$5)) : (openBlock(), createElementBlock(
                                 "i",
-                                { class: "pi pi-file" },
+                                {
+                                  key: 1,
+                                  class: normalizeClass([info.icon?.iconClass || "pi pi-file", "klassenauswahl__icon"])
+                                },
                                 null,
-                                -1
-                                /* CACHED */
+                                2
+                                /* CLASS */
                               )),
                               createElementVNode(
                                 "span",
-                                _hoisted_13$5,
+                                _hoisted_14$5,
                                 toDisplayString(info.title),
                                 1
                                 /* TEXT */
                               ),
                               info.caption ? (openBlock(), createElementBlock(
                                 "span",
-                                _hoisted_14$5,
+                                _hoisted_15$5,
                                 toDisplayString(info.name),
                                 1
                                 /* TEXT */
                               )) : createCommentVNode("v-if", true),
                               createElementVNode(
                                 "span",
-                                _hoisted_15$5,
+                                _hoisted_16$5,
                                 toDisplayString(info.path),
                                 1
                                 /* TEXT */
@@ -8807,16 +8826,16 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                 )),
                 unref(groups).length === 0 ? (openBlock(), createElementBlock(
                   "div",
-                  _hoisted_16$5,
+                  _hoisted_17$5,
                   "Keine Klasse passt zu „" + toDisplayString(unref(search)) + '"',
                   1
                   /* TEXT */
                 )) : createCommentVNode("v-if", true)
               ])
             ]),
-            createElementVNode("div", _hoisted_17$5, [
-              createElementVNode("span", _hoisted_18$5, [
-                _cache[4] || (_cache[4] = createElementVNode(
+            createElementVNode("div", _hoisted_18$5, [
+              createElementVNode("span", _hoisted_19$4, [
+                _cache[2] || (_cache[2] = createElementVNode(
                   "b",
                   null,
                   "Fett",
@@ -8831,7 +8850,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
               ]),
               createElementVNode(
                 "span",
-                _hoisted_19$4,
+                _hoisted_20$4,
                 toDisplayString(unref(total)) + " Klassen",
                 1
                 /* TEXT */
@@ -8841,12 +8860,12 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
         ]),
         _: 1
         /* STABLE */
-      }, 8, ["visible"]);
+      }, 8, ["visible", "header"]);
     };
   }
 });
 
-const AddChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-46f7928b"]]);
+const AddChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-a9aab54a"]]);
 
 const _hoisted_1$6 = { class: "icon-picker" };
 const _hoisted_2$6 = {
@@ -8892,7 +8911,7 @@ const _hoisted_23$3 = {
 const _hoisted_24$2 = ["src", "alt"];
 const _hoisted_25$1 = { class: "selected-details" };
 const _hoisted_26$1 = { class: "selected-name" };
-const _hoisted_27$1 = { class: "selected-class" };
+const _hoisted_27 = { class: "selected-class" };
 const _sfc_main$7 = /* @__PURE__ */ defineComponent({
   __name: "IconPicker",
   props: {
@@ -9339,7 +9358,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
             ),
             createElementVNode(
               "span",
-              _hoisted_27$1,
+              _hoisted_27,
               toDisplayString(unref(selectedIcon).cssClass),
               1
               /* TEXT */
@@ -10274,6 +10293,17 @@ function originTooltip(referrer) {
   return `Mitgeladen, weil ${file} darauf verweist`;
 }
 
+function projectMetamodelsOf(tsm) {
+  return tsm?.getService?.(PROJECT_METAMODELS) ?? null;
+}
+function inProject(pkg, nsURIs) {
+  for (let p = pkg; p; p = p.getESuperPackage?.()) {
+    const ns = p.getNsURI?.();
+    if (ns && nsURIs.has(ns)) return true;
+  }
+  return false;
+}
+
 const _hoisted_1$4 = {
   key: 0,
   class: "empty-state"
@@ -10317,28 +10347,17 @@ const _hoisted_18$2 = {
   key: 2,
   class: "pi pi-angle-right menue-eintrag__pfeil"
 };
-const _hoisted_19$1 = { class: "field" };
-const _hoisted_20$1 = { class: "class-option" };
-const _hoisted_21$1 = { class: "class-name" };
-const _hoisted_22$1 = { class: "class-uri" };
-const _hoisted_23$1 = {
-  key: 0,
-  class: "class-option"
-};
-const _hoisted_24$1 = { class: "class-name" };
-const _hoisted_25 = { class: "class-uri" };
-const _hoisted_26 = { key: 1 };
-const _hoisted_27 = { class: "into-options" };
-const _hoisted_28 = ["onClick"];
-const _hoisted_29 = { class: "into-ref" };
-const _hoisted_30 = {
+const _hoisted_19$1 = { class: "into-options" };
+const _hoisted_20$1 = ["onClick"];
+const _hoisted_21$1 = { class: "into-ref" };
+const _hoisted_22$1 = {
   key: 0,
   class: "into-type"
 };
-const _hoisted_31 = { class: "dialog-content" };
-const _hoisted_32 = { class: "field" };
-const _hoisted_33 = { class: "field" };
-const _hoisted_34 = { class: "new-resource-preview" };
+const _hoisted_23$1 = { class: "dialog-content" };
+const _hoisted_24$1 = { class: "field" };
+const _hoisted_25 = { class: "field" };
+const _hoisted_26 = { class: "new-resource-preview" };
 const MAX_CLASSES_IN_MENU = 25;
 const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "InstanceTree",
@@ -10372,6 +10391,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     const ctx = props.context ?? inject(EDITOR_CONTEXT_KEY, null) ?? createInstanceContext();
     const eventBus = tsm?.getService("gene.eventbus");
     function onNewInstanceRequest(payload) {
+      loadProjectMetamodels();
       const wanted = payload?.className;
       if (wanted) {
         const match = availableClasses.value.find((cls) => cls.qualifiedName === wanted) ?? availableClasses.value.find((cls) => cls.name === wanted);
@@ -10380,9 +10400,10 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
           return;
         }
       }
-      showNewInstanceDialog.value = true;
+      openNewInstance();
     }
     function onAddMenuRequest(e) {
+      loadProjectMetamodels();
       addMenu.value?.show?.(e);
     }
     eventBus?.on?.("show-new-instance-dialog", onNewInstanceRequest);
@@ -10506,6 +10527,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     const contextMenu = ref(null);
     const ctxMenuNode = ref(null);
     function onNodeContextMenu(node, event) {
+      loadProjectMetamodels();
       ctxMenuNode.value = node;
       ctx.selectNode(node);
       handleContextMenu(event);
@@ -10796,26 +10818,6 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       if (name && name.trim()) ctx.renameResource?.(res, name.trim());
     }
     const isDragOver = ref(false);
-    const showNewInstanceDialog = ref(false);
-    const selectedClass = ref(null);
-    const classDropdown = ref(null);
-    const classDropdownOpen = ref(false);
-    async function openClassDropdown() {
-      await nextTick();
-      classDropdown.value?.show?.();
-    }
-    function focusClassFilter() {
-      classDropdownOpen.value = true;
-      requestAnimationFrame(() => {
-        classDropdown.value?.$refs?.filterInput?.$el?.focus?.();
-      });
-    }
-    function createOnEnter(event) {
-      if (classDropdownOpen.value || !selectedClass.value) return;
-      event.preventDefault();
-      event.stopPropagation();
-      handleCreateRootInstance();
-    }
     const showViewsEditor = ref(false);
     ref(null);
     computed(() => {
@@ -10841,9 +10843,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     const addMenu = ref(null);
     const addMenuItems = computed(() => {
       const items = [
-        { label: "New Instance", icon: "pi pi-plus", command: () => {
-          showNewInstanceDialog.value = true;
-        } }
+        { label: "New Instance", icon: "pi pi-plus", command: () => openNewInstance() }
       ];
       if (canManageResources.value) {
         items.push({ label: "New Resource…", icon: "pi pi-box", command: () => createResourcePrompt() });
@@ -10851,17 +10851,32 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       return items;
     });
     const views = ctx.views ?? useSharedViews();
+    const offeredPackages = computed(() => {
+      const projectNsURIs = ctx.mode === "instance" ? projectMetamodelsOf(tsm)?.nsURIs() ?? null : null;
+      const chosen = ctxAllPackages.value.filter((pkg) => {
+        if (projectNsURIs) return inProject(pkg.ePackage, projectNsURIs);
+        return !(ctx.mode === "instance" && pkg.isBuiltIn);
+      });
+      const listed = new Set(chosen.map((pkg) => toRaw(pkg.ePackage)));
+      const below = (ePackage) => {
+        for (let p = ePackage?.getESuperPackage?.(); p; p = p.getESuperPackage?.()) if (listed.has(toRaw(p))) return true;
+        return false;
+      };
+      return chosen.filter((pkg) => !below(toRaw(pkg.ePackage)));
+    });
+    function classOffered(eClass) {
+      return !views.activeView.value || !views.isTypeHidden(eClass);
+    }
     const availableClasses = computed(() => {
       const classes = [];
-      for (const pkg of ctxAllPackages.value) {
-        const concreteClasses = ctx.getConcreteClasses(pkg);
-        classes.push(...concreteClasses);
-      }
-      if (views.activeView.value) {
-        return classes.filter((cls) => !views.isTypeHidden(cls.eClass));
-      }
-      return classes;
+      for (const pkg of offeredPackages.value) classes.push(...ctx.getConcreteClasses(pkg));
+      return views.activeView.value ? classes.filter((cls) => classOffered(cls.eClass)) : classes;
     });
+    function loadProjectMetamodels() {
+      if (ctx.mode !== "instance") return;
+      void projectMetamodelsOf(tsm)?.ensureLoaded().catch((e) => console.warn("[InstanceTree] Loading the project metamodels failed:", e));
+    }
+    loadProjectMetamodels();
     const hasModels = computed(() => ctxAllPackages.value.length > 0);
     computed(() => ctxTreeNodes.value.length > 0);
     const canManageResources = computed(() => typeof ctx.createResource === "function");
@@ -10961,7 +10976,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
         path,
         model: modelOf(eClass),
         haystack: `${name} ${caption ?? ""} ${path}`.toLowerCase(),
-        preferred: !!props.preferredClass?.(eClass)
+        preferred: !!props.preferredClass?.(eClass),
+        icon: getClassIconInfo(eClass)
       };
     }
     function oeffneKlassenauswahl(only) {
@@ -10987,8 +11003,23 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     }
     function waehleKlasse(eClass, ref2) {
       zeigeKlassenauswahl.value = false;
-      handleAddChild(eClass, ref2);
+      if (ref2) handleAddChild(eClass, ref2);
       klassenauswahlOptionen.value = [];
+    }
+    const showNewInstance = ref(false);
+    const newInstanceOptions = shallowRef([]);
+    const newInstanceTarget = ref("");
+    function openNewInstance() {
+      loadProjectMetamodels();
+      newInstanceOptions.value = [{ ref: null, name: "", classes: availableClasses.value.map((c) => classInfo(c.eClass)), intended: /* @__PURE__ */ new Set() }];
+      const res = toRaw(ctxSelectedNode.value?.kind === "resource" ? ctxSelectedNode.value?.data : null);
+      newInstanceTarget.value = String(res?.getURI?.()?.toString?.()?.split("/").pop() ?? ctxSelectedNode.value?.label ?? "die Ressource");
+      showNewInstance.value = true;
+    }
+    function chooseRootClass(eClass) {
+      showNewInstance.value = false;
+      createRootOf({ eClass });
+      newInstanceOptions.value = [];
     }
     function getValidClassesForRef(ref2) {
       const refType = resolveReferenceType(ref2);
@@ -11315,12 +11346,6 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       ctx.addRootObject(newObj);
       emit("object-create", newObj);
     }
-    function handleCreateRootInstance() {
-      if (!selectedClass.value) return;
-      createRootOf(selectedClass.value);
-      showNewInstanceDialog.value = false;
-      selectedClass.value = null;
-    }
     function newInstanceItem() {
       const classes = availableClasses.value;
       if (classes.length > 0 && classes.length <= MAX_CLASSES_IN_MENU) {
@@ -11338,9 +11363,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
         label: "New Instance…",
         icon: "pi pi-plus",
         disabled: classes.length === 0,
-        command: () => {
-          showNewInstanceDialog.value = true;
-        }
+        command: () => openNewInstance()
       };
     }
     watch(ctxSelectedObject, (obj) => {
@@ -11357,7 +11380,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
         },
         [
           createCommentVNode(" No models loaded "),
-          !unref(hasModels) ? (openBlock(), createElementBlock("div", _hoisted_1$4, [..._cache[20] || (_cache[20] = [
+          !unref(hasModels) ? (openBlock(), createElementBlock("div", _hoisted_1$4, [..._cache[17] || (_cache[17] = [
             createElementVNode(
               "i",
               { class: "pi pi-box" },
@@ -11385,21 +11408,21 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
             [
               createCommentVNode(" Empty tree (no instances) "),
               createElementVNode("div", _hoisted_2$4, [
-                _cache[21] || (_cache[21] = createElementVNode(
+                _cache[18] || (_cache[18] = createElementVNode(
                   "i",
                   { class: "pi pi-plus-circle" },
                   null,
                   -1
                   /* CACHED */
                 )),
-                _cache[22] || (_cache[22] = createElementVNode(
+                _cache[19] || (_cache[19] = createElementVNode(
                   "p",
                   null,
                   "No instances",
                   -1
                   /* CACHED */
                 )),
-                _cache[23] || (_cache[23] = createElementVNode(
+                _cache[20] || (_cache[20] = createElementVNode(
                   "p",
                   { class: "hint" },
                   "Click + to create an instance, or drag a class from the Model Browser",
@@ -11410,7 +11433,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                   label: "New Instance",
                   icon: "pi pi-plus",
                   size: "small",
-                  onClick: _cache[0] || (_cache[0] = ($event) => showNewInstanceDialog.value = true)
+                  onClick: _cache[0] || (_cache[0] = ($event) => openNewInstance())
                 }),
                 unref(canManageResources) ? (openBlock(), createBlock(unref(Button), {
                   key: 0,
@@ -11444,7 +11467,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                 },
                 [
                   createElementVNode("div", _hoisted_3$3, [
-                    _cache[24] || (_cache[24] = createElementVNode(
+                    _cache[21] || (_cache[21] = createElementVNode(
                       "i",
                       { class: "pi pi-search" },
                       null,
@@ -11588,7 +11611,7 @@ ${node.uri}` : node.uri
                               class: "node-action",
                               title: "Mehr",
                               onClick: ($event) => onNodeContextMenu(node, $event)
-                            }, [..._cache[25] || (_cache[25] = [
+                            }, [..._cache[22] || (_cache[22] = [
                               createElementVNode(
                                 "i",
                                 { class: "pi pi-ellipsis-h" },
@@ -11610,7 +11633,7 @@ ${node.uri}` : node.uri
                   createVNode(Transition, { name: "drop-msg" }, {
                     default: withCtx(() => [
                       unref(dropMessage) ? (openBlock(), createElementBlock("div", _hoisted_14$2, [
-                        _cache[26] || (_cache[26] = createElementVNode(
+                        _cache[23] || (_cache[23] = createElementVNode(
                           "i",
                           { class: "pi pi-ban" },
                           null,
@@ -11638,7 +11661,7 @@ ${node.uri}` : node.uri
             /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
           )),
           createCommentVNode(" Drag overlay "),
-          unref(isDragOver) ? (openBlock(), createElementBlock("div", _hoisted_15$2, [..._cache[27] || (_cache[27] = [
+          unref(isDragOver) ? (openBlock(), createElementBlock("div", _hoisted_15$2, [..._cache[24] || (_cache[24] = [
             createElementVNode(
               "i",
               { class: "pi pi-download" },
@@ -11714,110 +11737,21 @@ ${node.uri}` : node.uri
             model: unref(addMenuItems),
             popup: true
           }, null, 8, ["model"]),
-          createCommentVNode(" New Instance Dialog "),
-          createVNode(unref(Dialog), {
-            visible: unref(showNewInstanceDialog),
-            "onUpdate:visible": _cache[13] || (_cache[13] = ($event) => isRef(showNewInstanceDialog) ? showNewInstanceDialog.value = $event : null),
-            header: "Create New Instance",
-            modal: true,
-            style: { width: "400px" },
-            onShow: openClassDropdown
-          }, {
-            footer: withCtx(() => [
-              createVNode(unref(Button), {
-                label: "Cancel",
-                severity: "secondary",
-                onClick: _cache[12] || (_cache[12] = ($event) => showNewInstanceDialog.value = false)
-              }),
-              createVNode(unref(Button), {
-                label: "Create",
-                onClick: handleCreateRootInstance,
-                disabled: !unref(selectedClass)
-              }, null, 8, ["disabled"])
-            ]),
-            default: withCtx(() => [
-              createElementVNode(
-                "div",
-                {
-                  class: "dialog-content",
-                  onKeydownCapture: withKeys(createOnEnter, ["enter"])
-                },
-                [
-                  createElementVNode("div", _hoisted_19$1, [
-                    _cache[28] || (_cache[28] = createElementVNode(
-                      "label",
-                      null,
-                      "Select Class",
-                      -1
-                      /* CACHED */
-                    )),
-                    createVNode(unref(Dropdown), {
-                      ref_key: "classDropdown",
-                      ref: classDropdown,
-                      modelValue: unref(selectedClass),
-                      "onUpdate:modelValue": _cache[10] || (_cache[10] = ($event) => isRef(selectedClass) ? selectedClass.value = $event : null),
-                      options: unref(availableClasses),
-                      optionLabel: "name",
-                      placeholder: "Select a class",
-                      filter: "",
-                      autoFilterFocus: "",
-                      filterFields: ["name", "qualifiedName", "packageInfo.name", "packageInfo.nsURI"],
-                      class: "w-full",
-                      onShow: focusClassFilter,
-                      onHide: _cache[11] || (_cache[11] = ($event) => classDropdownOpen.value = false)
-                    }, {
-                      option: withCtx(({ option }) => [
-                        createElementVNode("div", _hoisted_20$1, [
-                          createElementVNode(
-                            "span",
-                            _hoisted_21$1,
-                            toDisplayString(option.name),
-                            1
-                            /* TEXT */
-                          ),
-                          createElementVNode(
-                            "span",
-                            _hoisted_22$1,
-                            toDisplayString(option.packageInfo?.nsURI),
-                            1
-                            /* TEXT */
-                          )
-                        ])
-                      ]),
-                      value: withCtx(({ value }) => [
-                        value ? (openBlock(), createElementBlock("div", _hoisted_23$1, [
-                          createElementVNode(
-                            "span",
-                            _hoisted_24$1,
-                            toDisplayString(value.name),
-                            1
-                            /* TEXT */
-                          ),
-                          createElementVNode(
-                            "span",
-                            _hoisted_25,
-                            toDisplayString(value.packageInfo?.nsURI),
-                            1
-                            /* TEXT */
-                          )
-                        ])) : (openBlock(), createElementBlock("span", _hoisted_26, "Select a class"))
-                      ]),
-                      _: 1
-                      /* STABLE */
-                    }, 8, ["modelValue", "options"])
-                  ])
-                ],
-                32
-                /* NEED_HYDRATION */
-              )
-            ]),
-            _: 1
-            /* STABLE */
-          }, 8, ["visible"]),
+          createCommentVNode(' New Instance: the same dialog as "Element hinzufügen", without fields '),
+          createVNode(AddChildDialog, {
+            visible: unref(showNewInstance),
+            "onUpdate:visible": _cache[10] || (_cache[10] = ($event) => isRef(showNewInstance) ? showNewInstance.value = $event : null),
+            options: unref(newInstanceOptions),
+            start: null,
+            target: unref(newInstanceTarget),
+            header: "New Instance",
+            "target-prefix": "in",
+            onChoose: chooseRootClass
+          }, null, 8, ["visible", "options", "target"]),
           createCommentVNode(" Insert-into dialog: target has several matching containment references "),
           createVNode(unref(Dialog), {
             visible: unref(showIntoDialog),
-            "onUpdate:visible": _cache[14] || (_cache[14] = ($event) => isRef(showIntoDialog) ? showIntoDialog.value = $event : null),
+            "onUpdate:visible": _cache[11] || (_cache[11] = ($event) => isRef(showIntoDialog) ? showIntoDialog.value = $event : null),
             header: unref(intoMode) === "paste" ? "Wohin einfügen?" : "In welche Referenz einfügen?",
             modal: true,
             style: { width: "420px" },
@@ -11831,7 +11765,7 @@ ${node.uri}` : node.uri
               })
             ]),
             default: withCtx(() => [
-              createElementVNode("div", _hoisted_27, [
+              createElementVNode("div", _hoisted_19$1, [
                 (openBlock(true), createElementBlock(
                   Fragment,
                   null,
@@ -11842,7 +11776,7 @@ ${node.uri}` : node.uri
                       class: "into-option",
                       onClick: ($event) => chooseIntoRef(r)
                     }, [
-                      _cache[29] || (_cache[29] = createElementVNode(
+                      _cache[25] || (_cache[25] = createElementVNode(
                         "i",
                         { class: "pi pi-sitemap" },
                         null,
@@ -11851,19 +11785,19 @@ ${node.uri}` : node.uri
                       )),
                       createElementVNode(
                         "span",
-                        _hoisted_29,
+                        _hoisted_21$1,
                         toDisplayString(refLabel(r)),
                         1
                         /* TEXT */
                       ),
                       refTypeLabel(r) ? (openBlock(), createElementBlock(
                         "span",
-                        _hoisted_30,
+                        _hoisted_22$1,
                         toDisplayString(refTypeLabel(r)),
                         1
                         /* TEXT */
                       )) : createCommentVNode("v-if", true)
-                    ], 8, _hoisted_28);
+                    ], 8, _hoisted_20$1);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -11876,7 +11810,7 @@ ${node.uri}` : node.uri
           createCommentVNode(" New Resource Dialog "),
           createVNode(unref(Dialog), {
             visible: unref(showNewResourceDialog),
-            "onUpdate:visible": _cache[18] || (_cache[18] = ($event) => isRef(showNewResourceDialog) ? showNewResourceDialog.value = $event : null),
+            "onUpdate:visible": _cache[15] || (_cache[15] = ($event) => isRef(showNewResourceDialog) ? showNewResourceDialog.value = $event : null),
             header: "New Resource",
             modal: true,
             style: { width: "440px" }
@@ -11885,7 +11819,7 @@ ${node.uri}` : node.uri
               createVNode(unref(Button), {
                 label: "Cancel",
                 severity: "secondary",
-                onClick: _cache[17] || (_cache[17] = ($event) => showNewResourceDialog.value = false)
+                onClick: _cache[14] || (_cache[14] = ($event) => showNewResourceDialog.value = false)
               }),
               createVNode(unref(Button), {
                 label: "Create",
@@ -11895,9 +11829,9 @@ ${node.uri}` : node.uri
               }, null, 8, ["disabled"])
             ]),
             default: withCtx(() => [
-              createElementVNode("div", _hoisted_31, [
-                createElementVNode("div", _hoisted_32, [
-                  _cache[30] || (_cache[30] = createElementVNode(
+              createElementVNode("div", _hoisted_23$1, [
+                createElementVNode("div", _hoisted_24$1, [
+                  _cache[26] || (_cache[26] = createElementVNode(
                     "label",
                     null,
                     "Name",
@@ -11906,14 +11840,14 @@ ${node.uri}` : node.uri
                   )),
                   createVNode(unref(InputText), {
                     modelValue: unref(newResourceName),
-                    "onUpdate:modelValue": _cache[15] || (_cache[15] = ($event) => isRef(newResourceName) ? newResourceName.value = $event : null),
+                    "onUpdate:modelValue": _cache[12] || (_cache[12] = ($event) => isRef(newResourceName) ? newResourceName.value = $event : null),
                     placeholder: "my-instances",
                     class: "w-full",
                     onKeyup: withKeys(confirmNewResource, ["enter"])
                   }, null, 8, ["modelValue"])
                 ]),
-                createElementVNode("div", _hoisted_33, [
-                  _cache[31] || (_cache[31] = createElementVNode(
+                createElementVNode("div", _hoisted_25, [
+                  _cache[27] || (_cache[27] = createElementVNode(
                     "label",
                     null,
                     "Path (folder, relative to workspace)",
@@ -11922,7 +11856,7 @@ ${node.uri}` : node.uri
                   )),
                   createVNode(unref(Dropdown), {
                     modelValue: unref(newResourcePath),
-                    "onUpdate:modelValue": _cache[16] || (_cache[16] = ($event) => isRef(newResourcePath) ? newResourcePath.value = $event : null),
+                    "onUpdate:modelValue": _cache[13] || (_cache[13] = ($event) => isRef(newResourcePath) ? newResourcePath.value = $event : null),
                     options: unref(folderOptions),
                     optionLabel: "label",
                     optionValue: "value",
@@ -11931,8 +11865,8 @@ ${node.uri}` : node.uri
                     class: "w-full"
                   }, null, 8, ["modelValue", "options"])
                 ]),
-                createElementVNode("p", _hoisted_34, [
-                  _cache[32] || (_cache[32] = createElementVNode(
+                createElementVNode("p", _hoisted_26, [
+                  _cache[28] || (_cache[28] = createElementVNode(
                     "i",
                     { class: "pi pi-box" },
                     null,
@@ -11955,7 +11889,7 @@ ${node.uri}` : node.uri
           createCommentVNode(" Views Editor Dialog "),
           createVNode(_sfc_main$5, {
             visible: unref(showViewsEditor),
-            "onUpdate:visible": _cache[19] || (_cache[19] = ($event) => isRef(showViewsEditor) ? showViewsEditor.value = $event : null),
+            "onUpdate:visible": _cache[16] || (_cache[16] = ($event) => isRef(showViewsEditor) ? showViewsEditor.value = $event : null),
             packages: unref(ctxAllPackages)
           }, null, 8, ["visible", "packages"])
         ],
@@ -11966,7 +11900,7 @@ ${node.uri}` : node.uri
   }
 });
 
-const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-d8d8aea9"]]);
+const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7bc9589"]]);
 
 const _hoisted_1$3 = {
   key: 1,
@@ -13802,5 +13736,5 @@ async function deactivate(context) {
   context.log.info("Instance Tree module deactivated");
 }
 
-export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getXmiId, geteiltesModellUebernehmen, hasXmiId, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, instanzTabUngesichertReferenziert, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews };
+export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassIconInfo, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getXmiId, geteiltesModellUebernehmen, hasXmiId, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, instanzTabUngesichertReferenziert, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews };
 //# sourceMappingURL=index.js.map
