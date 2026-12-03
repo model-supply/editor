@@ -1,11 +1,27 @@
 const { watch, render: render$5, markRaw, h, ref, shallowRef, inject, computed, onMounted, nextTick: nextTick$1, toRaw } = __tsm__.require('vue');
+const { serviceId } = __tsm__.require('@eclipse-daanse/tsm');
 const { defineComponent, openBlock, createBlock, unref, withCtx, createElementVNode, createElementBlock, Fragment, createVNode, withKeys, isRef, createTextVNode, createCommentVNode, toDisplayString, normalizeClass, withModifiers, renderList, createPropsRestProxy, toRef, ref: ref$1, computed: computed$1, onMounted: onMounted$1, renderSlot, getCurrentScope, inject: inject$1, effectScope, watch: watch$1, provide, getCurrentInstance, useSlots, onUnmounted, reactive, onScopeDispose, nextTick, onBeforeMount, shallowRef: shallowRef$1, normalizeStyle, onBeforeUnmount, isMemoSame, toValue: toValue$1, toRefs: toRefs$1, customRef, resolveComponent, h: h$1, useAttrs, mergeProps, resolveDynamicComponent, markRaw: markRaw$1, readonly, watchEffect, normalizeProps, KeepAlive } = __tsm__.require('vue');
 const { Dialog, InputText, Dropdown, Button, ProgressSpinner, Tree, ContextMenu, Checkbox, Splitter, SplitterPanel, Tag, Textarea, DataTable, Column } = __tsm__.require('primevue');
-import { parseMetadataXmi, schemaNsUri, parseMetadataListXmi, setCredential, ModelAtlasClient, parseScopeXmi } from 'storage-model-atlas';
+import { parseMetadataXmi, schemaNsUri, parseMetadataListXmi, setCredential, ModelAtlasClient, parseScopeXmi, createAtlasURIConverter, fetchSchemas, providersForScopeChain, describeProvider } from 'storage-model-atlas';
 const { EResourceSetImpl, getEcorePackage, URI, XMIResource } = __tsm__.require('@emfts/core');
 
 const atlasCommandsEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\" name=\"atlascommands\" nsURI=\"http://gene/commands/atlas/1.0.0\"\n    nsPrefix=\"atlascommands\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"AtlasCommands\"\n      eSuperTypes=\"command-model.ecore#//CommandInterface\">\n\n    <eOperations name=\"connect\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"atlas.connect\"/>\n        <details key=\"label\" value=\"Connect to Atlas\"/>\n        <details key=\"category\" value=\"TOOLS\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-link\"/>\n      </eAnnotations>\n      <eParameters name=\"url\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"disconnect\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"atlas.disconnect\"/>\n        <details key=\"label\" value=\"Disconnect from Atlas\"/>\n        <details key=\"category\" value=\"TOOLS\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-link-off\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"refresh\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"atlas.refresh\"/>\n        <details key=\"label\" value=\"Refresh Atlas\"/>\n        <details key=\"category\" value=\"TOOLS\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-refresh\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"stageTransition\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"atlas.stageTransition\"/>\n        <details key=\"label\" value=\"Stage Transition\"/>\n        <details key=\"category\" value=\"TOOLS\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"icon\" value=\"pi pi-arrow-right-arrow-left\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n      <eParameters name=\"objectId\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n      <eParameters name=\"stage\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n    </eOperations>\n\n  </eClassifiers>\n</ecore:EPackage>\n";
 
+serviceId("gene.editor.art");
+
+const METAMODEL_SOURCES = serviceId("gene.metamodel.sources");
+const WORKSPACE_SECTIONS = serviceId("gene.workspace.sections");
+const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
+const FILE_SOURCE_PROVIDERS = serviceId("gene.filesystem.providers");
+serviceId("gene.workspace.instanceTemplates");
+
+const contributed = [];
+let deactivated = false;
+function contribute(context, id, item) {
+  void context.services.whenAvailable(id).then((registry) => {
+    if (!deactivated) contributed.push(registry.register(item));
+  });
+}
 async function activate(context) {
   context.log.info("Activating Atlas Browser plugin...");
   const { AtlasBrowserTree, AtlasDetailPanel, AtlasUploadDialog, AtlasGraphViewer, AtlasXmlViewer, AtlasSchemaExplorer, AtlasTransitionsEditor, ModelAtlasTab } = await Promise.resolve().then(() => index);
@@ -40,6 +56,18 @@ async function activate(context) {
   context.services.register("ui.atlas-browser.upload", uploadService);
   context.services.register("gene.atlas.upload", uploadService);
   context.services.register("gene.atlas.browser", sharedBrowser);
+  deactivated = false;
+  const { createAtlasMetamodelSource } = await Promise.resolve().then(() => metamodelSource);
+  const { createAtlasWorkspaceSection } = await Promise.resolve().then(() => workspaceSection);
+  const { ATLAS_RESOLVER_KIND } = await Promise.resolve().then(() => resolverKind);
+  const { atlasFileSourceProvider } = await Promise.resolve().then(() => fileSource);
+  contribute(context, METAMODEL_SOURCES, createAtlasMetamodelSource({
+    editorConfig: () => context.services.get("gene.editor.config"),
+    atlasBrowser: () => sharedBrowser
+  }));
+  contribute(context, WORKSPACE_SECTIONS, createAtlasWorkspaceSection(sharedBrowser));
+  contribute(context, RESOLVER_KINDS, ATLAS_RESOLVER_KIND);
+  contribute(context, FILE_SOURCE_PROVIDERS, atlasFileSourceProvider);
   const { objectActionRegistry } = await Promise.resolve().then(() => objectActions);
   context.services.register("gene.atlas.objectActions", objectActionRegistry);
   const { createAtlasURIConverter, ModelAtlasClient } = await import('storage-model-atlas');
@@ -366,6 +394,8 @@ async function activate(context) {
 }
 async function deactivate(context) {
   context.log.info("Deactivating Atlas Browser plugin...");
+  deactivated = true;
+  for (const undo of contributed.splice(0)) undo();
   const perspectiveManager = context.services.get("ui.registry.perspectives");
   if (perspectiveManager) {
     perspectiveManager.registry.unregister("model-atlas");
@@ -18564,6 +18594,307 @@ const index = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
   ModelAtlasTab,
   TransitionDialog,
   ValidationDialog
+}, Symbol.toStringTag, { value: 'Module' }));
+
+function featureValue(obj, name) {
+  if (!obj) return void 0;
+  if (obj[name] !== void 0) return obj[name];
+  if (typeof obj.eGet === "function") {
+    const feature = obj.eClass?.()?.getEStructuralFeature?.(name);
+    if (feature) return obj.eGet(feature);
+  }
+  return void 0;
+}
+function atlasHandle(entry) {
+  const handle = entry?.handle;
+  return handle?.atlasBaseUrl && handle?.scopeName ? handle : null;
+}
+async function collectAtlasProviders(entry, editorConfig, atlasBrowser) {
+  const providers = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (baseUrl, found) => {
+    for (const p of found) {
+      const key = `${baseUrl}|${describeProvider(p)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      providers.push(p);
+    }
+  };
+  const handle = atlasHandle(entry);
+  if (handle) {
+    const client = new ModelAtlasClient({ baseUrl: handle.atlasBaseUrl, token: handle.token });
+    add(handle.atlasBaseUrl, await providersForScopeChain(client, handle.scopeName, handle.stage));
+  }
+  const chain = editorConfig?.packageResolverChain?.value;
+  const resolvers = chain ? featureValue(chain.__v_raw || chain, "resolvers") || [] : [];
+  for (const resolver of resolvers) {
+    if ((featureValue(resolver, "enabled") ?? true) === false) continue;
+    if (String(featureValue(resolver, "kind")) !== "MODEL_ATLAS") continue;
+    const baseUrl = featureValue(resolver, "baseUrl");
+    const scopeName = featureValue(resolver, "scopeName");
+    if (!baseUrl || !scopeName) continue;
+    const client = new ModelAtlasClient({ baseUrl, token: featureValue(resolver, "token") });
+    add(baseUrl, await providersForScopeChain(client, scopeName, featureValue(resolver, "stage") || void 0));
+  }
+  for (const connection of atlasBrowser?.connections?.value ?? []) {
+    if (connection.status && connection.status !== "connected") continue;
+    const client = atlasBrowser?.getClient?.(connection.id);
+    if (!client || !connection.scopeName) continue;
+    add(connection.baseUrl, await providersForScopeChain(client, connection.scopeName));
+  }
+  return { providers, searched: providers.map((p) => describeProvider(p)) };
+}
+function createAtlasMetamodelSource(deps) {
+  return {
+    id: "atlas",
+    async fetch(nsURIs, entry) {
+      const { providers, searched } = await collectAtlasProviders(entry, deps.editorConfig(), deps.atlasBrowser());
+      if (providers.length === 0) return { found: /* @__PURE__ */ new Map(), searched: [] };
+      const found = await fetchSchemas(nsURIs, providers);
+      return { found, searched };
+    },
+    async converterFor(entry) {
+      const { providers, searched } = await collectAtlasProviders(entry, deps.editorConfig(), deps.atlasBrowser());
+      if (providers.length === 0) return null;
+      return { converter: createAtlasURIConverter(providers), searched };
+    },
+    describeLocation(location) {
+      return location.startsWith("atlas://") ? "aus dem Atlas" : void 0;
+    }
+  };
+}
+
+const metamodelSource = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  collectAtlasProviders,
+  createAtlasMetamodelSource,
+  featureValue
+}, Symbol.toStringTag, { value: 'Module' }));
+
+function text(obj, name) {
+  const value = featureValue(obj, name);
+  return value === void 0 || value === null ? "" : String(value);
+}
+function isEnabled(obj) {
+  const value = featureValue(obj, "enabled");
+  return !(value === false || value === "false");
+}
+function toArray(value) {
+  if (!value) return [];
+  const v = value;
+  if (Array.isArray(v)) return v;
+  if (typeof v.toArray === "function") return v.toArray();
+  if (typeof v[Symbol.iterator] === "function") return [...v];
+  return [];
+}
+function createAtlasWorkspaceSection(browser) {
+  function liveOf(entry) {
+    const baseUrl = featureValue(entry.source, "baseUrl");
+    const scopeName = featureValue(entry.source, "scopeName");
+    return browser.connections.value.find((c) => c.baseUrl === baseUrl && c.scopeName === scopeName) ?? null;
+  }
+  async function connect(entry) {
+    const live = liveOf(entry);
+    try {
+      if (live) {
+        await browser.reconnect(live.id);
+        return;
+      }
+      const token = featureValue(entry.source, "token");
+      await browser.connect({
+        baseUrl: featureValue(entry.source, "baseUrl"),
+        scopeName: featureValue(entry.source, "scopeName"),
+        token: token || "",
+        authKind: featureValue(entry.source, "authKind") || (token ? "bearer" : "none"),
+        user: featureValue(entry.source, "user") || void 0
+      });
+    } catch (e) {
+      console.warn("[Workspace] Connecting to the Atlas failed:", e);
+    }
+  }
+  return {
+    id: "atlas",
+    title: "Atlas",
+    icon: "pi pi-globe",
+    emptyText: "Keine Atlas-Verbindungen eingetragen.",
+    entries(config, live) {
+      const declared = toArray(featureValue(config, "atlasConnections"));
+      return declared.map((source, index) => {
+        const baseUrl = text(source, "baseUrl");
+        const scopeName = text(source, "scopeName");
+        const entry = {
+          key: `atlas:${index}:${baseUrl}:${scopeName}`,
+          label: text(source, "name") || `${scopeName}@${baseUrl}`,
+          location: baseUrl,
+          status: "disconnected",
+          detail: scopeName,
+          source
+        };
+        const connection = live ? browser.connections.value.find((c) => c.baseUrl === baseUrl && c.scopeName === scopeName) : void 0;
+        if (!isEnabled(source)) entry.status = "disabled";
+        else if (connection) {
+          entry.status = connection.status;
+          if (connection.status === "error" && connection.error) entry.detail = connection.error;
+        }
+        return entry;
+      });
+    },
+    actions(entry) {
+      if (entry.status === "connected" || entry.status === "connecting") {
+        return [{
+          id: "disconnect",
+          title: "Trennen",
+          icon: "pi pi-times-circle",
+          run: () => {
+            const live = liveOf(entry);
+            if (live) browser.disconnect(live.id);
+          }
+        }];
+      }
+      return [{
+        id: "connect",
+        title: "Verbinden",
+        icon: "pi pi-sync",
+        disabled: entry.status === "disabled",
+        run: () => connect(entry)
+      }];
+    }
+  };
+}
+
+const workspaceSection = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  createAtlasWorkspaceSection
+}, Symbol.toStringTag, { value: 'Module' }));
+
+const ATLAS_RESOLVER_KIND = {
+  kind: "MODEL_ATLAS",
+  label: "Model Atlas",
+  icon: "pi pi-globe",
+  defaultName: "Atlas Server",
+  fields: [
+    { name: "baseUrl", label: "Server URL", placeholder: "http://localhost:8185/rest", required: true },
+    { name: "scopeName", label: "Scope", placeholder: "main", required: true },
+    { name: "stage", label: "Stage", placeholder: "release", initial: "release" },
+    { name: "token", label: "Token (optional)", placeholder: "Bearer token", type: "password" }
+  ],
+  describe: (v) => `${v.baseUrl ?? ""} / ${v.scopeName ?? ""} @ ${v.stage || "release"}`
+};
+
+const resolverKind = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  ATLAS_RESOLVER_KIND
+}, Symbol.toStringTag, { value: 'Module' }));
+
+const ATLAS_SOURCE_TYPE = "model-atlas";
+async function scanAtlasScope(data, sourceId) {
+  const { baseUrl, scopeName, token, auth } = data;
+  const client = new ModelAtlasClient({ baseUrl, token, auth });
+  const scopeXmi = await client.getScope(scopeName);
+  if (!scopeXmi) throw new Error(`Scope '${scopeName}' not found`);
+  const scope = parseScopeXmi(scopeXmi);
+  if (!scope) throw new Error(`Failed to parse scope '${scopeName}'`);
+  const registries = scope.registries || [];
+  const istSchemaRegistry = (r) => r?.type === "SCHEMA";
+  const registryNames = registries.map((r) => r.name);
+  if (!registries.some(istSchemaRegistry) && !registryNames.includes("schema")) {
+    registryNames.unshift("schema");
+  }
+  const entries = [];
+  for (const registryName of registryNames) {
+    const registryEntry = {
+      name: registryName,
+      path: registryName,
+      isDirectory: true,
+      sourceId,
+      children: []
+    };
+    const registry = registries.find((r) => r.name === registryName);
+    const stages = registry?.stages?.map((s) => s.name) || ["draft", "review", "approved", "release"];
+    const isSchema = registry ? istSchemaRegistry(registry) : registryName === "schema";
+    const nutztKurzweg = !registry && registryName === "schema";
+    for (const stageName of stages) {
+      const stageEntry = {
+        name: stageName,
+        path: `${registryName}/${stageName}`,
+        isDirectory: true,
+        sourceId,
+        children: []
+      };
+      try {
+        let metadataXmi;
+        if (nutztKurzweg) {
+          metadataXmi = await client.listSchemas(scopeName, stageName);
+        } else {
+          metadataXmi = await client.listObjects(scopeName, registryName, stageName);
+        }
+        const metadataList = parseMetadataListXmi(metadataXmi);
+        for (const meta of metadataList) {
+          const fileName = meta.objectName ? `${meta.objectName}${isSchema ? ".ecore" : ".xmi"}` : `${meta.objectId}${isSchema ? ".ecore" : ".xmi"}`;
+          const ext = isSchema ? ".ecore" : ".xmi";
+          stageEntry.children.push({
+            name: fileName,
+            path: `${registryName}/${stageName}/${fileName}`,
+            isDirectory: false,
+            sourceId,
+            extension: ext,
+            isWorkspace: false,
+            // schemas and objects, never a workspace file
+            handle: {
+              atlasBaseUrl: baseUrl,
+              scopeName,
+              token,
+              auth,
+              registryName,
+              stage: stageName,
+              objectId: meta.objectId,
+              isSchema,
+              nutztKurzweg,
+              metadata: meta
+            }
+          });
+        }
+      } catch {
+      }
+      registryEntry.children.push(stageEntry);
+    }
+    entries.push(registryEntry);
+  }
+  return entries;
+}
+function clientFor(entry) {
+  const h = entry.handle;
+  if (!h?.atlasBaseUrl) throw new Error("No Atlas handle for file");
+  return new ModelAtlasClient({ baseUrl: h.atlasBaseUrl, token: h.token, auth: h.auth });
+}
+const atlasFileSourceProvider = {
+  type: ATLAS_SOURCE_TYPE,
+  icon: "pi pi-globe",
+  scan: scanAtlasScope,
+  async read(entry) {
+    const h = entry.handle;
+    const client = clientFor(entry);
+    const content = h.nutztKurzweg ? await client.getSchemaContent(h.scopeName, h.stage, h.objectId) : await client.getObjectContent(h.scopeName, h.registryName, h.stage, h.objectId);
+    if (content === null) throw new Error(`Atlas read failed: ${entry.path}`);
+    return content;
+  },
+  async write(entry, content) {
+    const h = entry.handle;
+    const client = clientFor(entry);
+    if (h.nutztKurzweg) {
+      await client.updateSchemaContent(h.scopeName, h.stage, h.objectId, content);
+    } else {
+      await client.updateObjectContent(h.scopeName, h.registryName, h.stage, h.objectId, content, {
+        version: "1.0.0"
+      });
+    }
+  }
+};
+
+const fileSource = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  ATLAS_SOURCE_TYPE,
+  atlasFileSourceProvider
 }, Symbol.toStringTag, { value: 'Module' }));
 
 export { activate, deactivate };

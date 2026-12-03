@@ -1,6 +1,6 @@
-const { shallowReactive, computed, reactive, markRaw, ref, onMounted, watch, inject, shallowRef, onUnmounted, onBeforeUnmount, nextTick, useSlots } = __tsm__.require('vue');
-const { injectable, singleton } = __tsm__.require('@eclipse-daanse/tsm');
-const { defineComponent, resolveDirective, openBlock, createBlock, Teleport, createElementBlock, withModifiers, createElementVNode, createCommentVNode, Fragment, renderList, unref, normalizeClass, toDisplayString, withDirectives, createVNode, withCtx, createTextVNode, resolveDynamicComponent, vModelText, isRef, normalizeStyle, vShow, mergeProps, createStaticVNode, renderSlot } = __tsm__.require('vue');
+const { shallowReactive, computed, reactive, markRaw, ref, onMounted, watch, shallowRef, inject, onUnmounted, onBeforeUnmount, nextTick, useSlots } = __tsm__.require('vue');
+const { injectable, singleton, serviceId } = __tsm__.require('@eclipse-daanse/tsm');
+const { defineComponent, resolveDirective, openBlock, createBlock, Teleport, createElementBlock, withModifiers, createElementVNode, createCommentVNode, Fragment, renderList, unref, normalizeClass, toDisplayString, withDirectives, createVNode, withCtx, createTextVNode, resolveDynamicComponent, vModelText, vModelDynamic, isRef, normalizeStyle, vShow, mergeProps, createStaticVNode, renderSlot } = __tsm__.require('vue');
 const { Button, Dropdown, InputNumber, DataTable, Column, Dialog, Menu, InputText } = __tsm__.require('primevue');
 
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -314,11 +314,25 @@ function useLayoutState() {
     beimSchliessen.add(handler);
     return () => beimSchliessen.delete(handler);
   }
-  function closeEditor(tabId) {
+  const vorDemSchliessen = /* @__PURE__ */ new Set();
+  function onBeforeEditorClose(guard) {
+    vorDemSchliessen.add(guard);
+    return () => vorDemSchliessen.delete(guard);
+  }
+  function closeEditor(tabId, options = {}) {
+    const tab = state.editorTabs.find((t) => t.id === tabId);
+    if (!tab || tab.closable === false) return;
+    if (options.force || vorDemSchliessen.size === 0) return removeEditorTab(tabId);
+    const answers = [...vorDemSchliessen].map((guard) => guard(tabId));
+    if (answers.every((a) => a === true)) return removeEditorTab(tabId);
+    if (answers.some((a) => a === false)) return;
+    return Promise.all(answers).then((all) => {
+      if (all.every(Boolean)) removeEditorTab(tabId);
+    });
+  }
+  function removeEditorTab(tabId) {
     const index = state.editorTabs.findIndex((t) => t.id === tabId);
     if (index >= 0) {
-      const tab = state.editorTabs[index];
-      if (tab.closable === false) return;
       state.editorTabs.splice(index, 1);
       if (state.activeEditorTabId === tabId) {
         const newIndex = Math.min(index, state.editorTabs.length - 1);
@@ -804,6 +818,7 @@ function useLayoutState() {
     // Editor methods
     openEditor,
     closeEditor,
+    onBeforeEditorClose,
     selectEditor,
     moveEditorTab,
     setEditorDirty,
@@ -1189,7 +1204,7 @@ function useGlobalSettings() {
 const DEFAULT_CONFIG_NAME = "Workspace Configuration";
 function fileBaseName(path) {
   const file = path.split("/").pop() ?? path;
-  return file.replace(/\.(wsp|workspace)$/i, "");
+  return file.replace(/\.(wsp|cws|workspace)$/i, "");
 }
 function hueOf(name) {
   let hash = 0;
@@ -1201,14 +1216,52 @@ function workspaceBadge(path, configName) {
   const given = configName?.trim();
   const name = given && given !== DEFAULT_CONFIG_NAME ? given : fileBaseName(path);
   const initial = ([...name.trim()][0] ?? "?").toUpperCase();
-  return { name, initial, color: `hsl(${hueOf(name)} 55% 42%)`, path };
+  const kind = /\.cws$/i.test(path) ? "cwm" : "emf";
+  return { name, initial, color: `hsl(${hueOf(name)} 55% 42%)`, path, kind };
 }
+
+function createContributionRegistry(keyOf) {
+  const items = shallowRef([]);
+  const unregister = (key) => {
+    items.value = items.value.filter((i) => keyOf(i) !== key);
+  };
+  return {
+    items,
+    register(item) {
+      const key = keyOf(item);
+      items.value = [...items.value.filter((i) => keyOf(i) !== key), item];
+      return () => {
+        if (items.value.includes(item)) unregister(key);
+      };
+    },
+    unregister
+  };
+}
+
+const resolverKinds = createContributionRegistry((k) => k.kind);
+const LOCAL_RESOLVER_KIND = {
+  kind: "LOCAL",
+  label: "Local Registry",
+  icon: "pi pi-folder",
+  defaultName: "Local",
+  fields: []
+};
+function knownResolverKinds() {
+  return [LOCAL_RESOLVER_KIND, ...resolverKinds.items.value.filter((k) => k.kind !== "LOCAL")];
+}
+
+const resolverKinds$1 = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  LOCAL_RESOLVER_KIND,
+  knownResolverKinds,
+  resolverKinds
+}, Symbol.toStringTag, { value: 'Module' }));
 
 const _hoisted_1$d = { class: "settings-dialog" };
 const _hoisted_2$d = { class: "settings-header" };
 const _hoisted_3$d = { class: "settings-body" };
 const _hoisted_4$d = { class: "settings-master" };
-const _hoisted_5$a = ["data-testid", "onClick"];
+const _hoisted_5$b = ["data-testid", "onClick"];
 const _hoisted_6$a = { class: "settings-detail" };
 const _hoisted_7$a = {
   key: 0,
@@ -1264,56 +1317,49 @@ const _hoisted_36 = { class: "add-mapping-form" };
 const _hoisted_37 = { class: "form-row" };
 const _hoisted_38 = { class: "field" };
 const _hoisted_39 = { class: "field" };
-const _hoisted_40 = { class: "form-row" };
-const _hoisted_41 = { class: "field" };
+const _hoisted_40 = { class: "field" };
+const _hoisted_41 = ["onUpdate:modelValue", "type", "placeholder"];
 const _hoisted_42 = { class: "form-row" };
-const _hoisted_43 = { class: "field" };
-const _hoisted_44 = { class: "field" };
-const _hoisted_45 = { class: "form-row" };
-const _hoisted_46 = { class: "field" };
-const _hoisted_47 = { class: "form-row" };
-const _hoisted_48 = { class: "field-action" };
-const _hoisted_49 = {
+const _hoisted_43 = { class: "field-action" };
+const _hoisted_44 = {
   key: 1,
   class: "chain-settings"
 };
-const _hoisted_50 = { class: "chain-info" };
-const _hoisted_51 = { class: "chain-value" };
-const _hoisted_52 = {
+const _hoisted_45 = { class: "chain-info" };
+const _hoisted_46 = { class: "chain-value" };
+const _hoisted_47 = {
   key: 2,
   class: "resolvers-list"
 };
-const _hoisted_53 = { class: "resolver-header" };
-const _hoisted_54 = { class: "resolver-left" };
-const _hoisted_55 = { class: "resolver-order" };
-const _hoisted_56 = { class: "resolver-name" };
-const _hoisted_57 = { class: "resolver-kind-badge" };
-const _hoisted_58 = { class: "resolver-actions" };
-const _hoisted_59 = {
+const _hoisted_48 = { class: "resolver-header" };
+const _hoisted_49 = { class: "resolver-left" };
+const _hoisted_50 = { class: "resolver-order" };
+const _hoisted_51 = { class: "resolver-name" };
+const _hoisted_52 = { class: "resolver-kind-badge" };
+const _hoisted_53 = { class: "resolver-actions" };
+const _hoisted_54 = {
   key: 0,
   class: "resolver-details"
 };
-const _hoisted_60 = { class: "resolver-url" };
-const _hoisted_61 = { class: "resolver-scope" };
-const _hoisted_62 = { class: "resolver-stage" };
-const _hoisted_63 = {
+const _hoisted_55 = { class: "resolver-url" };
+const _hoisted_56 = {
   key: 3,
   class: "empty-hint"
 };
-const _hoisted_64 = { class: "detail-content" };
-const _hoisted_65 = { class: "about-version" };
-const _hoisted_66 = { class: "about-version-num" };
-const _hoisted_67 = { class: "about-plugins-title" };
-const _hoisted_68 = { class: "about-plugins" };
-const _hoisted_69 = { class: "about-plugin-id" };
-const _hoisted_70 = { class: "about-plugin-deps" };
-const _hoisted_71 = { class: "settings-footer" };
-const _hoisted_72 = { class: "footer-left" };
-const _hoisted_73 = {
+const _hoisted_57 = { class: "detail-content" };
+const _hoisted_58 = { class: "about-version" };
+const _hoisted_59 = { class: "about-version-num" };
+const _hoisted_60 = { class: "about-plugins-title" };
+const _hoisted_61 = { class: "about-plugins" };
+const _hoisted_62 = { class: "about-plugin-id" };
+const _hoisted_63 = { class: "about-plugin-deps" };
+const _hoisted_64 = { class: "settings-footer" };
+const _hoisted_65 = { class: "footer-left" };
+const _hoisted_66 = {
   key: 0,
   class: "dirty-indicator"
 };
-const _hoisted_74 = { class: "footer-right" };
+const _hoisted_67 = { class: "footer-right" };
 const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __name: "WorkspaceSettingsDialog",
   props: {
@@ -1566,18 +1612,29 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
     const hasEditorConfig = computed(() => !!editorConfig?.initialized?.value);
     const isDirty = computed(() => !!editorConfig?.dirty?.value);
     const canSave = computed(() => !!editorConfig?.workspaceFileEntry?.value);
-    const resolverKindOptions = [
-      { label: "Local Registry", value: "LOCAL" },
-      { label: "Model Atlas", value: "MODEL_ATLAS" }
-    ];
-    const newResolver = ref({
-      name: "",
-      kind: "MODEL_ATLAS",
-      baseUrl: "",
-      scopeName: "",
-      stage: "release",
-      token: ""
+    const resolverKinds = computed(() => knownResolverKinds());
+    const resolverKindOptions = computed(() => resolverKinds.value.map((k) => ({ label: k.label, value: k.kind })));
+    function kindOf(kind) {
+      return resolverKinds.value.find((k) => k.kind === String(kind));
+    }
+    function freshResolver(kind) {
+      const chosen = kindOf(kind) ?? resolverKinds.value.find((k) => k.kind !== "LOCAL") ?? resolverKinds.value[0];
+      const values = {};
+      for (const field of chosen.fields) values[field.name] = field.initial ?? "";
+      return { name: "", kind: chosen.kind, values };
+    }
+    const newResolver = ref(freshResolver());
+    watch(() => newResolver.value.kind, (kind) => {
+      if (Object.keys(newResolver.value.values).join() !== (kindOf(kind)?.fields ?? []).map((f) => f.name).join()) {
+        newResolver.value = { ...freshResolver(kind), name: newResolver.value.name };
+      }
     });
+    watch(() => resolverKinds.value.length, () => {
+      if (!newResolver.value.name && !Object.values(newResolver.value.values).some(Boolean)) newResolver.value = freshResolver();
+    });
+    const newResolverIncomplete = computed(
+      () => (kindOf(newResolver.value.kind)?.fields ?? []).some((f) => f.required && !newResolver.value.values[f.name])
+    );
     const resolversList = computed(() => {
       const ec = editorConfig;
       if (!ec) return [];
@@ -1592,17 +1649,21 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
       }
       if (!resolvers) return [];
       const arr = typeof resolvers.toArray === "function" ? resolvers.toArray() : resolvers;
-      return Array.from(arr).map((r, index) => ({
-        index,
-        name: getFeatureValue(r, "name") || "",
-        kind: getFeatureValue(r, "kind") || "LOCAL",
-        enabled: getFeatureValue(r, "enabled") ?? true,
-        baseUrl: getFeatureValue(r, "baseUrl") || "",
-        scopeName: getFeatureValue(r, "scopeName") || "",
-        stage: getFeatureValue(r, "stage") || "release",
-        token: getFeatureValue(r, "token") || "",
-        _original: r
-      }));
+      return Array.from(arr).map((r, index) => {
+        const kind = String(getFeatureValue(r, "kind") || "LOCAL");
+        const known = kindOf(kind);
+        const values = {};
+        for (const field of known?.fields ?? []) values[field.name] = String(getFeatureValue(r, field.name) ?? "");
+        return {
+          index,
+          name: getFeatureValue(r, "name") || "",
+          kind,
+          known,
+          enabled: getFeatureValue(r, "enabled") ?? true,
+          details: known?.describe?.(values) ?? "",
+          _original: r
+        };
+      }).filter((r) => !!r.known);
     });
     const autoResolveReferences = computed(() => {
       const ec = editorConfig;
@@ -1623,16 +1684,17 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
     function addResolver() {
       const ec = editorConfig;
       if (!ec?.addPackageResolver) return;
+      const kind = kindOf(newResolver.value.kind);
+      if (!kind) return;
+      const values = {};
+      for (const field of kind.fields) values[field.name] = newResolver.value.values[field.name] || field.initial || void 0;
       ec.addPackageResolver({
-        name: newResolver.value.name || (newResolver.value.kind === "MODEL_ATLAS" ? "Atlas Server" : "Local"),
-        kind: newResolver.value.kind,
+        name: newResolver.value.name || kind.defaultName,
+        kind: kind.kind,
         enabled: true,
-        baseUrl: newResolver.value.baseUrl || void 0,
-        scopeName: newResolver.value.scopeName || void 0,
-        stage: newResolver.value.stage || "release",
-        token: newResolver.value.token || void 0
+        ...values
       });
-      newResolver.value = { name: "", kind: "MODEL_ATLAS", baseUrl: "", scopeName: "", stage: "release", token: "" };
+      newResolver.value = freshResolver(kind.kind);
     }
     function removeResolver(index) {
       const ec = editorConfig;
@@ -1654,7 +1716,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
       if (ec?.markDirty) ec.markDirty();
     }
     function formatKind(kind) {
-      return kind === "MODEL_ATLAS" ? "Model Atlas" : "Local";
+      return kindOf(kind)?.label ?? kind;
     }
     return (_ctx, _cache) => {
       const _directive_tid = resolveDirective("tid");
@@ -1663,12 +1725,12 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
         __props.visible ? (openBlock(), createElementBlock("div", {
           key: 0,
           class: "settings-overlay",
-          onClick: _cache[17] || (_cache[17] = withModifiers(($event) => emit("close"), ["self"]))
+          onClick: _cache[13] || (_cache[13] = withModifiers(($event) => emit("close"), ["self"]))
         }, [
           createElementVNode("div", _hoisted_1$d, [
             createCommentVNode(" Header "),
             createElementVNode("div", _hoisted_2$d, [
-              _cache[19] || (_cache[19] = createElementVNode(
+              _cache[15] || (_cache[15] = createElementVNode(
                 "span",
                 { class: "settings-title" },
                 "Workspace Settings",
@@ -1678,7 +1740,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
               createElementVNode("button", {
                 class: "close-btn",
                 onClick: _cache[0] || (_cache[0] = ($event) => emit("close"))
-              }, [..._cache[18] || (_cache[18] = [
+              }, [..._cache[14] || (_cache[14] = [
                 createElementVNode(
                   "i",
                   { class: "pi pi-times" },
@@ -1717,7 +1779,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         1
                         /* TEXT */
                       )
-                    ], 10, _hoisted_5$a);
+                    ], 10, _hoisted_5$b);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -1726,7 +1788,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
               createCommentVNode(" Detail: Settings Content "),
               createElementVNode("div", _hoisted_6$a, [
                 createCommentVNode(" Loading indicator between category switches "),
-                !unref(contentVisible) ? (openBlock(), createElementBlock("div", _hoisted_7$a, [..._cache[20] || (_cache[20] = [
+                !unref(contentVisible) ? (openBlock(), createElementBlock("div", _hoisted_7$a, [..._cache[16] || (_cache[16] = [
                   createElementVNode(
                     "div",
                     { class: "loading-spinner" },
@@ -1740,14 +1802,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Icon Mappings "),
                     createElementVNode("div", _hoisted_8$8, [
-                      _cache[27] || (_cache[27] = createElementVNode(
+                      _cache[23] || (_cache[23] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Icon Mappings",
                         -1
                         /* CACHED */
                       )),
-                      _cache[28] || (_cache[28] = createElementVNode(
+                      _cache[24] || (_cache[24] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Configure custom icons for EClasses in the instance tree.",
@@ -1755,7 +1817,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         /* CACHED */
                       )),
                       createCommentVNode(" Status messages "),
-                      !unref(canSave) && unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_9$7, [..._cache[21] || (_cache[21] = [
+                      !unref(canSave) && unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_9$7, [..._cache[17] || (_cache[17] = [
                         createElementVNode(
                           "i",
                           { class: "pi pi-info-circle" },
@@ -1770,7 +1832,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                           -1
                           /* CACHED */
                         )
-                      ])])) : !unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_10$6, [..._cache[22] || (_cache[22] = [
+                      ])])) : !unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_10$6, [..._cache[18] || (_cache[18] = [
                         createElementVNode(
                           "i",
                           { class: "pi pi-exclamation-triangle" },
@@ -1790,7 +1852,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                       createElementVNode("div", _hoisted_11$5, [
                         createElementVNode("div", _hoisted_12$5, [
                           createElementVNode("div", _hoisted_13$3, [
-                            _cache[23] || (_cache[23] = createElementVNode(
+                            _cache[19] || (_cache[19] = createElementVNode(
                               "label",
                               null,
                               "Class",
@@ -1810,7 +1872,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                             ])
                           ]),
                           createElementVNode("div", _hoisted_14$2, [
-                            _cache[24] || (_cache[24] = createElementVNode(
+                            _cache[20] || (_cache[20] = createElementVNode(
                               "label",
                               null,
                               "Icon",
@@ -1832,7 +1894,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         ]),
                         createElementVNode("div", _hoisted_15$1, [
                           createElementVNode("div", _hoisted_16$1, [
-                            _cache[25] || (_cache[25] = createElementVNode(
+                            _cache[21] || (_cache[21] = createElementVNode(
                               "label",
                               null,
                               "Scope",
@@ -1848,7 +1910,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                             }, null, 8, ["modelValue", "options"])
                           ]),
                           createElementVNode("div", _hoisted_17$1, [
-                            _cache[26] || (_cache[26] = createElementVNode(
+                            _cache[22] || (_cache[22] = createElementVNode(
                               "label",
                               null,
                               "Priority",
@@ -1971,14 +2033,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Views "),
                     createElementVNode("div", _hoisted_23, [
-                      _cache[29] || (_cache[29] = createElementVNode(
+                      _cache[25] || (_cache[25] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Views",
                         -1
                         /* CACHED */
                       )),
-                      _cache[30] || (_cache[30] = createElementVNode(
+                      _cache[26] || (_cache[26] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Configure tree views to show/hide specific types in the instance tree.",
@@ -1998,14 +2060,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Property Widgets (workspace-weite Widget-Overrides, ui-uimodel-forms) "),
                     createElementVNode("div", _hoisted_25, [
-                      _cache[31] || (_cache[31] = createElementVNode(
+                      _cache[27] || (_cache[27] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Property Widgets",
                         -1
                         /* CACHED */
                       )),
-                      _cache[32] || (_cache[32] = createElementVNode(
+                      _cache[28] || (_cache[28] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Workspace-wide widget overrides for the generic property layout (e.g. render a feature as multiline editor).",
@@ -2034,14 +2096,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Actions "),
                     createElementVNode("div", _hoisted_26, [
-                      _cache[33] || (_cache[33] = createElementVNode(
+                      _cache[29] || (_cache[29] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Actions",
                         -1
                         /* CACHED */
                       )),
-                      _cache[34] || (_cache[34] = createElementVNode(
+                      _cache[30] || (_cache[30] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Configure actions that appear in context menus. Map handlers to object types.",
@@ -2068,14 +2130,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Event-Action Mappings "),
                     createElementVNode("div", _hoisted_27, [
-                      _cache[35] || (_cache[35] = createElementVNode(
+                      _cache[31] || (_cache[31] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Event-Action Mappings",
                         -1
                         /* CACHED */
                       )),
-                      _cache[36] || (_cache[36] = createElementVNode(
+                      _cache[32] || (_cache[32] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Configure automated actions triggered by events (model changes, lifecycle, plugins).",
@@ -2102,14 +2164,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Storage Strategy "),
                     createElementVNode("div", _hoisted_28, [
-                      _cache[37] || (_cache[37] = createElementVNode(
+                      _cache[33] || (_cache[33] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Storage Strategy",
                         -1
                         /* CACHED */
                       )),
-                      _cache[38] || (_cache[38] = createElementVNode(
+                      _cache[34] || (_cache[34] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Choose how model data is stored in the workspace.",
@@ -2167,14 +2229,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   [
                     createCommentVNode(" Package Resolvers "),
                     createElementVNode("div", _hoisted_34, [
-                      _cache[50] || (_cache[50] = createElementVNode(
+                      _cache[40] || (_cache[40] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "Package Resolvers",
                         -1
                         /* CACHED */
                       )),
-                      _cache[51] || (_cache[51] = createElementVNode(
+                      _cache[41] || (_cache[41] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "Configure where imported EPackages are resolved from. Resolvers are tried in order.",
@@ -2182,7 +2244,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         /* CACHED */
                       )),
                       createCommentVNode(" Status "),
-                      !unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_35, [..._cache[39] || (_cache[39] = [
+                      !unref(hasEditorConfig) ? (openBlock(), createElementBlock("div", _hoisted_35, [..._cache[35] || (_cache[35] = [
                         createElementVNode(
                           "i",
                           { class: "pi pi-exclamation-triangle" },
@@ -2202,7 +2264,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                       createElementVNode("div", _hoisted_36, [
                         createElementVNode("div", _hoisted_37, [
                           createElementVNode("div", _hoisted_38, [
-                            _cache[40] || (_cache[40] = createElementVNode(
+                            _cache[36] || (_cache[36] = createElementVNode(
                               "label",
                               null,
                               "Kind",
@@ -2212,13 +2274,13 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                             createVNode(unref(Dropdown), {
                               modelValue: unref(newResolver).kind,
                               "onUpdate:modelValue": _cache[7] || (_cache[7] = ($event) => unref(newResolver).kind = $event),
-                              options: resolverKindOptions,
+                              options: unref(resolverKindOptions),
                               optionLabel: "label",
                               optionValue: "value"
-                            }, null, 8, ["modelValue"])
+                            }, null, 8, ["modelValue", "options"])
                           ]),
                           createElementVNode("div", _hoisted_39, [
-                            _cache[41] || (_cache[41] = createElementVNode(
+                            _cache[37] || (_cache[37] = createElementVNode(
                               "label",
                               null,
                               "Name",
@@ -2230,7 +2292,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                               {
                                 "onUpdate:modelValue": _cache[8] || (_cache[8] = ($event) => unref(newResolver).name = $event),
                                 class: "resolver-input",
-                                placeholder: "e.g. Company Atlas"
+                                placeholder: "e.g. Company Server"
                               },
                               null,
                               512
@@ -2240,124 +2302,51 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                             ])
                           ])
                         ]),
-                        unref(newResolver).kind === "MODEL_ATLAS" ? (openBlock(), createElementBlock(
+                        (openBlock(true), createElementBlock(
                           Fragment,
-                          { key: 0 },
-                          [
-                            createElementVNode("div", _hoisted_40, [
-                              createElementVNode("div", _hoisted_41, [
-                                _cache[42] || (_cache[42] = createElementVNode(
+                          null,
+                          renderList(kindOf(unref(newResolver).kind)?.fields ?? [], (field) => {
+                            return openBlock(), createElementBlock("div", {
+                              key: field.name,
+                              class: "form-row"
+                            }, [
+                              createElementVNode("div", _hoisted_40, [
+                                createElementVNode(
                                   "label",
                                   null,
-                                  "Server URL",
-                                  -1
-                                  /* CACHED */
-                                )),
-                                withDirectives(createElementVNode(
-                                  "input",
-                                  {
-                                    "onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => unref(newResolver).baseUrl = $event),
-                                    class: "resolver-input",
-                                    placeholder: "http://localhost:8185/rest"
-                                  },
-                                  null,
-                                  512
-                                  /* NEED_PATCH */
-                                ), [
-                                  [vModelText, unref(newResolver).baseUrl]
+                                  toDisplayString(field.label),
+                                  1
+                                  /* TEXT */
+                                ),
+                                withDirectives(createElementVNode("input", {
+                                  "onUpdate:modelValue": ($event) => unref(newResolver).values[field.name] = $event,
+                                  class: "resolver-input",
+                                  type: field.type ?? "text",
+                                  placeholder: field.placeholder
+                                }, null, 8, _hoisted_41), [
+                                  [vModelDynamic, unref(newResolver).values[field.name]]
                                 ])
                               ])
-                            ]),
-                            createElementVNode("div", _hoisted_42, [
-                              createElementVNode("div", _hoisted_43, [
-                                _cache[43] || (_cache[43] = createElementVNode(
-                                  "label",
-                                  null,
-                                  "Scope",
-                                  -1
-                                  /* CACHED */
-                                )),
-                                withDirectives(createElementVNode(
-                                  "input",
-                                  {
-                                    "onUpdate:modelValue": _cache[10] || (_cache[10] = ($event) => unref(newResolver).scopeName = $event),
-                                    class: "resolver-input",
-                                    placeholder: "main"
-                                  },
-                                  null,
-                                  512
-                                  /* NEED_PATCH */
-                                ), [
-                                  [vModelText, unref(newResolver).scopeName]
-                                ])
-                              ]),
-                              createElementVNode("div", _hoisted_44, [
-                                _cache[44] || (_cache[44] = createElementVNode(
-                                  "label",
-                                  null,
-                                  "Stage",
-                                  -1
-                                  /* CACHED */
-                                )),
-                                withDirectives(createElementVNode(
-                                  "input",
-                                  {
-                                    "onUpdate:modelValue": _cache[11] || (_cache[11] = ($event) => unref(newResolver).stage = $event),
-                                    class: "resolver-input",
-                                    placeholder: "release"
-                                  },
-                                  null,
-                                  512
-                                  /* NEED_PATCH */
-                                ), [
-                                  [vModelText, unref(newResolver).stage]
-                                ])
-                              ])
-                            ]),
-                            createElementVNode("div", _hoisted_45, [
-                              createElementVNode("div", _hoisted_46, [
-                                _cache[45] || (_cache[45] = createElementVNode(
-                                  "label",
-                                  null,
-                                  "Token (optional)",
-                                  -1
-                                  /* CACHED */
-                                )),
-                                withDirectives(createElementVNode(
-                                  "input",
-                                  {
-                                    "onUpdate:modelValue": _cache[12] || (_cache[12] = ($event) => unref(newResolver).token = $event),
-                                    class: "resolver-input",
-                                    type: "password",
-                                    placeholder: "Bearer token"
-                                  },
-                                  null,
-                                  512
-                                  /* NEED_PATCH */
-                                ), [
-                                  [vModelText, unref(newResolver).token]
-                                ])
-                              ])
-                            ])
-                          ],
-                          64
-                          /* STABLE_FRAGMENT */
-                        )) : createCommentVNode("v-if", true),
-                        createElementVNode("div", _hoisted_47, [
-                          createElementVNode("div", _hoisted_48, [
+                            ]);
+                          }),
+                          128
+                          /* KEYED_FRAGMENT */
+                        )),
+                        createElementVNode("div", _hoisted_42, [
+                          createElementVNode("div", _hoisted_43, [
                             createVNode(unref(Button), {
                               icon: "pi pi-plus",
                               label: "Add Resolver",
                               onClick: addResolver,
-                              disabled: unref(newResolver).kind === "MODEL_ATLAS" && (!unref(newResolver).baseUrl || !unref(newResolver).scopeName)
+                              disabled: unref(newResolverIncomplete)
                             }, null, 8, ["disabled"])
                           ])
                         ])
                       ]),
                       createCommentVNode(" Chain settings "),
-                      unref(resolversList).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_49, [
-                        createElementVNode("div", _hoisted_50, [
-                          _cache[46] || (_cache[46] = createElementVNode(
+                      unref(resolversList).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_44, [
+                        createElementVNode("div", _hoisted_45, [
+                          _cache[38] || (_cache[38] = createElementVNode(
                             "span",
                             { class: "chain-label" },
                             "Auto-Resolve:",
@@ -2373,7 +2362,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                             3
                             /* TEXT, CLASS */
                           ),
-                          _cache[47] || (_cache[47] = createElementVNode(
+                          _cache[39] || (_cache[39] = createElementVNode(
                             "span",
                             {
                               class: "chain-label",
@@ -2385,7 +2374,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                           )),
                           createElementVNode(
                             "span",
-                            _hoisted_51,
+                            _hoisted_46,
                             toDisplayString(unref(maxResolutionDepth) === -1 ? "Unlimited" : unref(maxResolutionDepth)),
                             1
                             /* TEXT */
@@ -2393,7 +2382,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         ])
                       ])) : createCommentVNode("v-if", true),
                       createCommentVNode(" Existing resolvers "),
-                      unref(resolversList).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_52, [
+                      unref(resolversList).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_47, [
                         (openBlock(true), createElementBlock(
                           Fragment,
                           null,
@@ -2405,11 +2394,11 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                                 class: normalizeClass(["resolver-item", { disabled: !resolver.enabled }])
                               },
                               [
-                                createElementVNode("div", _hoisted_53, [
-                                  createElementVNode("div", _hoisted_54, [
+                                createElementVNode("div", _hoisted_48, [
+                                  createElementVNode("div", _hoisted_49, [
                                     createElementVNode(
                                       "span",
-                                      _hoisted_55,
+                                      _hoisted_50,
                                       toDisplayString(idx + 1),
                                       1
                                       /* TEXT */
@@ -2417,7 +2406,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                                     createElementVNode(
                                       "i",
                                       {
-                                        class: normalizeClass(resolver.kind === "MODEL_ATLAS" ? "pi pi-globe" : "pi pi-folder")
+                                        class: normalizeClass(resolver.known?.icon ?? "pi pi-folder")
                                       },
                                       null,
                                       2
@@ -2425,20 +2414,20 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                                     ),
                                     createElementVNode(
                                       "span",
-                                      _hoisted_56,
+                                      _hoisted_51,
                                       toDisplayString(resolver.name || formatKind(resolver.kind)),
                                       1
                                       /* TEXT */
                                     ),
                                     createElementVNode(
                                       "span",
-                                      _hoisted_57,
+                                      _hoisted_52,
                                       toDisplayString(formatKind(resolver.kind)),
                                       1
                                       /* TEXT */
                                     )
                                   ]),
-                                  createElementVNode("div", _hoisted_58, [
+                                  createElementVNode("div", _hoisted_53, [
                                     withDirectives(createVNode(unref(Button), {
                                       icon: resolver.enabled ? "pi pi-eye" : "pi pi-eye-slash",
                                       text: "",
@@ -2460,43 +2449,15 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                                       rounded: "",
                                       severity: "danger",
                                       size: "small",
-                                      onClick: ($event) => removeResolver(idx)
+                                      onClick: ($event) => removeResolver(resolver.index)
                                     }, null, 8, ["onClick"])
                                   ])
                                 ]),
-                                resolver.kind === "MODEL_ATLAS" ? (openBlock(), createElementBlock("div", _hoisted_59, [
+                                resolver.details ? (openBlock(), createElementBlock("div", _hoisted_54, [
                                   createElementVNode(
                                     "span",
-                                    _hoisted_60,
-                                    toDisplayString(resolver.baseUrl),
-                                    1
-                                    /* TEXT */
-                                  ),
-                                  _cache[48] || (_cache[48] = createElementVNode(
-                                    "span",
-                                    { class: "resolver-sep" },
-                                    "/",
-                                    -1
-                                    /* CACHED */
-                                  )),
-                                  createElementVNode(
-                                    "span",
-                                    _hoisted_61,
-                                    toDisplayString(resolver.scopeName),
-                                    1
-                                    /* TEXT */
-                                  ),
-                                  _cache[49] || (_cache[49] = createElementVNode(
-                                    "span",
-                                    { class: "resolver-sep" },
-                                    "@",
-                                    -1
-                                    /* CACHED */
-                                  )),
-                                  createElementVNode(
-                                    "span",
-                                    _hoisted_62,
-                                    toDisplayString(resolver.stage),
+                                    _hoisted_55,
+                                    toDisplayString(resolver.details),
                                     1
                                     /* TEXT */
                                   )
@@ -2509,7 +2470,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                           128
                           /* KEYED_FRAGMENT */
                         ))
-                      ])) : (openBlock(), createElementBlock("div", _hoisted_63, " No package resolvers configured. Local registry is always used as default. "))
+                      ])) : (openBlock(), createElementBlock("div", _hoisted_56, " No package resolvers configured. Local registry is always used as default. "))
                     ])
                   ],
                   2112
@@ -2519,30 +2480,30 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   { key: 8 },
                   [
                     createCommentVNode(" About "),
-                    createElementVNode("div", _hoisted_64, [
-                      _cache[54] || (_cache[54] = createElementVNode(
+                    createElementVNode("div", _hoisted_57, [
+                      _cache[44] || (_cache[44] = createElementVNode(
                         "h3",
                         { class: "detail-title" },
                         "About",
                         -1
                         /* CACHED */
                       )),
-                      _cache[55] || (_cache[55] = createElementVNode(
+                      _cache[45] || (_cache[45] = createElementVNode(
                         "p",
                         { class: "detail-description" },
                         "GenE version and the manifests of the loaded plugins.",
                         -1
                         /* CACHED */
                       )),
-                      createElementVNode("div", _hoisted_65, [
-                        _cache[52] || (_cache[52] = createElementVNode(
+                      createElementVNode("div", _hoisted_58, [
+                        _cache[42] || (_cache[42] = createElementVNode(
                           "i",
                           { class: "pi pi-box" },
                           null,
                           -1
                           /* CACHED */
                         )),
-                        _cache[53] || (_cache[53] = createElementVNode(
+                        _cache[43] || (_cache[43] = createElementVNode(
                           "span",
                           { class: "about-version-name" },
                           "GenE",
@@ -2551,7 +2512,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                         )),
                         createElementVNode(
                           "span",
-                          _hoisted_66,
+                          _hoisted_59,
                           "v" + toDisplayString(unref(geneVersion)),
                           1
                           /* TEXT */
@@ -2559,12 +2520,12 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                       ]),
                       createElementVNode(
                         "h4",
-                        _hoisted_67,
+                        _hoisted_60,
                         "Loaded plugins (" + toDisplayString(unref(loadedManifests).length) + ")",
                         1
                         /* TEXT */
                       ),
-                      createElementVNode("div", _hoisted_68, [
+                      createElementVNode("div", _hoisted_61, [
                         createVNode(unref(DataTable), {
                           value: unref(loadedManifests),
                           size: "small",
@@ -2576,7 +2537,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                               body: withCtx(({ data }) => [
                                 createElementVNode(
                                   "span",
-                                  _hoisted_69,
+                                  _hoisted_62,
                                   toDisplayString(data.id),
                                   1
                                   /* TEXT */
@@ -2614,7 +2575,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                               body: withCtx(({ data }) => [
                                 createElementVNode(
                                   "span",
-                                  _hoisted_70,
+                                  _hoisted_63,
                                   toDisplayString(data.dependencies && data.dependencies.length ? data.dependencies.join(", ") : "—"),
                                   1
                                   /* TEXT */
@@ -2638,7 +2599,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
             createCommentVNode(" Icon Picker Dialog (outside v-else-if chain) "),
             createVNode(unref(Dialog), {
               visible: unref(iconPickerVisible),
-              "onUpdate:visible": _cache[14] || (_cache[14] = ($event) => isRef(iconPickerVisible) ? iconPickerVisible.value = $event : null),
+              "onUpdate:visible": _cache[10] || (_cache[10] = ($event) => isRef(iconPickerVisible) ? iconPickerVisible.value = $event : null),
               header: "Icon auswählen",
               modal: true,
               style: { width: "520px" }
@@ -2647,7 +2608,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                 unref(IconPickerComponent) ? (openBlock(), createBlock(resolveDynamicComponent(unref(IconPickerComponent)), {
                   key: 0,
                   modelValue: unref(iconPickerValue),
-                  "onUpdate:modelValue": _cache[13] || (_cache[13] = ($event) => isRef(iconPickerValue) ? iconPickerValue.value = $event : null),
+                  "onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => isRef(iconPickerValue) ? iconPickerValue.value = $event : null),
                   "add-custom-icon": unref(editorConfig)?.addCustomIcon,
                   onSelect: handleIconSelect
                 }, null, 40, ["modelValue", "add-custom-icon"])) : createCommentVNode("v-if", true)
@@ -2659,14 +2620,14 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
             unref(ClassPickerDialog) ? (openBlock(), createBlock(resolveDynamicComponent(unref(ClassPickerDialog)), {
               key: 0,
               visible: unref(classPickerVisible),
-              "onUpdate:visible": _cache[15] || (_cache[15] = ($event) => isRef(classPickerVisible) ? classPickerVisible.value = $event : null),
+              "onUpdate:visible": _cache[11] || (_cache[11] = ($event) => isRef(classPickerVisible) ? classPickerVisible.value = $event : null),
               header: "Select Class",
               onSelect: handleClassSelect
             }, null, 40, ["visible"])) : createCommentVNode("v-if", true),
             createCommentVNode(" Footer with Save button "),
-            createElementVNode("div", _hoisted_71, [
-              createElementVNode("div", _hoisted_72, [
-                unref(isDirty) ? (openBlock(), createElementBlock("span", _hoisted_73, [..._cache[56] || (_cache[56] = [
+            createElementVNode("div", _hoisted_64, [
+              createElementVNode("div", _hoisted_65, [
+                unref(isDirty) ? (openBlock(), createElementBlock("span", _hoisted_66, [..._cache[46] || (_cache[46] = [
                   createElementVNode(
                     "i",
                     { class: "pi pi-circle-fill" },
@@ -2681,12 +2642,12 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
                   )
                 ])])) : createCommentVNode("v-if", true)
               ]),
-              createElementVNode("div", _hoisted_74, [
+              createElementVNode("div", _hoisted_67, [
                 createVNode(unref(Button), {
                   label: "Cancel",
                   text: "",
                   size: "small",
-                  onClick: _cache[16] || (_cache[16] = ($event) => emit("close"))
+                  onClick: _cache[12] || (_cache[12] = ($event) => emit("close"))
                 }),
                 createVNode(unref(Button), {
                   label: unref(saving) ? "Saving..." : "Save",
@@ -2713,13 +2674,13 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-const WorkspaceSettingsDialog = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-ff7773dc"]]);
+const WorkspaceSettingsDialog = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-c87525c9"]]);
 
 const _hoisted_1$c = { class: "activity-bar" };
 const _hoisted_2$c = { class: "activity-bar-perspectives" };
 const _hoisted_3$c = ["title", "data-perspective", "onClick"];
 const _hoisted_4$c = ["src"];
-const _hoisted_5$9 = {
+const _hoisted_5$a = {
   key: 0,
   class: "activity-bar-views"
 };
@@ -2905,7 +2866,7 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
           ))
         ]),
         createCommentVNode(" View Perspectives (from workspace treeViews) "),
-        unref(viewPerspectives).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_5$9, [
+        unref(viewPerspectives).length > 0 ? (openBlock(), createElementBlock("div", _hoisted_5$a, [
           _cache[1] || (_cache[1] = createElementVNode(
             "div",
             { class: "activity-divider" },
@@ -3185,7 +3146,7 @@ const _hoisted_3$a = {
   class: "badge"
 };
 const _hoisted_4$a = { class: "sidebar-title" };
-const _hoisted_5$8 = {
+const _hoisted_5$9 = {
   key: 0,
   class: "sidebar-header-actions"
 };
@@ -3215,7 +3176,10 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
       if (!panelId) return null;
       const panelRegistry = tsm?.getService("ui.registry.panels");
       const regPanel = panelRegistry?.get?.(panelId);
-      return regPanel?.headerActions || null;
+      const actions = (regPanel?.headerActions || []).filter(
+        (action) => typeof action.visible !== "function" || action.visible()
+      );
+      return actions.length > 0 ? actions : null;
     });
     const dragDrop = usePanelDragDrop();
     const visible = computed(() => layout.state.visibility.primarySidebar);
@@ -3388,7 +3352,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
                         1
                         /* TEXT */
                       ),
-                      unref(panelHeaderActions) ? (openBlock(), createElementBlock("div", _hoisted_5$8, [
+                      unref(panelHeaderActions) ? (openBlock(), createElementBlock("div", _hoisted_5$9, [
                         (openBlock(true), createElementBlock(
                           Fragment,
                           null,
@@ -3604,7 +3568,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
   }
 });
 
-const PrimarySidebar = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-de3c65ed"]]);
+const PrimarySidebar = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-3579748c"]]);
 
 const _hoisted_1$9 = { class: "editor-content" };
 const _hoisted_2$9 = { class: "welcome-content" };
@@ -3716,7 +3680,7 @@ const _hoisted_4$8 = {
   key: 1,
   class: "badge"
 };
-const _hoisted_5$7 = {
+const _hoisted_5$8 = {
   key: 2,
   class: "dirty-indicator"
 };
@@ -3895,7 +3859,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
                     1
                     /* TEXT */
                   )) : createCommentVNode("v-if", true),
-                  tab.dirty ? (openBlock(), createElementBlock("span", _hoisted_5$7, "●")) : createCommentVNode("v-if", true),
+                  tab.dirty ? (openBlock(), createElementBlock("span", _hoisted_5$8, "●")) : createCommentVNode("v-if", true),
                   tab.closable !== false && !tab.pinned ? (openBlock(), createElementBlock("button", {
                     key: 3,
                     class: "close-btn",
@@ -3999,7 +3963,7 @@ const _hoisted_4$7 = {
   key: 1,
   class: "tab-letter"
 };
-const _hoisted_5$6 = {
+const _hoisted_5$7 = {
   key: 2,
   class: "badge"
 };
@@ -4051,7 +4015,10 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
       if (!panelId) return null;
       const panelRegistry = tsm?.getService("ui.registry.panels");
       const regPanel = panelRegistry?.get?.(panelId);
-      return regPanel?.headerActions || null;
+      const actions = (regPanel?.headerActions || []).filter(
+        (action) => typeof action.visible !== "function" || action.visible()
+      );
+      return actions.length > 0 ? actions : null;
     });
     const dragDrop = usePanelDragDrop();
     const visible = computed(() => layout.state.visibility.secondarySidebar);
@@ -4165,7 +4132,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
                     )),
                     panel.badge ? (openBlock(), createElementBlock(
                       "span",
-                      _hoisted_5$6,
+                      _hoisted_5$7,
                       toDisplayString(panel.badge),
                       1
                       /* TEXT */
@@ -4461,7 +4428,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const SecondarySidebar = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-a553c936"]]);
+const SecondarySidebar = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-d3c64e1b"]]);
 
 const _hoisted_1$6 = { class: "panel-header" };
 const _hoisted_2$6 = { class: "panel-tabs" };
@@ -4470,7 +4437,7 @@ const _hoisted_4$6 = {
   key: 1,
   class: "badge"
 };
-const _hoisted_5$5 = { class: "panel-content" };
+const _hoisted_5$6 = { class: "panel-content" };
 const _hoisted_6$5 = {
   key: 0,
   class: "drop-indicator"
@@ -4612,7 +4579,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
             ])
           ]),
           createCommentVNode(" Panel content "),
-          createElementVNode("div", _hoisted_5$5, [
+          createElementVNode("div", _hoisted_5$6, [
             unref(activeTab) ? (openBlock(), createBlock(
               resolveDynamicComponent(unref(activeTab).component),
               mergeProps({ key: 0 }, unref(activeTab).props, {
@@ -4699,7 +4666,7 @@ const _hoisted_1$5 = { class: "status-bar" };
 const _hoisted_2$5 = { class: "status-bar-left" };
 const _hoisted_3$5 = ["title", "onClick"];
 const _hoisted_4$5 = { key: 1 };
-const _hoisted_5$4 = { class: "status-bar-right" };
+const _hoisted_5$5 = { class: "status-bar-right" };
 const _hoisted_6$4 = ["title", "onClick"];
 const _hoisted_7$4 = { key: 1 };
 const _sfc_main$5 = /* @__PURE__ */ defineComponent({
@@ -4741,7 +4708,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
             /* KEYED_FRAGMENT */
           ))
         ]),
-        createElementVNode("div", _hoisted_5$4, [
+        createElementVNode("div", _hoisted_5$5, [
           (openBlock(true), createElementBlock(
             Fragment,
             null,
@@ -4774,8 +4741,9 @@ const StatusBar = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-
 
 const _hoisted_1$4 = ["title"];
 const _hoisted_2$4 = { class: "workspace-name" };
-const _hoisted_3$4 = ["disabled", "title", "aria-label"];
-const _hoisted_4$4 = {
+const _hoisted_3$4 = ["title"];
+const _hoisted_4$4 = ["disabled", "title", "aria-label"];
+const _hoisted_5$4 = {
   key: 1,
   class: "workspace-name"
 };
@@ -4819,7 +4787,12 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
               toDisplayString(__props.badge.name),
               1
               /* TEXT */
-            )
+            ),
+            createElementVNode("span", {
+              class: normalizeClass(["workspace-kind", `workspace-kind--${__props.badge.kind}`]),
+              title: __props.badge.kind === "cwm" ? "CWM-Workspace" : "EMF-Workspace",
+              "data-testid": "gene.WorkspaceTitle.Kind"
+            }, toDisplayString(__props.badge.kind === "cwm" ? "CWM" : "EMF"), 11, _hoisted_3$4)
           ], 8, _hoisted_1$4),
           __props.dirty || __props.saving ? (openBlock(), createElementBlock("button", {
             key: 0,
@@ -4830,13 +4803,13 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
             "aria-label": __props.saving ? "Workspace wird gespeichert" : "Workspace speichern",
             "data-testid": "gene.WorkspaceTitle.Dirty",
             onClick: _cache[1] || (_cache[1] = ($event) => emit("save"))
-          }, "●", 10, _hoisted_3$4)) : createCommentVNode("v-if", true)
+          }, "●", 10, _hoisted_4$4)) : createCommentVNode("v-if", true)
         ],
         64
         /* STABLE_FRAGMENT */
       )) : (openBlock(), createElementBlock(
         "span",
-        _hoisted_4$4,
+        _hoisted_5$4,
         toDisplayString(__props.fallbackName),
         1
         /* TEXT */
@@ -4845,7 +4818,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const WorkspaceTitle = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-a1c4b3cd"]]);
+const WorkspaceTitle = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-5afa5896"]]);
 
 const _hoisted_1$3 = { class: "settings-dialog" };
 const _hoisted_2$3 = { class: "settings-header" };
@@ -6221,6 +6194,9 @@ async function activate(context) {
   setEventBusInstance(eventBus);
   const layoutState = useLayoutState();
   context.services.register("gene.layout.state", layoutState);
+  const { resolverKinds } = await Promise.resolve().then(() => resolverKinds$1);
+  const { RESOLVER_KINDS } = await Promise.resolve().then(() => index);
+  context.services.register(RESOLVER_KINDS, resolverKinds);
   context.services.register("ui.layout.components", components);
   context.services.register("ui.layout.composables", composables);
   context.services.register("ui.layout.state", composables);
@@ -6250,11 +6226,25 @@ async function deactivate(context) {
   context.log.info("Deactivating UI Layout module...");
   context.services.unregister("gene.eventbus");
   context.services.unregister("gene.layout.state");
+  context.services.unregister("gene.resolver.kinds");
   context.services.unregister("ui.layout.components");
   context.services.unregister("ui.layout.composables");
   context.services.unregister("ui.layout.state");
   context.log.info("UI Layout module deactivated");
 }
+
+serviceId("gene.editor.art");
+
+serviceId("gene.metamodel.sources");
+serviceId("gene.workspace.sections");
+const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
+serviceId("gene.filesystem.providers");
+serviceId("gene.workspace.instanceTemplates");
+
+const index = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  RESOLVER_KINDS
+}, Symbol.toStringTag, { value: 'Module' }));
 
 export { ActivityBar, COLOR_PRESETS, DEFAULT_DIMENSIONS, DEFAULT_VISIBILITY, EditorArea, EditorTabLayout, EditorTabs, EventBusService, GeneLayout, PanelArea, PrimarySidebar, SecondarySidebar, SettingsDialog, StatusBar, activate, deactivate, openFileTitle, setEditorConfig, useEventBus, useGlobalSettings, useLayoutState, usePanelDragDrop, usePanelKeyboardShortcuts, useSharedLayoutState };
 //# sourceMappingURL=index.js.map

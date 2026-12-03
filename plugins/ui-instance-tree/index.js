@@ -1,8 +1,651 @@
-const { ref, computed, toRaw, shallowRef, provide, inject, triggerRef, watch, onMounted, onBeforeUnmount, nextTick, markRaw } = __tsm__.require('vue');
+const { ref, computed, toRaw, shallowRef, triggerRef, watch, onBeforeUnmount, reactive, onMounted, nextTick, provide, inject, markRaw } = __tsm__.require('vue');
 const { serviceId, injectAll, activate: activate$1, deactivate: deactivate$1, component } = __tsm__.require('@eclipse-daanse/tsm');
-const { URI, XMIResource, BasicResourceSet, Resource, XMIResourceFactory, EContentAdapter } = __tsm__.require('@emfts/core');
-const { defineComponent, openBlock, createBlock, unref, withCtx, createElementVNode, createTextVNode, toDisplayString, createVNode, isRef, createElementBlock, Fragment, renderList, normalizeClass, createCommentVNode, withDirectives, vModelText, resolveDirective, withModifiers, withKeys, Transition, mergeProps, resolveDynamicComponent, createSlots } = __tsm__.require('vue');
+const { BasicResourceSet, Resource, XMIResourceFactory, URI, XMIResource, EContentAdapter, EResourceSetImpl, EcoreUtil, NotificationType, getEcorePackage } = __tsm__.require('@emfts/core');
+const { defineComponent, openBlock, createElementBlock, normalizeClass, createElementVNode, createCommentVNode, Fragment, renderList, unref, normalizeStyle, createStaticVNode, withModifiers, toDisplayString, createBlock, withKeys, createTextVNode, createVNode, isRef, withCtx, withDirectives, vModelText, resolveDirective, Transition, mergeProps, resolveDynamicComponent, createSlots } = __tsm__.require('vue');
 const { Dialog, InputText, Button, Checkbox, Tree, ContextMenu, Menu, Dropdown, InputNumber, DataTable, Column } = __tsm__.require('primevue');
+
+const EDITOR_ART = serviceId("gene.editor.art");
+
+const METAMODEL_SOURCES = serviceId("gene.metamodel.sources");
+serviceId("gene.workspace.sections");
+serviceId("gene.resolver.kinds");
+serviceId("gene.filesystem.providers");
+serviceId("gene.workspace.instanceTemplates");
+
+function containmentReferences(eClass) {
+  const features = eClass.getEAllStructuralFeatures();
+  return [...features].filter(
+    (f) => !!f && typeof f.isContainment === "function" && f.isContainment()
+  );
+}
+function referenceAcceptsType(ref, eClass) {
+  const refType = typeof ref.getEReferenceType === "function" ? ref.getEReferenceType() : ref.getEType?.();
+  if (!refType || !eClass) return false;
+  if (refType === eClass) return true;
+  return typeof refType.isSuperTypeOf === "function" && refType.isSuperTypeOf(eClass);
+}
+function parentOf(obj) {
+  const o = obj;
+  return o.eContainer?.() ?? o.getEContainingClass?.() ?? o.getEPackage?.() ?? o.getESuperPackage?.() ?? null;
+}
+function isDescendant(ancestor, candidate) {
+  let current = candidate;
+  for (let depth = 0; current && depth < 1e3; depth++) {
+    if (current === ancestor) return true;
+    current = parentOf(current);
+  }
+  return false;
+}
+function containingReferenceOf(element) {
+  const e = element;
+  const ref = e.eContainmentFeature?.() ?? e.eContainingFeature?.() ?? null;
+  if (!ref) return null;
+  return typeof ref.isContainment === "function" && ref.isContainment() ? ref : null;
+}
+function isSameReference(a, b) {
+  if (a === b) return true;
+  const nameA = a.getName?.();
+  return !!nameA && nameA === b.getName?.();
+}
+function acceptingReferences(element, target, optionen = {}) {
+  const { checkCycle = true } = optionen;
+  if (!element || !target || element === target) return [];
+  if (checkCycle && isDescendant(element, target)) return [];
+  const targetClass = target.eClass?.();
+  const elementClass = element.eClass?.();
+  if (!targetClass || !elementClass) return [];
+  const refs = containmentReferences(targetClass).filter((ref) => {
+    if (!referenceAcceptsType(ref, elementClass)) return false;
+    if (typeof ref.isMany === "function" && ref.isMany()) return true;
+    return countValues(valueOf(target, ref)) === 0;
+  });
+  return withSourceReferenceFirst(element, refs);
+}
+function withSourceReferenceFirst(element, refs) {
+  if (refs.length < 2) return refs;
+  const source = containingReferenceOf(element);
+  if (!source) return refs;
+  const index = refs.findIndex((ref) => isSameReference(ref, source));
+  if (index <= 0) return refs;
+  return [refs[index], ...refs.slice(0, index), ...refs.slice(index + 1)];
+}
+function countValues(value) {
+  if (value === null || value === void 0) return 0;
+  if (Array.isArray(value)) return value.length;
+  const list = value;
+  if (typeof list.size === "function") return list.size();
+  return 1;
+}
+function checkContainment(element, target, optionen = {}) {
+  const refs = acceptingReferences(element, target, optionen);
+  if (refs.length === 0) {
+    return { ok: false, refs, reason: "Kann hier nicht eingefügt werden (kein passender Container)." };
+  }
+  const source = containingReferenceOf(element);
+  const origin = source ? refs.find((ref) => isSameReference(ref, source)) ?? null : null;
+  return { ok: true, refs, origin };
+}
+function valueOf(target, ref) {
+  const direct = target.eGet(ref);
+  if (direct !== null && direct !== void 0) return direct;
+  const name = ref.getName?.();
+  if (!name) return null;
+  const getter = `get${name[0].toUpperCase()}${name.slice(1)}`;
+  const fn = target[getter];
+  return typeof fn === "function" ? fn.call(target) : null;
+}
+function containsValue(value, element) {
+  if (value === element) return true;
+  if (Array.isArray(value)) return value.includes(element);
+  const list = value;
+  return typeof list?.contains === "function" ? list.contains(element) : false;
+}
+function addToContainment(element, target, ref) {
+  try {
+    const list = valueOf(target, ref);
+    if (list && typeof list.add === "function") list.add(element);
+    else if (list && typeof list.push === "function") list.push(element);
+    else target.eSet(ref, element);
+    return containsValue(valueOf(target, ref), element);
+  } catch (e) {
+    console.warn("[model-editing] Einfügen fehlgeschlagen:", e);
+    return false;
+  }
+}
+
+function isReference(f) {
+  return typeof f.isContainment === "function";
+}
+function asArray(value) {
+  if (value === null || value === void 0) return null;
+  if (Array.isArray(value)) return value;
+  const l = value;
+  if (typeof l.size === "function" && typeof l.get === "function") {
+    const out = [];
+    for (let i = 0; i < l.size(); i++) out.push(l.get(i));
+    return out;
+  }
+  return null;
+}
+function replaceAll(target, feature, values) {
+  const list = target.eGet(feature);
+  if (!list || typeof list.add !== "function") return;
+  list.clear?.();
+  for (const w of values) list.add(w);
+}
+function copyDeep(source, mapping = /* @__PURE__ */ new Map()) {
+  const copy = firstPass(source, mapping);
+  secondPass(mapping);
+  return copy;
+}
+function firstPass(source, mapping) {
+  const eClass = source.eClass();
+  const factory = eClass?.getEPackage?.()?.getEFactoryInstance?.();
+  if (!factory) throw new Error("Kein EFactory für " + (eClass?.getName?.() ?? "unbekannte Klasse"));
+  const copy = factory.create(eClass);
+  mapping.set(source, copy);
+  for (const feature of eClass.getEAllStructuralFeatures()) {
+    if (feature.isDerived?.() || feature.isTransient?.()) continue;
+    if (typeof feature.isChangeable === "function" && !feature.isChangeable()) continue;
+    const value = source.eGet(feature);
+    if (isReference(feature) && feature.isContainment()) {
+      const children = asArray(value);
+      if (children) {
+        replaceAll(copy, feature, children.map((k) => firstPass(k, mapping)));
+      } else if (value) {
+        copy.eSet(feature, firstPass(value, mapping));
+      }
+      continue;
+    }
+    if (isReference(feature)) continue;
+    const values = asArray(value);
+    if (values) replaceAll(copy, feature, values);
+    else if (value !== null && value !== void 0) copy.eSet(feature, value);
+  }
+  return copy;
+}
+function secondPass(mapping) {
+  for (const [source, copy] of mapping) {
+    const eClass = source.eClass();
+    for (const feature of eClass.getEAllStructuralFeatures()) {
+      if (!isReference(feature) || feature.isContainment()) continue;
+      if (feature.isDerived?.() || feature.isTransient?.()) continue;
+      if (typeof feature.isChangeable === "function" && !feature.isChangeable()) continue;
+      if (typeof feature.getEOpposite === "function" && feature.getEOpposite()) continue;
+      const value = source.eGet(feature);
+      const target = (o) => mapping.get(o) ?? o;
+      const values = asArray(value);
+      if (values) replaceAll(copy, feature, values.map(target));
+      else if (value !== null && value !== void 0) copy.eSet(feature, target(value));
+    }
+  }
+}
+
+var MappingScope = /* @__PURE__ */ ((MappingScope2) => {
+  MappingScope2["TYPE_ONLY"] = "TYPE_ONLY";
+  MappingScope2["TYPE_AND_SUBTYPES"] = "TYPE_AND_SUBTYPES";
+  return MappingScope2;
+})(MappingScope || {});
+var IconLibrary = /* @__PURE__ */ ((IconLibrary2) => {
+  IconLibrary2["PRIME_ICONS"] = "PRIME_ICONS";
+  IconLibrary2["MATERIAL_SYMBOLS"] = "MATERIAL_SYMBOLS";
+  IconLibrary2["FONT_AWESOME"] = "FONT_AWESOME";
+  IconLibrary2["CUSTOM"] = "CUSTOM";
+  return IconLibrary2;
+})(IconLibrary || {});
+function resolveIconClass(icon) {
+  switch (icon.library) {
+    case "PRIME_ICONS" /* PRIME_ICONS */:
+      return `pi pi-${icon.name}`;
+    case "MATERIAL_SYMBOLS" /* MATERIAL_SYMBOLS */:
+      return `material-symbols-${icon.variant || "outlined"} ${icon.name}`;
+    case "FONT_AWESOME" /* FONT_AWESOME */:
+      return `fa-${icon.variant || "solid"} fa-${icon.name}`;
+    case "CUSTOM" /* CUSTOM */:
+      return icon.name;
+    default:
+      return `pi pi-${icon.name}`;
+  }
+}
+function getFeatureValue(obj, featureName) {
+  if (obj[featureName] !== void 0) {
+    return obj[featureName];
+  }
+  if (typeof obj.eGet === "function") {
+    const eClass = obj.eClass();
+    const feature = eClass?.getEStructuralFeature(featureName);
+    if (feature) {
+      return obj.eGet(feature);
+    }
+  }
+  return void 0;
+}
+function convertFennecMapping(fennec) {
+  try {
+    const targetTypeUri = getFeatureValue(fennec, "targetTypeUri");
+    const scope = getFeatureValue(fennec, "scope");
+    const priority = getFeatureValue(fennec, "priority");
+    const iconObj = getFeatureValue(fennec, "icon");
+    console.log("[IconRegistry] convertFennecMapping:", { targetTypeUri, scope, priority, iconObj });
+    if (!targetTypeUri) {
+      console.warn("[IconRegistry] Missing targetTypeUri");
+      return null;
+    }
+    let icon = { library: "PRIME_ICONS" /* PRIME_ICONS */, name: "circle" };
+    if (iconObj) {
+      const libValue = getFeatureValue(iconObj, "library");
+      const nameValue = getFeatureValue(iconObj, "name");
+      const variantValue = getFeatureValue(iconObj, "variant");
+      const characterValue = getFeatureValue(iconObj, "character");
+      console.log("[IconRegistry] Icon properties:", { libValue, nameValue, variantValue, characterValue });
+      if (nameValue) {
+        const libName = libValue?.toString() || "PRIME_ICONS";
+        let library = "PRIME_ICONS" /* PRIME_ICONS */;
+        if (libName.includes("MATERIAL")) library = "MATERIAL_SYMBOLS" /* MATERIAL_SYMBOLS */;
+        else if (libName.includes("FONT_AWESOME")) library = "FONT_AWESOME" /* FONT_AWESOME */;
+        else if (libName.includes("CUSTOM")) library = "CUSTOM" /* CUSTOM */;
+        icon = {
+          library,
+          name: nameValue || "circle",
+          variant: variantValue
+        };
+      } else if (characterValue) {
+        icon = {
+          library: "CUSTOM" /* CUSTOM */,
+          name: characterValue || "●"
+        };
+      }
+    } else {
+      console.warn("[IconRegistry] Missing icon object");
+    }
+    return {
+      targetType: targetTypeUri,
+      scope: scope?.toString().includes("SUBTYPES") ? "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */ : "TYPE_ONLY" /* TYPE_ONLY */,
+      priority: priority || 0,
+      icon
+    };
+  } catch (e) {
+    console.warn("[IconRegistry] Failed to convert mapping:", e);
+    return null;
+  }
+}
+const DEFAULT_MAPPINGS = [
+  // Generic default
+  { targetType: "EObject", scope: "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */, priority: 0, icon: { library: "PRIME_ICONS" /* PRIME_ICONS */, name: "circle" } }
+];
+const customMappings = ref([]);
+const editorConfigMappings = ref([]);
+const iconVersion = ref(0);
+const iconChangeListeners = [];
+const resolvers = ref([]);
+function registerClassIconResolver(resolver) {
+  resolvers.value = [...resolvers.value.filter((r) => r.id !== resolver.id), resolver];
+  notifyIconChange();
+}
+function unregisterClassIconResolver(id) {
+  resolvers.value = resolvers.value.filter((r) => r.id !== id);
+  notifyIconChange();
+}
+const allMappings = computed(() => [...DEFAULT_MAPPINGS, ...editorConfigMappings.value, ...customMappings.value]);
+function loadFromEditorConfig(config) {
+  console.log("[IconRegistry] loadFromEditorConfig called, config:", config);
+  let iconMappings = config.iconMappings;
+  if (iconMappings === void 0 && typeof config.eGet === "function") {
+    const eClass = config.eClass();
+    const iconMappingsFeature = eClass.getEStructuralFeature("iconMappings");
+    if (iconMappingsFeature) {
+      iconMappings = config.eGet(iconMappingsFeature);
+    }
+  }
+  console.log("[IconRegistry] iconMappings from config:", iconMappings, "length:", iconMappings?.length ?? iconMappings?.data?.length);
+  if (iconMappings && (Array.isArray(iconMappings) || typeof iconMappings[Symbol.iterator] === "function")) {
+    const mappingsArray = Array.isArray(iconMappings) ? iconMappings : Array.from(iconMappings);
+    console.log("[IconRegistry] mappingsArray:", mappingsArray);
+    const converted = mappingsArray.map(convertFennecMapping).filter((m) => m !== null);
+    editorConfigMappings.value = converted;
+    console.log("[IconRegistry] Loaded", converted.length, "icon mappings from EditorConfig");
+    console.log("[IconRegistry] Converted mappings:", converted);
+    notifyIconChange();
+  } else {
+    console.log("[IconRegistry] No iconMappings found or not iterable");
+  }
+}
+function clearEditorConfigMappings() {
+  editorConfigMappings.value = [];
+}
+function matchesType(eClass, targetType, scope) {
+  if (eClass.getName() === targetType) {
+    return true;
+  }
+  const pkg = typeof eClass.getEPackage === "function" ? eClass.getEPackage() : null;
+  if (pkg) {
+    const classUri = `${pkg.getNsURI()}#${eClass.getName()}`;
+    if (classUri === targetType) {
+      return true;
+    }
+  }
+  if (scope === "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */) {
+    try {
+      const superTypes = typeof eClass.getESuperTypes === "function" ? eClass.getESuperTypes() : [];
+      if (superTypes && (Array.isArray(superTypes) || superTypes[Symbol.iterator])) {
+        for (const superType of superTypes) {
+          if (matchesType(superType, targetType, scope)) {
+            return true;
+          }
+        }
+      }
+    } catch (e) {
+    }
+  }
+  return false;
+}
+function getIconForClass(eClass) {
+  let bestMatch = null;
+  let bestPriority = -1;
+  for (const mapping of allMappings.value) {
+    if (mapping.priority > bestPriority && matchesType(eClass, mapping.targetType, mapping.scope)) {
+      bestMatch = mapping;
+      bestPriority = mapping.priority;
+    }
+  }
+  for (const r of [...resolvers.value].sort((a, b) => b.priority - a.priority)) {
+    if (r.priority <= bestPriority) break;
+    try {
+      const cls = r.resolve(eClass);
+      if (cls) return cls;
+    } catch {
+    }
+  }
+  if (bestMatch) {
+    return resolveIconClass(bestMatch.icon);
+  }
+  return "pi pi-circle";
+}
+function registerIconMapping(mapping) {
+  customMappings.value.push(mapping);
+}
+function registerIconMappings(mappings) {
+  customMappings.value.push(...mappings);
+}
+function clearCustomMappings() {
+  customMappings.value = [];
+}
+function getAllMappings() {
+  return allMappings.value;
+}
+function createIconMapping(targetType, iconName, options) {
+  return {
+    targetType,
+    scope: options?.scope ?? "TYPE_ONLY" /* TYPE_ONLY */,
+    priority: options?.priority ?? 50,
+    icon: {
+      library: options?.library ?? "PRIME_ICONS" /* PRIME_ICONS */,
+      name: iconName,
+      variant: options?.variant
+    }
+  };
+}
+function onIconsChanged(listener) {
+  iconChangeListeners.push(listener);
+  return () => {
+    const index = iconChangeListeners.indexOf(listener);
+    if (index >= 0) {
+      iconChangeListeners.splice(index, 1);
+    }
+  };
+}
+function notifyIconChange() {
+  iconVersion.value++;
+  console.log("[IconRegistry] Notifying", iconChangeListeners.length, "listeners of icon change, version:", iconVersion.value);
+  iconChangeListeners.forEach((listener) => listener());
+}
+function getIconRegistryService() {
+  return {
+    getIconForClass,
+    iconVersion,
+    onIconsChanged,
+    registerClassIconResolver,
+    unregisterClassIconResolver
+  };
+}
+
+const iconRegistry = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  IconLibrary,
+  MappingScope,
+  clearCustomMappings,
+  clearEditorConfigMappings,
+  createIconMapping,
+  getAllMappings,
+  getIconForClass,
+  getIconRegistryService,
+  loadFromEditorConfig,
+  onIconsChanged,
+  registerClassIconResolver,
+  registerIconMapping,
+  registerIconMappings,
+  resolveIconClass,
+  unregisterClassIconResolver
+}, Symbol.toStringTag, { value: 'Module' }));
+
+class IconProviderRegistry {
+  providers = /* @__PURE__ */ new Map();
+  _version = ref(0);
+  /**
+   * Reactive version counter - increments when providers change
+   */
+  get version() {
+    return this._version;
+  }
+  /**
+   * Register an icon provider
+   */
+  register(provider) {
+    console.log("[IconProviderRegistry] Registering provider:", provider.id, provider.name);
+    this.providers.set(provider.id, provider);
+    this._version.value++;
+  }
+  /**
+   * Unregister an icon provider
+   */
+  unregister(id) {
+    const result = this.providers.delete(id);
+    if (result) {
+      console.log("[IconProviderRegistry] Unregistered provider:", id);
+      this._version.value++;
+    }
+    return result;
+  }
+  /**
+   * Get a provider by ID
+   */
+  get(id) {
+    return this.providers.get(id);
+  }
+  /**
+   * Get all registered providers
+   */
+  getAll() {
+    return Array.from(this.providers.values());
+  }
+  /**
+   * Get provider IDs
+   */
+  getProviderIds() {
+    return Array.from(this.providers.keys());
+  }
+  /**
+   * Check if a provider is registered
+   */
+  has(id) {
+    return this.providers.has(id);
+  }
+  /**
+   * Search across all providers
+   */
+  searchAllProviders(query) {
+    const results = [];
+    for (const provider of this.providers.values()) {
+      const icons = provider.searchIcons(query);
+      if (icons.length > 0) {
+        results.push({ provider, icons });
+      }
+    }
+    return results;
+  }
+  /**
+   * Get all icons from all providers
+   */
+  getAllIcons() {
+    const all = [];
+    for (const provider of this.providers.values()) {
+      for (const icon of provider.getIcons()) {
+        all.push({ provider, icon });
+      }
+    }
+    return all;
+  }
+  /**
+   * Get all categories from all providers
+   */
+  getAllCategories() {
+    const result = [];
+    for (const provider of this.providers.values()) {
+      result.push({
+        providerId: provider.id,
+        categories: provider.getCategories()
+      });
+    }
+    return result;
+  }
+  /**
+   * Resolve an icon to CSS class
+   */
+  resolveIconClass(providerId, iconName, variant) {
+    const provider = this.providers.get(providerId);
+    if (!provider) return null;
+    return provider.resolveIconClass(iconName, variant);
+  }
+  /**
+   * Ensure provider styles are loaded
+   */
+  async ensureStylesLoaded(providerId) {
+    const provider = this.providers.get(providerId);
+    if (provider && !provider.isLoaded() && provider.loadStyles) {
+      await provider.loadStyles();
+    }
+  }
+}
+const iconProviderRegistry = new IconProviderRegistry();
+function getIconProviderRegistry() {
+  return iconProviderRegistry;
+}
+function resolveCustomIconDataUrl(iconCssClass) {
+  if (!iconCssClass || !iconCssClass.startsWith("custom-icon custom-icon--")) return void 0;
+  const id = iconCssClass.replace("custom-icon custom-icon--", "");
+  const provider = iconProviderRegistry.get("custom-icons");
+  return provider?.getDataUrl?.(id);
+}
+
+function getObjectIcon(obj) {
+  const eClass = obj.eClass();
+  return getIconForClass(eClass);
+}
+function getObjectIconInfo(obj) {
+  const cssClass = getObjectIcon(obj);
+  const dataUrl = resolveCustomIconDataUrl(cssClass);
+  if (dataUrl) {
+    return { icon: "", iconDataUrl: dataUrl };
+  }
+  return { icon: "", iconClass: cssClass };
+}
+function getClassName(eClass) {
+  if (typeof eClass.getName === "function") {
+    const name = eClass.getName();
+    if (name) return name;
+  }
+  try {
+    const metaClass = eClass.eClass?.();
+    if (metaClass) {
+      const nameFeature = metaClass.getEStructuralFeature?.("name");
+      if (nameFeature) {
+        const name = eClass.eGet?.(nameFeature);
+        if (name) return String(name);
+      }
+    }
+  } catch {
+  }
+  try {
+    if (eClass.eSettings instanceof Map) {
+      const name = eClass.eSettings.get("name");
+      if (name) return String(name);
+    }
+  } catch {
+  }
+  return "Object";
+}
+function getObjectLabel(obj) {
+  const eClass = obj.eClass();
+  const className = getClassName(eClass);
+  const nameAttr = eClass.getEStructuralFeature("name");
+  if (nameAttr) {
+    const name = obj.eGet(nameAttr);
+    if (name) return `${className}: ${name}`;
+  }
+  if (typeof eClass.getEIDAttribute === "function") {
+    const eidAttr = eClass.getEIDAttribute();
+    if (eidAttr) {
+      const eid = obj.eGet(eidAttr);
+      if (eid) return `${className} [${eid}]`;
+    }
+  }
+  const idAttr = eClass.getEStructuralFeature("id");
+  if (idAttr) {
+    const id = obj.eGet(idAttr);
+    if (id) return `${className} [${id}]`;
+  }
+  try {
+    const resource = obj.eResource?.();
+    if (resource && typeof resource.getID === "function") {
+      const xmiId = resource.getID(obj);
+      if (xmiId) return `${className} [${xmiId}]`;
+    }
+  } catch {
+  }
+  if (typeof eClass.getEAllAttributes === "function") {
+    for (const attr of eClass.getEAllAttributes()) {
+      if (attr.isDerived?.() || attr.isTransient?.()) continue;
+      const val = obj.eGet(attr);
+      if (typeof val === "string" && val.length > 0) {
+        return `${className}: ${val}`;
+      }
+    }
+  }
+  try {
+    const container = obj.eContainer?.();
+    const feature = obj.eContainingFeature?.();
+    if (container && feature && feature.isMany?.()) {
+      const siblings = container.eGet(feature);
+      if (siblings && typeof siblings.indexOf === "function") {
+        const idx = siblings.indexOf(obj);
+        if (idx >= 0) return `${className} #${idx + 1}`;
+      }
+    }
+  } catch {
+  }
+  return className;
+}
+let objectIdCounter = 0;
+const objectIdMap = /* @__PURE__ */ new WeakMap();
+function getObjectId(obj) {
+  const rawObj = toRaw(obj);
+  let id = objectIdMap.get(rawObj);
+  if (!id) {
+    id = `obj_${++objectIdCounter}`;
+    objectIdMap.set(rawObj, id);
+  }
+  return id;
+}
 
 let sharedInstance = null;
 const DEFAULT_VIEW_SCOPE = "instance";
@@ -480,913 +1123,6 @@ function getSharedViews() {
   return useSharedViews();
 }
 
-const instanceCommandsEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\" name=\"instancecommands\" nsURI=\"http://gene/commands/instance-tree/1.0.0\"\n    nsPrefix=\"instancecommands\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"InstanceCommands\"\n      eSuperTypes=\"command-model.ecore#//CommandInterface\">\n\n    <eOperations name=\"loadInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.loadInstance\"/>\n        <details key=\"label\" value=\"Load Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-download\"/>\n        <details key=\"when\" value=\"hasWorkspace\"/>\n      </eAnnotations>\n      <eParameters name=\"path\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n    </eOperations>\n\n    <eOperations name=\"saveInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.saveInstance\"/>\n        <details key=\"label\" value=\"Save Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"EDITOR\"/>\n        <details key=\"keybinding\" value=\"Ctrl+S\"/>\n        <details key=\"icon\" value=\"pi pi-save\"/>\n        <details key=\"when\" value=\"perspectiveId == 'model-editor' &amp;&amp; hasWorkspace\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"createInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.createInstance\"/>\n        <details key=\"label\" value=\"Create Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-plus\"/>\n      </eAnnotations>\n      <eParameters name=\"className\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"setIcon\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.setIcon\"/>\n        <details key=\"label\" value=\"Set Icon...\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"icon\" value=\"pi pi-palette\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n      <eParameters name=\"targetType\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"deleteSelected\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.deleteSelected\"/>\n        <details key=\"label\" value=\"Delete Selected\"/>\n        <details key=\"category\" value=\"EDIT\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"keybinding\" value=\"Delete\"/>\n        <details key=\"icon\" value=\"pi pi-trash\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"importXmi\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.importXmi\"/>\n        <details key=\"label\" value=\"Import XMI\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-file-import\"/>\n      </eAnnotations>\n      <eParameters name=\"xmiContent\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n      <eParameters name=\"mode\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <eParameters name=\"targetResourceUri\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"duplicateSelected\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.duplicateSelected\"/>\n        <details key=\"label\" value=\"Duplicate Selected\"/>\n        <details key=\"category\" value=\"EDIT\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"keybinding\" value=\"Ctrl+D\"/>\n        <details key=\"icon\" value=\"pi pi-copy\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n    </eOperations>\n\n  </eClassifiers>\n</ecore:EPackage>\n";
-
-var MappingScope = /* @__PURE__ */ ((MappingScope2) => {
-  MappingScope2["TYPE_ONLY"] = "TYPE_ONLY";
-  MappingScope2["TYPE_AND_SUBTYPES"] = "TYPE_AND_SUBTYPES";
-  return MappingScope2;
-})(MappingScope || {});
-var IconLibrary = /* @__PURE__ */ ((IconLibrary2) => {
-  IconLibrary2["PRIME_ICONS"] = "PRIME_ICONS";
-  IconLibrary2["MATERIAL_SYMBOLS"] = "MATERIAL_SYMBOLS";
-  IconLibrary2["FONT_AWESOME"] = "FONT_AWESOME";
-  IconLibrary2["CUSTOM"] = "CUSTOM";
-  return IconLibrary2;
-})(IconLibrary || {});
-function resolveIconClass(icon) {
-  switch (icon.library) {
-    case "PRIME_ICONS" /* PRIME_ICONS */:
-      return `pi pi-${icon.name}`;
-    case "MATERIAL_SYMBOLS" /* MATERIAL_SYMBOLS */:
-      return `material-symbols-${icon.variant || "outlined"} ${icon.name}`;
-    case "FONT_AWESOME" /* FONT_AWESOME */:
-      return `fa-${icon.variant || "solid"} fa-${icon.name}`;
-    case "CUSTOM" /* CUSTOM */:
-      return icon.name;
-    default:
-      return `pi pi-${icon.name}`;
-  }
-}
-function getFeatureValue(obj, featureName) {
-  if (obj[featureName] !== void 0) {
-    return obj[featureName];
-  }
-  if (typeof obj.eGet === "function") {
-    const eClass = obj.eClass();
-    const feature = eClass?.getEStructuralFeature(featureName);
-    if (feature) {
-      return obj.eGet(feature);
-    }
-  }
-  return void 0;
-}
-function convertFennecMapping(fennec) {
-  try {
-    const targetTypeUri = getFeatureValue(fennec, "targetTypeUri");
-    const scope = getFeatureValue(fennec, "scope");
-    const priority = getFeatureValue(fennec, "priority");
-    const iconObj = getFeatureValue(fennec, "icon");
-    console.log("[IconRegistry] convertFennecMapping:", { targetTypeUri, scope, priority, iconObj });
-    if (!targetTypeUri) {
-      console.warn("[IconRegistry] Missing targetTypeUri");
-      return null;
-    }
-    let icon = { library: "PRIME_ICONS" /* PRIME_ICONS */, name: "circle" };
-    if (iconObj) {
-      const libValue = getFeatureValue(iconObj, "library");
-      const nameValue = getFeatureValue(iconObj, "name");
-      const variantValue = getFeatureValue(iconObj, "variant");
-      const characterValue = getFeatureValue(iconObj, "character");
-      console.log("[IconRegistry] Icon properties:", { libValue, nameValue, variantValue, characterValue });
-      if (nameValue) {
-        const libName = libValue?.toString() || "PRIME_ICONS";
-        let library = "PRIME_ICONS" /* PRIME_ICONS */;
-        if (libName.includes("MATERIAL")) library = "MATERIAL_SYMBOLS" /* MATERIAL_SYMBOLS */;
-        else if (libName.includes("FONT_AWESOME")) library = "FONT_AWESOME" /* FONT_AWESOME */;
-        else if (libName.includes("CUSTOM")) library = "CUSTOM" /* CUSTOM */;
-        icon = {
-          library,
-          name: nameValue || "circle",
-          variant: variantValue
-        };
-      } else if (characterValue) {
-        icon = {
-          library: "CUSTOM" /* CUSTOM */,
-          name: characterValue || "●"
-        };
-      }
-    } else {
-      console.warn("[IconRegistry] Missing icon object");
-    }
-    return {
-      targetType: targetTypeUri,
-      scope: scope?.toString().includes("SUBTYPES") ? "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */ : "TYPE_ONLY" /* TYPE_ONLY */,
-      priority: priority || 0,
-      icon
-    };
-  } catch (e) {
-    console.warn("[IconRegistry] Failed to convert mapping:", e);
-    return null;
-  }
-}
-const DEFAULT_MAPPINGS = [
-  // Generic default
-  { targetType: "EObject", scope: "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */, priority: 0, icon: { library: "PRIME_ICONS" /* PRIME_ICONS */, name: "circle" } }
-];
-const customMappings = ref([]);
-const editorConfigMappings = ref([]);
-const iconVersion = ref(0);
-const iconChangeListeners = [];
-const resolvers = ref([]);
-function registerClassIconResolver(resolver) {
-  resolvers.value = [...resolvers.value.filter((r) => r.id !== resolver.id), resolver];
-  notifyIconChange();
-}
-function unregisterClassIconResolver(id) {
-  resolvers.value = resolvers.value.filter((r) => r.id !== id);
-  notifyIconChange();
-}
-const allMappings = computed(() => [...DEFAULT_MAPPINGS, ...editorConfigMappings.value, ...customMappings.value]);
-function loadFromEditorConfig(config) {
-  console.log("[IconRegistry] loadFromEditorConfig called, config:", config);
-  let iconMappings = config.iconMappings;
-  if (iconMappings === void 0 && typeof config.eGet === "function") {
-    const eClass = config.eClass();
-    const iconMappingsFeature = eClass.getEStructuralFeature("iconMappings");
-    if (iconMappingsFeature) {
-      iconMappings = config.eGet(iconMappingsFeature);
-    }
-  }
-  console.log("[IconRegistry] iconMappings from config:", iconMappings, "length:", iconMappings?.length ?? iconMappings?.data?.length);
-  if (iconMappings && (Array.isArray(iconMappings) || typeof iconMappings[Symbol.iterator] === "function")) {
-    const mappingsArray = Array.isArray(iconMappings) ? iconMappings : Array.from(iconMappings);
-    console.log("[IconRegistry] mappingsArray:", mappingsArray);
-    const converted = mappingsArray.map(convertFennecMapping).filter((m) => m !== null);
-    editorConfigMappings.value = converted;
-    console.log("[IconRegistry] Loaded", converted.length, "icon mappings from EditorConfig");
-    console.log("[IconRegistry] Converted mappings:", converted);
-    notifyIconChange();
-  } else {
-    console.log("[IconRegistry] No iconMappings found or not iterable");
-  }
-}
-function clearEditorConfigMappings() {
-  editorConfigMappings.value = [];
-}
-function matchesType(eClass, targetType, scope) {
-  if (eClass.getName() === targetType) {
-    return true;
-  }
-  const pkg = typeof eClass.getEPackage === "function" ? eClass.getEPackage() : null;
-  if (pkg) {
-    const classUri = `${pkg.getNsURI()}#${eClass.getName()}`;
-    if (classUri === targetType) {
-      return true;
-    }
-  }
-  if (scope === "TYPE_AND_SUBTYPES" /* TYPE_AND_SUBTYPES */) {
-    try {
-      const superTypes = typeof eClass.getESuperTypes === "function" ? eClass.getESuperTypes() : [];
-      if (superTypes && (Array.isArray(superTypes) || superTypes[Symbol.iterator])) {
-        for (const superType of superTypes) {
-          if (matchesType(superType, targetType, scope)) {
-            return true;
-          }
-        }
-      }
-    } catch (e) {
-    }
-  }
-  return false;
-}
-function getIconForClass(eClass) {
-  let bestMatch = null;
-  let bestPriority = -1;
-  for (const mapping of allMappings.value) {
-    if (mapping.priority > bestPriority && matchesType(eClass, mapping.targetType, mapping.scope)) {
-      bestMatch = mapping;
-      bestPriority = mapping.priority;
-    }
-  }
-  for (const r of [...resolvers.value].sort((a, b) => b.priority - a.priority)) {
-    if (r.priority <= bestPriority) break;
-    try {
-      const cls = r.resolve(eClass);
-      if (cls) return cls;
-    } catch {
-    }
-  }
-  if (bestMatch) {
-    return resolveIconClass(bestMatch.icon);
-  }
-  return "pi pi-circle";
-}
-function registerIconMapping(mapping) {
-  customMappings.value.push(mapping);
-}
-function registerIconMappings(mappings) {
-  customMappings.value.push(...mappings);
-}
-function clearCustomMappings() {
-  customMappings.value = [];
-}
-function getAllMappings() {
-  return allMappings.value;
-}
-function createIconMapping(targetType, iconName, options) {
-  return {
-    targetType,
-    scope: options?.scope ?? "TYPE_ONLY" /* TYPE_ONLY */,
-    priority: options?.priority ?? 50,
-    icon: {
-      library: options?.library ?? "PRIME_ICONS" /* PRIME_ICONS */,
-      name: iconName,
-      variant: options?.variant
-    }
-  };
-}
-function onIconsChanged(listener) {
-  iconChangeListeners.push(listener);
-  return () => {
-    const index = iconChangeListeners.indexOf(listener);
-    if (index >= 0) {
-      iconChangeListeners.splice(index, 1);
-    }
-  };
-}
-function notifyIconChange() {
-  iconVersion.value++;
-  console.log("[IconRegistry] Notifying", iconChangeListeners.length, "listeners of icon change, version:", iconVersion.value);
-  iconChangeListeners.forEach((listener) => listener());
-}
-function getIconRegistryService() {
-  return {
-    getIconForClass,
-    iconVersion,
-    onIconsChanged,
-    registerClassIconResolver,
-    unregisterClassIconResolver
-  };
-}
-
-const iconRegistry = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
-  __proto__: null,
-  IconLibrary,
-  MappingScope,
-  clearCustomMappings,
-  clearEditorConfigMappings,
-  createIconMapping,
-  getAllMappings,
-  getIconForClass,
-  getIconRegistryService,
-  loadFromEditorConfig,
-  onIconsChanged,
-  registerClassIconResolver,
-  registerIconMapping,
-  registerIconMappings,
-  resolveIconClass,
-  unregisterClassIconResolver
-}, Symbol.toStringTag, { value: 'Module' }));
-
-class IconProviderRegistry {
-  providers = /* @__PURE__ */ new Map();
-  _version = ref(0);
-  /**
-   * Reactive version counter - increments when providers change
-   */
-  get version() {
-    return this._version;
-  }
-  /**
-   * Register an icon provider
-   */
-  register(provider) {
-    console.log("[IconProviderRegistry] Registering provider:", provider.id, provider.name);
-    this.providers.set(provider.id, provider);
-    this._version.value++;
-  }
-  /**
-   * Unregister an icon provider
-   */
-  unregister(id) {
-    const result = this.providers.delete(id);
-    if (result) {
-      console.log("[IconProviderRegistry] Unregistered provider:", id);
-      this._version.value++;
-    }
-    return result;
-  }
-  /**
-   * Get a provider by ID
-   */
-  get(id) {
-    return this.providers.get(id);
-  }
-  /**
-   * Get all registered providers
-   */
-  getAll() {
-    return Array.from(this.providers.values());
-  }
-  /**
-   * Get provider IDs
-   */
-  getProviderIds() {
-    return Array.from(this.providers.keys());
-  }
-  /**
-   * Check if a provider is registered
-   */
-  has(id) {
-    return this.providers.has(id);
-  }
-  /**
-   * Search across all providers
-   */
-  searchAllProviders(query) {
-    const results = [];
-    for (const provider of this.providers.values()) {
-      const icons = provider.searchIcons(query);
-      if (icons.length > 0) {
-        results.push({ provider, icons });
-      }
-    }
-    return results;
-  }
-  /**
-   * Get all icons from all providers
-   */
-  getAllIcons() {
-    const all = [];
-    for (const provider of this.providers.values()) {
-      for (const icon of provider.getIcons()) {
-        all.push({ provider, icon });
-      }
-    }
-    return all;
-  }
-  /**
-   * Get all categories from all providers
-   */
-  getAllCategories() {
-    const result = [];
-    for (const provider of this.providers.values()) {
-      result.push({
-        providerId: provider.id,
-        categories: provider.getCategories()
-      });
-    }
-    return result;
-  }
-  /**
-   * Resolve an icon to CSS class
-   */
-  resolveIconClass(providerId, iconName, variant) {
-    const provider = this.providers.get(providerId);
-    if (!provider) return null;
-    return provider.resolveIconClass(iconName, variant);
-  }
-  /**
-   * Ensure provider styles are loaded
-   */
-  async ensureStylesLoaded(providerId) {
-    const provider = this.providers.get(providerId);
-    if (provider && !provider.isLoaded() && provider.loadStyles) {
-      await provider.loadStyles();
-    }
-  }
-}
-const iconProviderRegistry = new IconProviderRegistry();
-function getIconProviderRegistry() {
-  return iconProviderRegistry;
-}
-function resolveCustomIconDataUrl(iconCssClass) {
-  if (!iconCssClass || !iconCssClass.startsWith("custom-icon custom-icon--")) return void 0;
-  const id = iconCssClass.replace("custom-icon custom-icon--", "");
-  const provider = iconProviderRegistry.get("custom-icons");
-  return provider?.getDataUrl?.(id);
-}
-
-function getObjectIcon(obj) {
-  const eClass = obj.eClass();
-  return getIconForClass(eClass);
-}
-function getObjectIconInfo(obj) {
-  const cssClass = getObjectIcon(obj);
-  const dataUrl = resolveCustomIconDataUrl(cssClass);
-  if (dataUrl) {
-    return { icon: "", iconDataUrl: dataUrl };
-  }
-  return { icon: "", iconClass: cssClass };
-}
-function getClassName(eClass) {
-  if (typeof eClass.getName === "function") {
-    const name = eClass.getName();
-    if (name) return name;
-  }
-  try {
-    const metaClass = eClass.eClass?.();
-    if (metaClass) {
-      const nameFeature = metaClass.getEStructuralFeature?.("name");
-      if (nameFeature) {
-        const name = eClass.eGet?.(nameFeature);
-        if (name) return String(name);
-      }
-    }
-  } catch {
-  }
-  try {
-    if (eClass.eSettings instanceof Map) {
-      const name = eClass.eSettings.get("name");
-      if (name) return String(name);
-    }
-  } catch {
-  }
-  return "Object";
-}
-function getObjectLabel(obj) {
-  const eClass = obj.eClass();
-  const className = getClassName(eClass);
-  const nameAttr = eClass.getEStructuralFeature("name");
-  if (nameAttr) {
-    const name = obj.eGet(nameAttr);
-    if (name) return `${className}: ${name}`;
-  }
-  if (typeof eClass.getEIDAttribute === "function") {
-    const eidAttr = eClass.getEIDAttribute();
-    if (eidAttr) {
-      const eid = obj.eGet(eidAttr);
-      if (eid) return `${className} [${eid}]`;
-    }
-  }
-  const idAttr = eClass.getEStructuralFeature("id");
-  if (idAttr) {
-    const id = obj.eGet(idAttr);
-    if (id) return `${className} [${id}]`;
-  }
-  try {
-    const resource = obj.eResource?.();
-    if (resource && typeof resource.getID === "function") {
-      const xmiId = resource.getID(obj);
-      if (xmiId) return `${className} [${xmiId}]`;
-    }
-  } catch {
-  }
-  if (typeof eClass.getEAllAttributes === "function") {
-    for (const attr of eClass.getEAllAttributes()) {
-      if (attr.isDerived?.() || attr.isTransient?.()) continue;
-      const val = obj.eGet(attr);
-      if (typeof val === "string" && val.length > 0) {
-        return `${className}: ${val}`;
-      }
-    }
-  }
-  try {
-    const container = obj.eContainer?.();
-    const feature = obj.eContainingFeature?.();
-    if (container && feature && feature.isMany?.()) {
-      const siblings = container.eGet(feature);
-      if (siblings && typeof siblings.indexOf === "function") {
-        const idx = siblings.indexOf(obj);
-        if (idx >= 0) return `${className} #${idx + 1}`;
-      }
-    }
-  } catch {
-  }
-  return className;
-}
-let objectIdCounter = 0;
-const objectIdMap = /* @__PURE__ */ new WeakMap();
-function getObjectId(obj) {
-  const rawObj = toRaw(obj);
-  let id = objectIdMap.get(rawObj);
-  if (!id) {
-    id = `obj_${++objectIdCounter}`;
-    objectIdMap.set(rawObj, id);
-  }
-  return id;
-}
-
-function createMetamodelContext(metamodeler) {
-  const allPackages = computed(() => {
-    return metamodeler.allImportedPackages.value.map((pkg) => ({
-      nsURI: pkg.nsURI,
-      name: pkg.name,
-      nsPrefix: pkg.nsPrefix,
-      ePackage: pkg.ePackage,
-      sourceFile: pkg.sourceFile,
-      isBuiltIn: pkg.isBuiltIn
-    }));
-  });
-  function getConcreteClasses(pkg) {
-    const classifiers = pkg.ePackage.getEClassifiers?.() || [];
-    const result = [];
-    for (const classifier of classifiers) {
-      if ("isAbstract" in classifier && "isInterface" in classifier) {
-        const eClass = classifier;
-        if (!eClass.isAbstract() && !eClass.isInterface()) {
-          result.push({
-            qualifiedName: `${pkg.nsPrefix}:${eClass.getName()}`,
-            name: eClass.getName(),
-            eClass,
-            packageInfo: pkg,
-            isAbstract: false,
-            isInterface: false
-          });
-        }
-      }
-    }
-    return result;
-  }
-  function getContainmentReferences(eClass) {
-    const refs = [];
-    const allFeatures = eClass.getEAllStructuralFeatures?.() || [];
-    for (const feature of allFeatures) {
-      if ("isContainment" in feature && feature.isContainment()) {
-        refs.push(feature);
-      }
-    }
-    return refs;
-  }
-  const selectedNode = ref(null);
-  const selectedKeys = ref({});
-  return {
-    mode: "metamodel",
-    // Tree state - metamodeler uses selectedElement, adapt to selectedObject
-    treeNodes: metamodeler.treeNodes,
-    selectedObject: metamodeler.selectedElement,
-    selectedNode,
-    selectedKeys,
-    expandedKeys: metamodeler.expandedKeys,
-    // Selection
-    selectObject: (obj) => metamodeler.selectElement(obj),
-    selectNode: (node) => {
-      selectedNode.value = node;
-      if (node?.key) {
-        selectedKeys.value = { [node.key]: true };
-      }
-      if (node?.data) {
-        metamodeler.selectElement(node.data);
-      }
-    },
-    // Tree operations - context-aware
-    createChildInSelected: (eClass, ref2) => {
-      const parent = metamodeler.selectedElement.value;
-      if (!parent) return null;
-      return metamodeler.createChild(parent, ref2, eClass);
-    },
-    deleteSelected: () => {
-      const obj = metamodeler.selectedElement.value;
-      if (!obj) return false;
-      metamodeler.deleteElement(obj);
-      return true;
-    },
-    // Tree operations - explicit parent
-    createChild: (parent, ref2, eClass) => metamodeler.createChild(parent, ref2, eClass),
-    deleteObject: (obj) => metamodeler.deleteElement(obj),
-    // Get available operations for selected object
-    getAvailableContainmentRefs: () => metamodeler.getAvailableContainmentRefs(),
-    getValidChildClasses: (ref2) => metamodeler.getValidChildClasses(ref2),
-    getContainmentReferences,
-    // Model Browser - shows Ecore.ecore + imported packages
-    allPackages,
-    getConcreteClasses,
-    findClass: (qualifiedName) => {
-      for (const pkg of allPackages.value) {
-        const classes = getConcreteClasses(pkg);
-        const found = classes.find((c) => c.qualifiedName === qualifiedName);
-        if (found) return found;
-      }
-      return null;
-    },
-    // Model Browser tree nodes - from metamodeler's imported packages
-    modelTreeNodes: metamodeler.modelTreeNodes || computed(() => []),
-    // Package management - for metamodeler, this removes imported packages
-    unregisterPackage: (nsURI) => {
-      if (metamodeler.unimportPackage) {
-        return metamodeler.unimportPackage(nsURI);
-      }
-      return false;
-    },
-    // Root object management
-    addRootObject: (obj) => {
-      if (metamodeler.addRootObject) {
-        metamodeler.addRootObject(obj);
-      }
-    },
-    // Root package (the package being edited in metamodeler)
-    rootPackage: metamodeler.rootPackage,
-    // Model version (bumped by the metamodeler's EMF content adapter on every
-    // change) — lets the properties panel re-read containment children, etc.
-    version: metamodeler.version,
-    // Dirty state
-    dirty: metamodeler.dirty,
-    // Mark as dirty (called when properties are edited)
-    markDirty: () => {
-      metamodeler.dirty.value = true;
-    },
-    // Trigger update
-    triggerUpdate: () => metamodeler.triggerUpdate()
-  };
-}
-
-const ausDiensten = shallowRef([]);
-const angemeldet = shallowRef([]);
-const arten = computed(() => {
-  const nachId = /* @__PURE__ */ new Map();
-  for (const art of ausDiensten.value) nachId.set(art.id, art);
-  for (const art of angemeldet.value) nachId.set(art.id, art);
-  return [...nachId.values()];
-});
-function setEditorArtenAusDiensten(gefunden) {
-  ausDiensten.value = [...gefunden];
-}
-function editorArtenAusDiensten() {
-  return ausDiensten.value;
-}
-function registerEditorArt(art) {
-  const ohneAlte = angemeldet.value.filter((a) => a.id !== art.id);
-  angemeldet.value = [...ohneAlte, art];
-}
-function unregisterEditorArt(id) {
-  const vorher = angemeldet.value.length;
-  angemeldet.value = angemeldet.value.filter((a) => a.id !== id);
-  return angemeldet.value.length < vorher;
-}
-function alleEditorArten() {
-  return arten.value;
-}
-function abgeloestePerspektiven() {
-  return arten.value.map((a) => a.replacesPerspective).filter((id) => !!id);
-}
-let zuordnungen = [];
-function setEditorZuordnungen(neue) {
-  zuordnungen = [...neue];
-}
-function endungVon(pfad) {
-  const name = pfad.split("/").pop() ?? pfad;
-  const punkt = name.lastIndexOf(".");
-  return punkt >= 0 ? name.slice(punkt).toLowerCase() : "";
-}
-function wurzelNsUri(inhalt) {
-  const anfang = inhalt.slice(0, 4e3);
-  const ecore = /\bnsURI="([^"]+)"/.exec(anfang);
-  if (ecore && /<ecore:EPackage/.test(anfang)) return ecore[1] ?? null;
-  const wurzel = /<([A-Za-z_][\w.-]*):([A-Za-z_][\w.-]*)[\s>]/.exec(
-    anfang.replace(/<\?xml[^>]*\?>/, "")
-  );
-  const praefix = wurzel?.[1];
-  if (praefix) {
-    const raum = new RegExp(`xmlns:${praefix}="([^"]+)"`).exec(anfang);
-    if (raum) return raum[1] ?? null;
-  }
-  return null;
-}
-function passtMuster(pattern, pfad) {
-  const regex = new RegExp(
-    "^" + pattern.split("*").map((t) => t.split("?").map(maskieren).join(".")).join(".*") + "$"
-  );
-  return regex.test(pfad);
-}
-function maskieren(text) {
-  return text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-}
-function kandidatenFuer(pfad, inhalt) {
-  const endung = endungVon(pfad);
-  const nsURI = inhalt ? wurzelNsUri(inhalt) : null;
-  const passend = arten.value.filter((art) => {
-    const ueberNsUri = !!nsURI && !!art.nsURIs?.includes(nsURI);
-    const ueberEndung = art.extensions.some((e) => e.toLowerCase() === endung);
-    return ueberNsUri || ueberEndung;
-  });
-  return passend.sort((a, b) => rang(b, endung, nsURI) - rang(a, endung, nsURI));
-}
-function rang(art, endung, nsURI) {
-  const nsTreffer = nsURI && art.nsURIs?.includes(nsURI) ? 1e3 : 0;
-  const endungsTreffer = art.extensions.some((e) => e.toLowerCase() === endung) ? 100 : 0;
-  return nsTreffer + endungsTreffer + (art.priority ?? 0);
-}
-function editorFuer(pfad, inhalt) {
-  const nsURI = inhalt ? wurzelNsUri(inhalt) : null;
-  const ueberPfad = zuordnungen.find((z) => z.pattern && passtMuster(z.pattern, pfad));
-  const ueberNsUri = nsURI ? zuordnungen.find((z) => !z.pattern && z.nsURI === nsURI) : void 0;
-  const regel = ueberPfad ?? ueberNsUri;
-  if (regel) {
-    const gewuenscht = arten.value.find((a) => a.id === regel.editorId);
-    if (gewuenscht) return gewuenscht;
-  }
-  return kandidatenFuer(pfad, inhalt)[0] ?? null;
-}
-
-function getEditorContextService() {
-  return {
-    createMetamodelContext,
-    registerEditorArt,
-    unregisterEditorArt,
-    alleEditorArten,
-    abgeloestePerspektiven,
-    setEditorZuordnungen,
-    kandidatenFuer,
-    editorFuer,
-    wurzelNsUri
-  };
-}
-const EDITOR_CONTEXT_KEY = /* @__PURE__ */ Symbol.for("gene:editorContext");
-function provideEditorContext(context) {
-  provide(EDITOR_CONTEXT_KEY, context);
-}
-function useEditorContext() {
-  return inject(EDITOR_CONTEXT_KEY, null);
-}
-
-const EDITOR_ART = serviceId("gene.editor.art");
-
-var __defProp = Object.defineProperty;
-var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-var __decorateClass = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc(target, key) : target;
-  for (var i = decorators.length - 1, decorator; i >= 0; i--)
-    if (decorator = decorators[i])
-      result = (kind ? decorator(target, key, result) : decorator(result)) || result;
-  if (kind && result) __defProp(target, key, result);
-  return result;
-};
-let EditorArtCollector = class {
-  get arts() {
-    return editorArtenAusDiensten();
-  }
-  set arts(found) {
-    setEditorArtenAusDiensten(found);
-  }
-  start() {
-  }
-  stop() {
-    setEditorArtenAusDiensten([]);
-  }
-};
-__decorateClass([
-  injectAll(EDITOR_ART)
-], EditorArtCollector.prototype, "arts", 1);
-__decorateClass([
-  activate$1()
-], EditorArtCollector.prototype, "start", 1);
-__decorateClass([
-  deactivate$1()
-], EditorArtCollector.prototype, "stop", 1);
-EditorArtCollector = __decorateClass([
-  component()
-], EditorArtCollector);
-
-function containmentReferences(eClass) {
-  const features = eClass.getEAllStructuralFeatures();
-  return [...features].filter(
-    (f) => !!f && typeof f.isContainment === "function" && f.isContainment()
-  );
-}
-function referenceAcceptsType(ref, eClass) {
-  const refType = typeof ref.getEReferenceType === "function" ? ref.getEReferenceType() : ref.getEType?.();
-  if (!refType || !eClass) return false;
-  if (refType === eClass) return true;
-  return typeof refType.isSuperTypeOf === "function" && refType.isSuperTypeOf(eClass);
-}
-function parentOf(obj) {
-  const o = obj;
-  return o.eContainer?.() ?? o.getEContainingClass?.() ?? o.getEPackage?.() ?? o.getESuperPackage?.() ?? null;
-}
-function isDescendant(ancestor, candidate) {
-  let current = candidate;
-  for (let depth = 0; current && depth < 1e3; depth++) {
-    if (current === ancestor) return true;
-    current = parentOf(current);
-  }
-  return false;
-}
-function containingReferenceOf(element) {
-  const e = element;
-  const ref = e.eContainmentFeature?.() ?? e.eContainingFeature?.() ?? null;
-  if (!ref) return null;
-  return typeof ref.isContainment === "function" && ref.isContainment() ? ref : null;
-}
-function isSameReference(a, b) {
-  if (a === b) return true;
-  const nameA = a.getName?.();
-  return !!nameA && nameA === b.getName?.();
-}
-function acceptingReferences(element, target, optionen = {}) {
-  const { checkCycle = true } = optionen;
-  if (!element || !target || element === target) return [];
-  if (checkCycle && isDescendant(element, target)) return [];
-  const targetClass = target.eClass?.();
-  const elementClass = element.eClass?.();
-  if (!targetClass || !elementClass) return [];
-  const refs = containmentReferences(targetClass).filter((ref) => {
-    if (!referenceAcceptsType(ref, elementClass)) return false;
-    if (typeof ref.isMany === "function" && ref.isMany()) return true;
-    return countValues(valueOf(target, ref)) === 0;
-  });
-  return withSourceReferenceFirst(element, refs);
-}
-function withSourceReferenceFirst(element, refs) {
-  if (refs.length < 2) return refs;
-  const source = containingReferenceOf(element);
-  if (!source) return refs;
-  const index = refs.findIndex((ref) => isSameReference(ref, source));
-  if (index <= 0) return refs;
-  return [refs[index], ...refs.slice(0, index), ...refs.slice(index + 1)];
-}
-function countValues(value) {
-  if (value === null || value === void 0) return 0;
-  if (Array.isArray(value)) return value.length;
-  const list = value;
-  if (typeof list.size === "function") return list.size();
-  return 1;
-}
-function checkContainment(element, target, optionen = {}) {
-  const refs = acceptingReferences(element, target, optionen);
-  if (refs.length === 0) {
-    return { ok: false, refs, reason: "Kann hier nicht eingefügt werden (kein passender Container)." };
-  }
-  const source = containingReferenceOf(element);
-  const origin = source ? refs.find((ref) => isSameReference(ref, source)) ?? null : null;
-  return { ok: true, refs, origin };
-}
-function valueOf(target, ref) {
-  const direct = target.eGet(ref);
-  if (direct !== null && direct !== void 0) return direct;
-  const name = ref.getName?.();
-  if (!name) return null;
-  const getter = `get${name[0].toUpperCase()}${name.slice(1)}`;
-  const fn = target[getter];
-  return typeof fn === "function" ? fn.call(target) : null;
-}
-function containsValue(value, element) {
-  if (value === element) return true;
-  if (Array.isArray(value)) return value.includes(element);
-  const list = value;
-  return typeof list?.contains === "function" ? list.contains(element) : false;
-}
-function addToContainment(element, target, ref) {
-  try {
-    const list = valueOf(target, ref);
-    if (list && typeof list.add === "function") list.add(element);
-    else if (list && typeof list.push === "function") list.push(element);
-    else target.eSet(ref, element);
-    return containsValue(valueOf(target, ref), element);
-  } catch (e) {
-    console.warn("[model-editing] Einfügen fehlgeschlagen:", e);
-    return false;
-  }
-}
-
-function isReference(f) {
-  return typeof f.isContainment === "function";
-}
-function asArray(value) {
-  if (value === null || value === void 0) return null;
-  if (Array.isArray(value)) return value;
-  const l = value;
-  if (typeof l.size === "function" && typeof l.get === "function") {
-    const out = [];
-    for (let i = 0; i < l.size(); i++) out.push(l.get(i));
-    return out;
-  }
-  return null;
-}
-function replaceAll(target, feature, values) {
-  const list = target.eGet(feature);
-  if (!list || typeof list.add !== "function") return;
-  list.clear?.();
-  for (const w of values) list.add(w);
-}
-function copyDeep(source, mapping = /* @__PURE__ */ new Map()) {
-  const copy = firstPass(source, mapping);
-  secondPass(mapping);
-  return copy;
-}
-function firstPass(source, mapping) {
-  const eClass = source.eClass();
-  const factory = eClass?.getEPackage?.()?.getEFactoryInstance?.();
-  if (!factory) throw new Error("Kein EFactory für " + (eClass?.getName?.() ?? "unbekannte Klasse"));
-  const copy = factory.create(eClass);
-  mapping.set(source, copy);
-  for (const feature of eClass.getEAllStructuralFeatures()) {
-    if (feature.isDerived?.() || feature.isTransient?.()) continue;
-    if (typeof feature.isChangeable === "function" && !feature.isChangeable()) continue;
-    const value = source.eGet(feature);
-    if (isReference(feature) && feature.isContainment()) {
-      const children = asArray(value);
-      if (children) {
-        replaceAll(copy, feature, children.map((k) => firstPass(k, mapping)));
-      } else if (value) {
-        copy.eSet(feature, firstPass(value, mapping));
-      }
-      continue;
-    }
-    if (isReference(feature)) continue;
-    const values = asArray(value);
-    if (values) replaceAll(copy, feature, values);
-    else if (value !== null && value !== void 0) copy.eSet(feature, value);
-  }
-  return copy;
-}
-function secondPass(mapping) {
-  for (const [source, copy] of mapping) {
-    const eClass = source.eClass();
-    for (const feature of eClass.getEAllStructuralFeatures()) {
-      if (!isReference(feature) || feature.isContainment()) continue;
-      if (feature.isDerived?.() || feature.isTransient?.()) continue;
-      if (typeof feature.isChangeable === "function" && !feature.isChangeable()) continue;
-      if (typeof feature.getEOpposite === "function" && feature.getEOpposite()) continue;
-      const value = source.eGet(feature);
-      const target = (o) => mapping.get(o) ?? o;
-      const values = asArray(value);
-      if (values) replaceAll(copy, feature, values.map(target));
-      else if (value !== null && value !== void 0) copy.eSet(feature, target(value));
-    }
-  }
-}
-
 let resourceSet = null;
 let _canonicalRegistry = null;
 function setCanonicalPackageRegistry(registry) {
@@ -1499,6 +1235,15 @@ function setResourceHeldElsewhere(check) {
 }
 function useInstanceTree(resources, activeResource, viewScope = DEFAULT_VIEW_SCOPE) {
   const views = useSharedViews(viewScope);
+  const origins = ref(/* @__PURE__ */ new Map());
+  function setOrigin(uri, referrer) {
+    const next = new Map(origins.value);
+    next.set(uri, referrer);
+    origins.value = next;
+  }
+  function setOrigins(all) {
+    origins.value = new Map(all);
+  }
   const selectedKeys = ref({});
   const selectedObject = ref(null);
   const selectedNode = ref(null);
@@ -1569,6 +1314,7 @@ function useInstanceTree(resources, activeResource, viewScope = DEFAULT_VIEW_SCO
         resource: rawResource,
         uri,
         dirty: !!rawResource.isModified?.(),
+        ...origins.value.has(uri) ? { loadedBecauseOf: origins.value.get(uri) } : {},
         children,
         leaf: children.length === 0
       });
@@ -1978,6 +1724,7 @@ function useInstanceTree(resources, activeResource, viewScope = DEFAULT_VIEW_SCO
     triggerRef(resources);
   }
   function setResources(list) {
+    origins.value = /* @__PURE__ */ new Map();
     const rs = getResourceSet();
     const rsResources = rs.getResources();
     for (const r of resources.value) rsRemove(rsResources, toRaw(r));
@@ -2438,6 +2185,9 @@ function useInstanceTree(resources, activeResource, viewScope = DEFAULT_VIEW_SCO
     renameResource,
     setResources,
     clearResources,
+    origins,
+    setOrigin,
+    setOrigins,
     moveToResource,
     moveObjectBeside,
     canMoveBeside,
@@ -2546,7 +2296,8 @@ function setInstanceFileReader(reader) {
   _instanceFileReader = reader;
 }
 function collectUnresolvedResourceUris(state) {
-  const found = /* @__PURE__ */ new Set();
+  const found = /* @__PURE__ */ new Map();
+  let referrer = "";
   const loadedUris = /* @__PURE__ */ new Set();
   for (const r of state.resources.value) {
     const u = toRaw(r).getURI?.()?.toString?.() || "";
@@ -2577,7 +2328,7 @@ function collectUnresolvedResourceUris(state) {
           const puri = v.eProxyURI?.()?.toString?.() || "";
           const base = puri.split("#")[0];
           if (base && !loadedUris.has(base) && !(registry && typeof registry.has === "function" && registry.has(base))) {
-            found.add(base);
+            if (!found.has(base)) found.set(base, referrer);
           }
         }
       }
@@ -2591,9 +2342,10 @@ function collectUnresolvedResourceUris(state) {
     if (contained) for (const child of contained) visit(child);
   }
   for (const r of state.resources.value) {
+    referrer = toRaw(r).getURI?.()?.toString?.() || "";
     for (const root of toRaw(r).getContents()) visit(root);
   }
-  return Array.from(found);
+  return found;
 }
 async function loadResourceStandalone(xmiContent, filePath, opts = {}, dokument = getOrCreateSharedState()) {
   const state = dokument;
@@ -2604,15 +2356,16 @@ async function loadResourceStandalone(xmiContent, filePath, opts = {}, dokument 
   if (_instanceFileReader) {
     const attempted = /* @__PURE__ */ new Set();
     for (let iter = 0; iter < 25; iter++) {
-      const uris = collectUnresolvedResourceUris(state).filter((u) => !attempted.has(u));
+      const uris = [...collectUnresolvedResourceUris(state)].filter(([u]) => !attempted.has(u));
       if (uris.length === 0) break;
       let progressed = false;
-      for (const uri of uris) {
+      for (const [uri, referrer] of uris) {
         attempted.add(uri);
         try {
           const content = await _instanceFileReader(uri);
           if (content != null) {
             await loadInstancesFromXMI(content, uri, state);
+            state.instance.setOrigin(uri, referrer);
             referencedLoaded++;
             progressed = true;
           }
@@ -2738,6 +2491,5513 @@ function generateMissingXmiIds(rootOnly = false, dokument = getOrCreateSharedSta
   state.instance.triggerUpdate();
   return count;
 }
+
+const dokumente = /* @__PURE__ */ new Map();
+const dokumenteVersion = ref(0);
+function alleInstanzDokumente() {
+  void dokumenteVersion.value;
+  return dokumente;
+}
+let watcher = null;
+const followed = /* @__PURE__ */ new Map();
+const holders = /* @__PURE__ */ new Map();
+function hold(resource) {
+  const n = holders.get(resource) ?? 0;
+  holders.set(resource, n + 1);
+  if (n === 0) watcher?.attach(resource);
+}
+function release(resource) {
+  const n = holders.get(resource) ?? 0;
+  if (n <= 1) {
+    holders.delete(resource);
+    watcher?.detach(resource);
+  } else holders.set(resource, n - 1);
+}
+function follow$1(tabId, dokument) {
+  if (followed.has(tabId)) return;
+  const resources = /* @__PURE__ */ new Set();
+  const stop = watch(
+    () => [...dokument.resources.value],
+    (now) => {
+      const raw = now.map((r) => toRaw(r));
+      for (const resource of raw) {
+        if (!resources.has(resource)) {
+          resources.add(resource);
+          hold(resource);
+        }
+      }
+      for (const resource of [...resources]) {
+        if (!raw.includes(resource)) {
+          resources.delete(resource);
+          release(resource);
+        }
+      }
+    },
+    { immediate: true, flush: "sync" }
+  );
+  followed.set(tabId, { resources, stop });
+}
+function unfollow(tabId) {
+  const entry = followed.get(tabId);
+  if (!entry) return;
+  entry.stop();
+  followed.delete(tabId);
+  for (const resource of entry.resources) release(resource);
+}
+function setDocumentResourceWatcher(next) {
+  for (const tabId of [...followed.keys()]) unfollow(tabId);
+  watcher = next;
+  for (const [tabId, dokument] of dokumente) follow$1(tabId, dokument);
+}
+function instanzTabIdFuer(filePath) {
+  return `instance:${filePath}`;
+}
+function viewScopeOf(tabId) {
+  const colon = tabId.indexOf(":");
+  return colon > 0 ? tabId.slice(0, colon) : DEFAULT_VIEW_SCOPE;
+}
+function instanzTabDokument(tabId) {
+  let dokument = dokumente.get(tabId);
+  if (!dokument) {
+    const resources = ref([]);
+    const activeResource = ref(null);
+    dokument = {
+      resources,
+      activeResource,
+      instance: useInstanceTree(resources, activeResource, viewScopeOf(tabId)),
+      isLoading: ref(false),
+      loadingName: ref("")
+    };
+    dokumente.set(tabId, dokument);
+    dokumenteVersion.value++;
+    follow$1(tabId, dokument);
+  }
+  return dokument;
+}
+function sharesModel(tabId) {
+  const editor = viewScopeOf(tabId);
+  return editor === "cwm" || editor.startsWith("cwm-");
+}
+function pathOf$1(tabId) {
+  return tabId.slice(tabId.indexOf(":") + 1);
+}
+function geteiltesModellUebernehmen(tabId) {
+  if (!sharesModel(tabId)) return false;
+  const own = dokumente.get(tabId);
+  if (own?.resources.value.length) return true;
+  const path = pathOf$1(tabId);
+  for (const [id, other] of dokumente) {
+    if (id === tabId || !sharesModel(id) || pathOf$1(id) !== path || !other.resources.value.length) continue;
+    const dokument = instanzTabDokument(tabId);
+    dokument.instance.setResources(other.resources.value.map((r) => toRaw(r)));
+    dokument.instance.setOrigins(other.instance.origins.value);
+    const active = other.activeResource.value;
+    if (active) dokument.instance.setActiveResource(toRaw(active));
+    dokument.instance.triggerUpdate();
+    return true;
+  }
+  return false;
+}
+setResourceHeldElsewhere((resource, owner) => {
+  for (const d of dokumente.values()) {
+    if (d.resources !== owner && d.resources.value.some((r) => toRaw(r) === resource)) return true;
+  }
+  return false;
+});
+function instanzTabIstGeladen(tabId) {
+  return (dokumente.get(tabId)?.resources.value.length ?? 0) > 0;
+}
+function instanzTabGeschlossen(tabId) {
+  unfollow(tabId);
+  dokumente.get(tabId)?.instance.clearResources();
+  if (dokumente.delete(tabId)) dokumenteVersion.value++;
+}
+function refersTo(from, to) {
+  const target = toRaw(to);
+  const targetUri = String(target.getURI?.() ?? "");
+  const targetFile = targetUri.split("/").pop() ?? "";
+  for (const root of toRaw(from).getContents()) {
+    for (const obj of [root, ...root.eAllContents?.() ?? []]) {
+      for (const ref2 of obj.eCrossReferences?.() ?? []) {
+        const raw = toRaw(ref2);
+        if (raw.eIsProxy?.()) {
+          const file = String(raw.eProxyURI?.() ?? "").split("#")[0];
+          if (file && (file === targetUri || file.split("/").pop() === targetFile)) return true;
+        } else if (raw.eResource?.() === target) return true;
+      }
+    }
+  }
+  return false;
+}
+function instanzTabUngesichertReferenziert(tabId) {
+  const dokument = dokumente.get(tabId);
+  if (!dokument) return [];
+  const others = [];
+  for (const [id, d] of dokumente) {
+    if (id === tabId) continue;
+    for (const r of d.resources.value) others.push(toRaw(r));
+  }
+  return dokument.resources.value.map((r) => toRaw(r)).filter((r) => !!r.isModified?.()).filter((r) => !others.includes(r)).filter((r) => others.some((o) => refersTo(o, r)));
+}
+function offeneInstanzTabIds() {
+  return [...dokumente.keys()];
+}
+
+function isModelFile(uri) {
+  return !!uri && !/^[a-z][a-z0-9+.-]*:/i.test(uri) && !/\.ecore$/i.test(uri);
+}
+const uriOf = (r) => String(toRaw(r).getURI?.() ?? "");
+function unresolvedCount(resource) {
+  let count = 0;
+  try {
+    for (const root of toRaw(resource).getContents()) {
+      for (const obj of [root, ...root.eAllContents?.() ?? []]) {
+        for (const ref2 of obj.eCrossReferences?.() ?? []) if (toRaw(ref2).eIsProxy?.()) count++;
+      }
+    }
+  } catch {
+  }
+  return count;
+}
+function computeFileStates(inSet, documents, unresolved = unresolvedCount) {
+  const out = /* @__PURE__ */ new Map();
+  for (const resource of inSet) {
+    const uri = uriOf(resource);
+    if (!isModelFile(uri) || out.has(uri)) continue;
+    const raw = toRaw(resource);
+    const holders = documents.filter((d) => d.resources.some((r) => toRaw(r) === raw));
+    const own = holders.filter((d) => !d.origins.has(uri));
+    const openIn = [...new Set(own.map((d) => d.editor))];
+    const state = own.length > 0 ? "open" : holders.length > 0 ? "along" : "orphan";
+    out.set(uri, {
+      state,
+      openIn,
+      ...state === "along" ? { referrer: holders[0].origins.get(uri) } : {},
+      unresolved: unresolved(resource)
+    });
+  }
+  return out;
+}
+function editorOf(tabId) {
+  const colon = tabId.indexOf(":");
+  return colon > 0 ? tabId.slice(0, colon) : "instance";
+}
+const setVersion = ref(0);
+function currentStates() {
+  const documents = [];
+  for (const [tabId, d] of alleInstanzDokumente()) {
+    void d.instance.version.value;
+    documents.push({ editor: editorOf(tabId), resources: d.resources.value, origins: d.instance.origins.value });
+  }
+  const inSet = [...getSharedResourceSet().getResources() ?? []];
+  return computeFileStates(inSet, documents);
+}
+const fileStates = computed(() => {
+  void setVersion.value;
+  return currentStates();
+});
+function removeFromResourceSet(path) {
+  if (currentStates().get(path)?.state !== "orphan") return;
+  const resources = getSharedResourceSet().getResources();
+  const found = [...resources].find((r) => uriOf(r) === path);
+  if (!found) return;
+  try {
+    if (typeof resources.remove === "function") resources.remove(found);
+  } catch {
+  }
+  setVersion.value++;
+}
+function summaryOf(states) {
+  let open = 0, along = 0, orphan = 0, notFound = 0;
+  for (const s of states.values()) {
+    if (s.state === "open") open++;
+    else if (s.state === "along") along++;
+    else orphan++;
+    notFound += s.unresolved;
+  }
+  const parts = [`${open} offen`];
+  if (along) parts.push(`${along} mitgeladen`);
+  if (orphan) parts.push(`${orphan} ohne Tab`);
+  return { text: `ResourceSet: ${parts.join(" · ")}`, notFound };
+}
+let problemsOpener = () => {
+};
+function setProblemsOpener(open) {
+  problemsOpener = open ?? (() => {
+  });
+}
+function showProblems() {
+  problemsOpener();
+}
+let metamodelOrigin = () => "";
+function setMetamodelOriginLookup(lookup) {
+  metamodelOrigin = lookup ?? (() => "");
+}
+function metamodelRows(inSet, originOf = metamodelOrigin) {
+  const rows = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const resource of inSet) {
+    if (isModelFile(uriOf(resource))) continue;
+    let root;
+    try {
+      root = toRaw(resource).getContents()?.get?.(0) ?? [...toRaw(resource).getContents()][0];
+    } catch {
+      continue;
+    }
+    const nsURI = root?.getNsURI?.();
+    if (!nsURI || seen.has(nsURI)) continue;
+    seen.add(nsURI);
+    rows.push({ name: root.getName?.() ?? "", nsURI, origin: originOf(nsURI), pkg: root });
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
+}
+function currentMetamodelRows() {
+  return metamodelRows([...getSharedResourceSet().getResources() ?? []]);
+}
+let catalogReader = async () => [];
+function setMetamodelCatalogReader(read) {
+  catalogReader = read ?? (async () => []);
+}
+function readMetamodelCatalogs() {
+  return catalogReader();
+}
+function packageChoices(root) {
+  const out = [];
+  const visit = (pkg, path) => {
+    const label = path ? `${path} / ${pkg.getName?.() ?? ""}` : pkg.getName?.() ?? "";
+    out.push({ pkg, label, classifiers: [...pkg.getEClassifiers?.() ?? []].length });
+    for (const sub of pkg.getESubpackages?.() ?? []) visit(sub, label);
+  };
+  visit(toRaw(root), "");
+  return out;
+}
+function firstDrawable(choices) {
+  return choices.find((c) => c.classifiers > 0) ?? choices[0] ?? null;
+}
+async function packageToLookAt(text, nsURI) {
+  const rs = new EResourceSetImpl();
+  const resource = new XMIResource(URI.createURI(nsURI));
+  resource.setResourceSet(rs);
+  rs.getResources().push(resource);
+  await resource.loadFromString(text);
+  const root = resource.getContents()?.[0] ?? resource.getContents()?.get?.(0);
+  return root?.getNsURI ? root : null;
+}
+
+function sf(o, name) {
+  const f = o.eClass().getEStructuralFeature(name);
+  if (!f) throw new Error(`No feature "${name}" on ${o.eClass().getName()}`);
+  return f;
+}
+function get(o, name) {
+  return o.eGet(sf(o, name));
+}
+function elist(o, name) {
+  return get(o, name);
+}
+function items(o, name) {
+  return elist(o, name).toArray();
+}
+
+function wrap(o) {
+  return new Proxy(o, {
+    get(target, prop) {
+      if (typeof prop !== "string") return target[prop];
+      if (prop in target) return target[prop];
+      const f = target.eClass?.()?.getEStructuralFeature?.(prop);
+      return f ? target.eGet(f) : void 0;
+    }
+  });
+}
+function truthy$1(v) {
+  return v === true || v === "true" || typeof v === "number" && v !== 0;
+}
+function readOperand(token, ctx) {
+  const t = token.trim();
+  if (t.startsWith("self.")) {
+    let cur = ctx;
+    for (const seg of t.slice(5).split(".")) {
+      const f = cur?.eClass?.()?.getEStructuralFeature?.(seg);
+      cur = f ? cur.eGet(f) : void 0;
+    }
+    return cur;
+  }
+  if (t === "true") return true;
+  if (t === "false") return false;
+  if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
+  if (t.startsWith("'") && t.endsWith("'") || t.startsWith('"') && t.endsWith('"')) {
+    return t.slice(1, -1);
+  }
+  return t;
+}
+function evalOclSubset(body, ctx) {
+  const b = body.trim();
+  if (/\bor\b/.test(b)) return b.split(/\bor\b/).some((p) => evalOclSubset(p, ctx));
+  if (/\band\b/.test(b)) return b.split(/\band\b/).every((p) => evalOclSubset(p, ctx));
+  let t = b;
+  let negate = false;
+  if (t.toLowerCase().startsWith("not ")) {
+    negate = true;
+    t = t.slice(4).trim();
+  }
+  const m = t.match(/^(.*?)\s*(=|<>)\s*(.*)$/);
+  let result;
+  if (m) {
+    const eq = String(readOperand(m[1], ctx)) === String(readOperand(m[3], ctx));
+    result = m[2] === "=" ? eq : !eq;
+  } else {
+    result = truthy$1(readOperand(t, ctx));
+  }
+  return negate ? !result : result;
+}
+function list$1(v) {
+  if (v == null) return [];
+  if (Array.isArray(v)) return v;
+  const anyV = v;
+  return typeof anyV.toArray === "function" ? anyV.toArray() : [v];
+}
+function getFeature(o, name) {
+  const f = o?.eClass?.()?.getEStructuralFeature?.(name);
+  if (!f) return void 0;
+  const v = o.eGet(f);
+  return f.isMany?.() ? list$1(v) : v;
+}
+const HELPERS = {
+  get: getFeature,
+  all: (o, name) => list$1(getFeature(o, name)),
+  cls: (o) => String(o?.eClass?.()?.getName?.() ?? ""),
+  isA: (o, name) => {
+    const c = o?.eClass?.();
+    if (!c) return false;
+    if (c.getName?.() === name) return true;
+    return list$1(c.getEAllSuperTypes?.()).some((s) => s.getName?.() === name);
+  },
+  literal: (v) => v == null ? "" : String(v.getLiteral?.() ?? v.getName?.() ?? v)
+};
+function runJs(body, ctx) {
+  const fn = new Function("self", "it", "get", "all", "cls", "isA", "literal", `"use strict"; return (${body});`);
+  return fn(wrap(ctx), ctx, HELPERS.get, HELPERS.all, HELPERS.cls, HELPERS.isA, HELPERS.literal);
+}
+function evaluateBoolean(expr, ctx) {
+  if (!expr || !expr.body) return true;
+  const lang = (expr.language || "JS").toUpperCase();
+  try {
+    if (lang === "JS") {
+      return Boolean(runJs(expr.body, ctx));
+    }
+    if (lang === "OCL") {
+      return evalOclSubset(expr.body, ctx);
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function list(v) {
+  if (v == null) return [];
+  if (Array.isArray(v)) return v;
+  const anyV = v;
+  return typeof anyV.toArray === "function" ? anyV.toArray() : [v];
+}
+function feature(o, name) {
+  return o.eClass().getEStructuralFeature(name);
+}
+function refOf(o, name) {
+  if (!o) return null;
+  const f = feature(o, name);
+  const v = f ? o.eGet(f) : null;
+  if (v && typeof v.eIsProxy === "function" && v.eIsProxy()) {
+    try {
+      return o.eResource?.()?.getResourceSet?.()?.getEObject?.(v.eProxyURI(), true) ?? v;
+    } catch {
+      return v;
+    }
+  }
+  return v ?? null;
+}
+function attrOf(o, name) {
+  if (!o) return "";
+  const f = feature(o, name);
+  const v = f ? o.eGet(f) : null;
+  return v == null ? "" : String(v);
+}
+function boolOf(o, name) {
+  if (!o) return false;
+  const f = feature(o, name);
+  const v = f ? o.eGet(f) : false;
+  return v === true || v === "true";
+}
+function childrenOf(o, name) {
+  if (!o) return [];
+  const f = feature(o, name);
+  return f ? list(o.eGet(f)) : [];
+}
+function childOf(o, name) {
+  if (!o) return null;
+  const f = feature(o, name);
+  return f ? o.eGet(f) ?? null : null;
+}
+function sameFeature(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.getName?.() === b.getName?.() && a.getEContainingClass?.()?.getName?.() === b.getEContainingClass?.()?.getName?.();
+}
+function isInstance(o, cls) {
+  if (!cls) return true;
+  const name = cls.getName?.();
+  const ns = cls.getEPackage?.()?.getNsURI?.();
+  const matches = (c2) => c2?.getName?.() === name && (!ns || c2?.getEPackage?.()?.getNsURI?.() === ns);
+  const c = o.eClass();
+  return matches(c) || list(c.getEAllSuperTypes?.()).some(matches);
+}
+function modelFeature(o, defFeature) {
+  if (!defFeature) return null;
+  const own = o.eClass().getEStructuralFeature(defFeature.getName?.());
+  return own && sameFeature(own, defFeature) ? own : own ?? null;
+}
+function inverseIndex(defFeature, ctx) {
+  const key = `${defFeature.getEContainingClass?.()?.getName?.()}.${defFeature.getName?.()}`;
+  let index = ctx.inverse.get(key);
+  if (index) return index;
+  index = /* @__PURE__ */ new Map();
+  for (const o of ctx.scope()) {
+    const f = modelFeature(o, defFeature);
+    if (!f || !sameFeature(f, defFeature)) continue;
+    for (const t of list(o.eGet(f))) {
+      const arr = index.get(t) ?? [];
+      arr.push(o);
+      index.set(t, arr);
+    }
+  }
+  ctx.inverse.set(key, index);
+  return index;
+}
+function runQuery(query, start, ctx) {
+  if (!query) return [start];
+  let current = [start];
+  for (const step of childrenOf(query, "steps")) {
+    const f = refOf(step, "feature");
+    const filter = refOf(step, "filterClass");
+    const next = [];
+    const where = childOf(step, "where");
+    const index = attrOf(step, "index").trim();
+    for (const o of current) {
+      let found;
+      const ancestor = attrOf(step, "ancestor").toLowerCase();
+      if (ancestor) {
+        const all = [];
+        for (let p = o.eContainer?.(); p; p = p.eContainer?.()) if (isInstance(p, filter)) all.push(p);
+        found = all.length ? [ancestor === "outermost" ? all[all.length - 1] : all[0]] : [];
+      } else if (boolOf(step, "container")) found = o.eContainer?.() ? [o.eContainer()] : [];
+      else if (boolOf(step, "siblings")) {
+        const parent = o.eContainer?.();
+        const cf = o.eContainingFeature?.();
+        found = parent && cf ? list(parent.eGet(cf)).filter((x) => x !== o) : [];
+      } else if (!f) found = [o];
+      else if (boolOf(step, "inverse")) found = inverseIndex(f, ctx).get(o) ?? [];
+      else {
+        const mf = modelFeature(o, f);
+        found = mf ? list(o.eGet(mf)) : [];
+      }
+      found = found.filter((x) => x && isInstance(x, filter) && (!where || evalCondition(where, x, ctx)));
+      if (index) {
+        const i = index === "last" ? found.length - 1 : Number(index);
+        found = Number.isInteger(i) && i >= 0 && i < found.length ? [found[i]] : [];
+      }
+      for (const x of found) if (!next.includes(x)) next.push(x);
+    }
+    current = next;
+  }
+  for (const u of childrenOf(query, "union")) {
+    for (const x of runQuery(u, start, ctx)) if (!current.includes(x)) current.push(x);
+  }
+  return current;
+}
+function literalText(v) {
+  if (v == null) return "";
+  if (typeof v === "object") {
+    const o = v;
+    if (typeof o.getLiteral === "function") return String(o.getLiteral());
+    if (typeof o.eClass === "function") {
+      const nf = o.eClass().getEStructuralFeature("name");
+      return nf ? String(o.eGet(nf) ?? "") : "";
+    }
+  }
+  return String(v);
+}
+function evalCondition(cond, obj, ctx) {
+  if (!cond) return true;
+  const kind = attrOf(cond, "kind").toUpperCase() || "EXISTS";
+  switch (kind) {
+    case "SWITCH": {
+      const value = ctx.settings.get(attrOf(cond, "switch")) ?? "";
+      const wanted = attrOf(cond, "value").split(",").map((v) => v.trim()).filter(Boolean);
+      return wanted.length === 0 ? value === "true" : wanted.includes(value);
+    }
+    case "NOT":
+      return !childrenOf(cond, "operands").every((c) => evalCondition(c, obj, ctx));
+    case "AND":
+      return childrenOf(cond, "operands").every((c) => evalCondition(c, obj, ctx));
+    case "OR":
+      return childrenOf(cond, "operands").some((c) => evalCondition(c, obj, ctx));
+    case "EXPRESSION": {
+      const e = childOf(cond, "expression");
+      return e ? evaluateBoolean({ language: attrOf(e, "language"), body: attrOf(e, "body") }, obj) : true;
+    }
+    case "EXISTS":
+      return runQuery(childOf(cond, "query"), obj, ctx).length > 0;
+    case "SET":
+    case "EQUALS": {
+      const f = refOf(cond, "feature");
+      const targets = runQuery(childOf(cond, "query"), obj, ctx);
+      return targets.some((t) => {
+        const mf = modelFeature(t, f);
+        if (!mf) return false;
+        if (kind === "SET") return typeof t.eIsSet === "function" ? t.eIsSet(mf) : t.eGet(mf) != null;
+        return literalText(t.eGet(mf)) === attrOf(cond, "value");
+      });
+    }
+    default:
+      return true;
+  }
+}
+function multiplicityText(o) {
+  const m = childOf(o, "multiplicity");
+  const range = m ? childrenOf(m, "range")[0] ?? null : null;
+  const src = range ?? o;
+  const lowF = feature(src, range ? "lower" : "lowerBound");
+  const upF = feature(src, range ? "upper" : "upperBound");
+  if (!lowF && !upF) return "";
+  const isSet = (f) => f && (typeof src.eIsSet !== "function" || src.eIsSet(f));
+  if (!isSet(lowF) && !isSet(upF)) return "";
+  const lo = isSet(lowF) ? Number(src.eGet(lowF)) : 0;
+  const up = isSet(upF) ? Number(src.eGet(upF)) : -1;
+  const upText = up < 0 ? "*" : String(up);
+  return String(lo) === upText ? upText : `${lo}..${upText}`;
+}
+function readValue(value, obj, ctx) {
+  if (!value) return "";
+  if (!evalCondition(childOf(value, "when"), obj, ctx)) return "";
+  const fixed = attrOf(value, "text");
+  const parts = childrenOf(value, "parts");
+  let text;
+  if (fixed) {
+    text = fixed;
+  } else if (parts.length) {
+    const sepF = feature(value, "separator");
+    const sep = sepF && value.eIsSet?.(sepF) ? attrOf(value, "separator") : " ";
+    text = parts.map((p) => readValue(p, obj, ctx)).filter(Boolean).join(sep);
+  } else {
+    const targets = runQuery(childOf(value, "query"), obj, ctx);
+    const f = refOf(value, "feature");
+    const map = childrenOf(value, "literalMap");
+    const texts = targets.map((t) => {
+      if (boolOf(value, "multiplicity")) return multiplicityText(t);
+      const raw = f ? t.eGet(modelFeature(t, f) ?? f) : t;
+      const lit = literalText(raw);
+      const mapped = map.find((m) => attrOf(m, "literal") === lit);
+      return mapped ? attrOf(mapped, "text") : lit;
+    }).filter(Boolean);
+    text = texts.join(", ");
+  }
+  if (!text) text = attrOf(value, "fallback");
+  if (!text) return "";
+  if (boolOf(value, "upperCase")) text = text.toUpperCase();
+  return `${attrOf(value, "prefix")}${text}${attrOf(value, "suffix")}`;
+}
+function settingsOf(model, presetName) {
+  const settings = /* @__PURE__ */ new Map();
+  for (const sw of childrenOf(model, "switches")) settings.set(attrOf(sw, "name"), attrOf(sw, "defaultValue"));
+  const presets = childrenOf(model, "presets");
+  const preset = presets.find((p) => attrOf(p, "name") === presetName) ?? presets[0];
+  for (const s of childrenOf(preset, "settings")) settings.set(attrOf(s, "switch"), attrOf(s, "value"));
+  return settings;
+}
+function createContext(model, root, presetName, focus) {
+  let scope = null;
+  const focusAncestors = /* @__PURE__ */ new Set();
+  for (const f of []) for (let p = f.eContainer?.(); p; p = p.eContainer?.()) focusAncestors.add(p);
+  return {
+    settings: settingsOf(model, presetName),
+    inverse: /* @__PURE__ */ new Map(),
+    focus: null,
+    focusAncestors,
+    note: childOf(model, "noteValue"),
+    scope: () => {
+      if (scope) return scope;
+      const out = [];
+      const res = root.eResource?.();
+      const resources = list(res?.getResourceSet?.()?.getResources?.());
+      const roots = (resources.length ? resources : res ? [res] : []).flatMap((r) => list(r.getContents?.()));
+      const walk = (o) => {
+        out.push(o);
+        for (const c of list(o.eContents?.())) walk(c);
+      };
+      (roots.length ? roots : [root]).forEach(walk);
+      scope = out;
+      return out;
+    }
+  };
+}
+
+const HEADER_H = 34;
+const ROW_H = 20;
+const SUBROW_H = 16;
+const TITLE_H = 16;
+const MIN_NODE_W = 160;
+function nodeId(o) {
+  const res = o.eResource?.();
+  if (res?.getURIFragment) {
+    try {
+      const frag = res.getURIFragment(o);
+      if (frag) return frag;
+    } catch {
+    }
+  }
+  const uri = EcoreUtil.getURI(o)?.toString();
+  if (uri) return uri;
+  const parts = [];
+  for (let cur = o; cur && typeof cur.eClass === "function"; cur = cur.eContainer?.()) {
+    const nf = cur.eClass().getEStructuralFeature("name");
+    const nm = nf ? cur.eGet(nf) : null;
+    parts.unshift(nm != null && nm !== "" ? String(nm) : "_");
+  }
+  return parts.join("/");
+}
+function truthy(v) {
+  return v === true || v === "true" || typeof v === "number" && v !== 0;
+}
+function deproxy(o, ctx) {
+  if (!o) return void 0;
+  return typeof o.eIsProxy === "function" && o.eIsProxy() ? EcoreUtil.resolve(o, ctx) : o;
+}
+function featureOf(mappingObj, name) {
+  return deproxy(get(mappingObj, name), mappingObj);
+}
+function pathOf(mappingObj, name) {
+  return items(mappingObj, name).map((r) => deproxy(r, mappingObj)).filter(Boolean);
+}
+function readScalar(obj, feature) {
+  if (!feature) return "";
+  let v;
+  try {
+    v = obj.eGet(feature);
+  } catch {
+    return "";
+  }
+  if (v == null) return "";
+  if (typeof v.eClass === "function") {
+    const ref = deproxy(v, obj);
+    if (!ref) return "";
+    if (typeof ref.eIsProxy === "function" && ref.eIsProxy()) {
+      try {
+        const uri = EcoreUtil.getURI(ref)?.toString() ?? "";
+        const frag = uri.includes("#//") ? uri.split("#//").pop() : uri;
+        return frag.split("/").pop() ?? "";
+      } catch {
+        return "?";
+      }
+    }
+    try {
+      const nf = ref.eClass().getEStructuralFeature("name");
+      return nf ? String(ref.eGet(nf) ?? "") : "";
+    } catch {
+      return "";
+    }
+  }
+  return String(v);
+}
+function follow(start, path) {
+  let current = [start];
+  for (const ref of path) {
+    current = current.flatMap((o) => {
+      let v;
+      try {
+        v = o.eGet(ref);
+      } catch {
+        return [];
+      }
+      if (v == null) return [];
+      const arr = Array.isArray(v) ? v : typeof v.toArray === "function" ? v.toArray() : [v];
+      return arr.map((x) => deproxy(x, o)).filter(Boolean);
+    });
+  }
+  return current;
+}
+function nodeFor(obj, index, portNodeMap) {
+  if (!obj) return null;
+  const id = nodeId(obj);
+  if (index.has(id)) return id;
+  const suffix = `__port__${id}`;
+  for (const [pid, node] of portNodeMap) if (pid.endsWith(suffix)) return node;
+  return nodeContaining(obj, index);
+}
+function nodeContaining(obj, index) {
+  let cur = obj;
+  while (cur && typeof cur.eClass === "function") {
+    const id = nodeId(cur);
+    if (index.has(id)) return id;
+    cur = cur.eContainer?.();
+  }
+  return null;
+}
+function multiplicityOf(r, lowerF, upperF) {
+  if (!lowerF && !upperF) return "";
+  return formatMultiplicity(lowerF ? r.eGet(lowerF) : null, upperF ? r.eGet(upperF) : null);
+}
+function attrText(o, name) {
+  const f = o.eClass().getEStructuralFeature(name);
+  const v = f ? o.eGet(f) : null;
+  return v == null ? "" : String(v);
+}
+function child(o, name) {
+  const f = o.eClass().getEStructuralFeature(name);
+  return f ? o.eGet(f) ?? null : null;
+}
+function kids(o, name) {
+  const f = o.eClass().getEStructuralFeature(name);
+  const v = f ? o.eGet(f) : null;
+  return v && typeof v.toArray === "function" ? v.toArray() : [];
+}
+function applies(el, obj, ctx) {
+  if (!ctx) return true;
+  return evalCondition(child(el, "when"), obj, ctx);
+}
+const EMPTY_CTX = { settings: /* @__PURE__ */ new Map(), inverse: /* @__PURE__ */ new Map(), scope: () => [] };
+function resolveNodeView(obj, mapping, ctx) {
+  const c = ctx ?? EMPTY_CTX;
+  const title = readScalar(obj, featureOf(mapping, "labelFeature"));
+  const headerBadges = kids(mapping, "headerBadges").filter((b) => applies(b, obj, ctx)).filter((b) => {
+    const wf = featureOf(b, "whenFeature");
+    return !wf || truthy(readScalar(obj, wf));
+  }).map((b) => ({ icon: String(get(b, "icon") ?? ""), color: attrText(b, "color") }));
+  const italicWhen = child(mapping, "italicWhen");
+  const italic = italicWhen ? evalCondition(italicWhen, obj, c) : false;
+  const stereotype = String(get(mapping, "stereotype") ?? "");
+  const subtitle = readScalar(obj, featureOf(mapping, "subtitleFeature"));
+  const icon = String(get(mapping, "icon") ?? "");
+  const compartments = [];
+  let pendingTitle = "";
+  for (const comp of items(mapping, "compartments")) {
+    if (!applies(comp, obj, ctx)) continue;
+    const color = attrText(comp, "color");
+    const rowsFrom = child(comp, "rowsFrom");
+    const labelValue = child(comp, "label");
+    const detailValue = child(comp, "detail");
+    const rowWhen = child(comp, "rowWhen");
+    const icons = kids(comp, "icons");
+    const links = child(comp, "links");
+    const labelFeature = featureOf(comp, "labelFeature");
+    const detailFeature = featureOf(comp, "detailFeature");
+    const lowerF = featureOf(comp, "lowerBoundFeature");
+    const upperF = featureOf(comp, "upperBoundFeature");
+    const subFromPath = pathOf(comp, "subFrom");
+    const subLabelF = featureOf(comp, "subLabelFeature");
+    const subDetailF = featureOf(comp, "subDetailFeature");
+    const separator = truthy(get(comp, "separator"));
+    const title2 = String(get(comp, "title") ?? "");
+    const badges = items(comp, "badges");
+    const keyF = featureOf(comp, "keyFeature");
+    const markerF = featureOf(comp, "markerFeature");
+    const rowCond = get(comp, "rowCondition");
+    const rowSC = deproxy(get(comp, "sourceClass"), comp);
+    const rowSCName = rowSC ? String(get(rowSC, "name") ?? "") : "";
+    const callable = subFromPath.length > 0 || !!child(comp, "subRowsFrom");
+    const rowObjects = rowsFrom ? runQuery(rowsFrom, obj, c) : follow(obj, pathOf(comp, "from"));
+    const rows = rowObjects.filter((r) => !rowSCName || r.eClass().getName() === rowSCName).filter((r) => !rowWhen || evalCondition(rowWhen, r, c)).filter(
+      (r) => !rowCond || evaluateBoolean(
+        { language: String(get(rowCond, "language") ?? ""), body: String(get(rowCond, "body") ?? "") },
+        r
+      )
+    ).map((r) => {
+      const base = labelValue ? readValue(labelValue, r, c) : readScalar(r, labelFeature);
+      const shownIcons = icons.filter((i) => evalCondition(child(i, "when"), r, c));
+      const iconKinds = shownIcons.map((i) => attrText(i, "kind").toUpperCase());
+      const subRowsQuery = child(comp, "subRowsFrom");
+      const subObjects = subRowsQuery ? runQuery(subRowsQuery, r, c) : callable ? follow(r, subFromPath) : [];
+      const subRows = subObjects.length || callable ? subObjects.map((sr) => ({
+        label: child(comp, "subLabel") ? readValue(child(comp, "subLabel"), sr, c) : readScalar(sr, subLabelF),
+        detail: child(comp, "subDetail") ? readValue(child(comp, "subDetail"), sr, c) : readScalar(sr, subDetailF),
+        multiplicity: multiplicityOf(sr, lowerF, upperF)
+      })) : [];
+      return {
+        label: clip(callable ? `${base}(${subRows.length ? "…" : ""})` : base),
+        detail: clip(detailValue ? readValue(detailValue, r, c) : readScalar(r, detailFeature)),
+        multiplicity: child(comp, "multiplicityValue") ? readValue(child(comp, "multiplicityValue"), r, c) : multiplicityOf(r, lowerF, upperF),
+        badges: badges.filter((b) => badgeShows(b, r, c)).map((b) => String(get(b, "icon"))),
+        badgeColors: badges.filter((b) => badgeShows(b, r, c)).map((b) => attrText(b, "color")),
+        glyphs: shownIcons.filter((i) => attrText(i, "glyph")).map((i) => ({ glyph: attrText(i, "glyph"), color: attrText(i, "color") })),
+        subRows,
+        op: callable,
+        key: iconKinds.includes("PRIMARY_KEY") || (keyF ? truthy(readScalar(r, keyF)) : false),
+        fk: iconKinds.includes("FOREIGN_KEY"),
+        color,
+        links: links ? runQuery(links, r, c).filter((x) => x !== r).map((x) => nodeId(x)) : [],
+        marker: markerF ? truthy(readScalar(r, markerF)) ? "diamond" : "arrow" : "",
+        // A row showing the node's own object (a reference name, a text) is told apart by its label:
+        // an edge may start at it (sourceRow), and it brackets with nothing
+        rowObjId: r === obj ? `${nodeId(obj)}::${base}` : nodeId(r),
+        note: r === obj ? "" : readValue(c.note, r, c)
+      };
+    }).filter((row) => !ctx?.hiddenRows?.has(row.rowObjId));
+    if (!rows.length) {
+      if (title2 && !compartments.length) pendingTitle ||= title2;
+      continue;
+    }
+    compartments.push({ separator, title: title2 || pendingTitle, rows, color });
+    pendingTitle = "";
+  }
+  return { title, stereotype, subtitle, icon, compartments, headerBadges, italic };
+}
+function badgeShows(b, r, c) {
+  const wf = featureOf(b, "whenFeature");
+  if (wf && !truthy(readScalar(r, wf))) return false;
+  return evalCondition(child(b, "when"), r, c);
+}
+const ROW_TEXT_MAX = 50;
+function clip(text) {
+  return text && text.length > ROW_TEXT_MAX ? `${text.slice(0, ROW_TEXT_MAX - 1).trimEnd()}…` : text;
+}
+function textWidth(text, fontSize, mono = false) {
+  if (!text) return 0;
+  const avgChar = mono ? fontSize * 0.62 : fontSize * 0.6;
+  return text.length * avgChar;
+}
+function computeNodeWidth(view) {
+  const titleW = textWidth(view.title, 13) + (view.icon ? 28 : 10) + 10;
+  const subtitleW = view.subtitle ? textWidth(view.subtitle, 9, true) + (view.icon ? 28 : 10) + 10 : 0;
+  const rowsAll = view.compartments.flatMap((c) => c.rows);
+  const maxBadges = Math.max(0, ...rowsAll.map((r) => r.badges.length));
+  const anyKey = rowsAll.some((r) => r.key || r.fk);
+  const anyOp = rowsAll.some((r) => r.op);
+  const maxGlyphs = Math.max(0, ...rowsAll.map((r) => r.glyphs.length));
+  const anyMarker = rowsAll.some((r) => r.marker);
+  const anyMult = rowsAll.some((r) => r.multiplicity);
+  const padLeft = (anyKey ? 26 : anyOp ? 22 : maxGlyphs ? 8 : 12) + maxGlyphs * 12;
+  const right = maxBadges * 13 + (maxBadges ? 4 : 0) + (anyMarker ? 14 : 0) + (anyMult ? 34 : 0) + 10;
+  let maxRow = 0;
+  for (const r of rowsAll) {
+    const rowW = padLeft + textWidth(r.label, 11) + 16 + textWidth(r.detail, 10, true) + right;
+    if (rowW > maxRow) maxRow = rowW;
+    for (const sr of r.subRows) {
+      const subW = 26 + textWidth(sr.label, 10) + 12 + textWidth(sr.detail, 9, true) + right;
+      if (subW > maxRow) maxRow = subW;
+    }
+  }
+  const headerBadgesW = view.headerBadges.reduce((w, b) => w + Math.max(22, b.icon.length * 6 + 12) + 4, 0);
+  return Math.max(MIN_NODE_W, titleW + headerBadgesW, subtitleW, maxRow);
+}
+function layoutNode(view) {
+  const items2 = [];
+  let y = 0;
+  for (const comp of view.compartments) {
+    if (comp.title) {
+      items2.push({ type: "title", y, h: TITLE_H, title: comp.title, sep: comp.separator, color: comp.color });
+      y += TITLE_H;
+    }
+    comp.rows.forEach((r, ri) => {
+      items2.push({ type: "row", y, h: ROW_H, row: r, sep: !comp.title && comp.separator && ri === 0 });
+      y += ROW_H;
+      r.subRows.forEach((sr) => {
+        items2.push({ type: "subrow", y, h: SUBROW_H, sub: sr });
+        y += SUBROW_H;
+      });
+    });
+  }
+  return { items: items2, height: Math.max(ROW_H, y), width: computeNodeWidth(view) };
+}
+function formatMultiplicity(lowVal, upVal) {
+  const hasLow = lowVal !== null && lowVal !== void 0 && lowVal !== "";
+  const hasUp = upVal !== null && upVal !== void 0 && upVal !== "";
+  if (!hasLow && !hasUp) return "";
+  const low = hasLow ? String(Number(lowVal)) : "0";
+  const upN = hasUp ? Number(upVal) : -1;
+  return `${low}..${upN === -1 ? "*" : upN}`;
+}
+function connectorCount(items2) {
+  const ids = new Set(items2.filter((i) => i.type === "row").map((i) => i.row.rowObjId));
+  return items2.filter((i) => i.type === "row" && i.row.links.some((l) => ids.has(l))).length;
+}
+function nodeHeaderColor(mapping) {
+  const style = deproxy(get(mapping, "style"), mapping);
+  return style ? String(get(style, "headerColor") ?? "#1e3a8a") : "#1e3a8a";
+}
+const SLICE_MS = 12;
+let sliceStart = 0;
+const yieldToMain = () => {
+  const scheduler = globalThis.scheduler;
+  if (scheduler?.yield) return scheduler.yield();
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+};
+async function breathe() {
+  if (performance.now() - sliceStart < SLICE_MS) return;
+  await yieldToMain();
+  sliceStart = performance.now();
+}
+async function buildNodes(mappings, parentObj, index, portNodeMap, rowYMap, ctx, roots = []) {
+  const out = [];
+  for (const nm of mappings) {
+    if (truthy(get(nm, "group"))) {
+      if (!applies(nm, parentObj, ctx)) continue;
+      const groupChildren = await buildNodes(items(nm, "children"), parentObj, index, portNodeMap, rowYMap, ctx, roots);
+      if (groupChildren.length) {
+        out.push({
+          id: `${nodeId(parentObj)}::${String(get(nm, "name") ?? "group")}`,
+          labels: [{ text: String(get(nm, "groupLabel") ?? "") }],
+          children: groupChildren,
+          layoutOptions: { "elk.padding": `[top=${HEADER_H + 16},left=20,bottom=20,right=20]`, "elk.spacing.nodeNode": "80", "elk.layered.spacing.nodeNodeBetweenLayers": "100" }
+        });
+      }
+      continue;
+    }
+    const condition = get(nm, "condition");
+    const sc = deproxy(get(nm, "sourceClass"), nm);
+    const sourceClassName = sc ? String(get(sc, "name") ?? "") : "";
+    const rowsFrom = child(nm, "rowsFrom");
+    const objs = rowsFrom ? runQuery(rowsFrom, parentObj, ctx) : follow(parentObj, pathOf(nm, "from"));
+    for (let oi = 0; oi < objs.length; oi++) {
+      const obj = objs[oi];
+      if (obj !== parentObj && roots.includes(obj)) continue;
+      if (sourceClassName && obj.eClass().getName() !== sourceClassName) continue;
+      if (ctx.focus && !ctx.focus.has(obj) && !ctx.focusAncestors?.has(obj)) continue;
+      if (!applies(nm, obj, ctx)) continue;
+      if (condition && !evaluateBoolean(
+        { language: String(get(condition, "language") ?? ""), body: String(get(condition, "body") ?? "") },
+        obj
+      )) continue;
+      const id = nodeId(obj);
+      index.set(id, { obj, mapping: nm, ctx, note: readValue(ctx.note, obj, ctx) });
+      const view = resolveNodeView(obj, nm, ctx);
+      const childNodes = await buildNodes(items(nm, "children"), obj, index, portNodeMap, rowYMap, ctx, roots);
+      let bracketCount = 0;
+      if (!childNodes.length) {
+        const lay = layoutNode(view);
+        const seen = /* @__PURE__ */ new Set();
+        const rowIdCounts = /* @__PURE__ */ new Map();
+        for (const item of lay.items) {
+          if (item.type === "row" && item.row.rowObjId) {
+            rowIdCounts.set(item.row.rowObjId, (rowIdCounts.get(item.row.rowObjId) ?? 0) + 1);
+            if (!seen.has(item.row.rowObjId)) {
+              seen.add(item.row.rowObjId);
+              const portId = `${id}__port__${item.row.rowObjId}`;
+              const yCenter = HEADER_H + item.y + ROW_H / 2;
+              portNodeMap.set(portId, id);
+              rowYMap.set(portId, yCenter);
+            }
+          }
+        }
+        for (const c of rowIdCounts.values()) if (c >= 2) bracketCount++;
+        bracketCount += connectorCount(lay.items);
+      }
+      const bracketExtra = bracketCount > 0 ? 10 + bracketCount * 9 : 0;
+      if (childNodes.length) {
+        const own = {};
+        for (const opt of items(nm, "layoutOptions")) own[String(get(opt, "key"))] = String(get(opt, "value"));
+        out.push({
+          id,
+          labels: [{ text: view.title }],
+          children: childNodes,
+          layoutOptions: {
+            "elk.padding": `[top=${HEADER_H + 16},left=20,bottom=20,right=20]`,
+            "elk.spacing.nodeNode": "80",
+            "elk.layered.spacing.nodeNodeBetweenLayers": "100",
+            // At least as wide as its title, so the title stays inside the frame
+            "elk.nodeSize.constraints": "MINIMUM_SIZE",
+            "elk.nodeSize.minimum": `(${Math.ceil(computeNodeWidth(view))}, ${HEADER_H + 40})`,
+            ...own
+          }
+        });
+      } else {
+        const lay = layoutNode(view);
+        out.push({
+          id,
+          width: lay.width + bracketExtra,
+          // A node without compartments is its header alone - no empty body below it
+          height: HEADER_H + (view.compartments.length ? lay.height : 0),
+          labels: [{ text: view.title }]
+        });
+      }
+      await breathe();
+    }
+  }
+  return out;
+}
+async function interpret(model, rootOrRoots, preset, focus) {
+  const first = await interpretOnce(model, rootOrRoots, preset);
+  return first;
+}
+async function interpretOnce(model, rootOrRoots, preset, focus, hiddenRows) {
+  const roots = Array.isArray(rootOrRoots) ? rootOrRoots : [rootOrRoots];
+  const root = roots[0];
+  sliceStart = performance.now();
+  const ctx = createContext(model, root, preset);
+  ctx.hiddenRows = hiddenRows;
+  const index = /* @__PURE__ */ new Map();
+  const portNodeMap = /* @__PURE__ */ new Map();
+  const rowYMap = /* @__PURE__ */ new Map();
+  const children = [];
+  for (const r of roots) children.push(...await buildNodes(items(model, "nodes"), r, index, portNodeMap, rowYMap, ctx, roots));
+  const edges = [];
+  const edgeMeta = /* @__PURE__ */ new Map();
+  const usedPorts = /* @__PURE__ */ new Set();
+  const edgeMappings = items(model, "edges");
+  const undirected = /* @__PURE__ */ new Set();
+  const drawn = /* @__PURE__ */ new Set();
+  const endLabels = /* @__PURE__ */ new Set();
+  const drawnItself = (o, node) => {
+    if (!ctx.focus || !o || !node) return true;
+    return index.get(node)?.obj === o || portNodeMap.has(`${node}__port__${nodeId(o)}`);
+  };
+  for (const [mi, em] of edgeMappings.entries()) {
+    const lineStyle = attrText(em, "lineStyle").toUpperCase();
+    const sourceCardValue = child(em, "sourceCardinalityValue");
+    const targetCardValue = child(em, "targetCardinalityValue");
+    const sourcePath = pathOf(em, "sourcePath");
+    const targetPath = pathOf(em, "targetPath");
+    const labelFeature = featureOf(em, "labelFeature");
+    const kind = String(get(em, "kind") ?? "");
+    const sourceCardinality = String(get(em, "sourceCardinality") ?? "");
+    const targetCardinality = String(get(em, "targetCardinality") ?? "");
+    const sourceDecoration = String(get(em, "sourceDecoration") ?? "");
+    const targetDecoration = String(get(em, "targetDecoration") ?? "");
+    const edgeSC = deproxy(get(em, "sourceClass"), em);
+    const edgeSCName = edgeSC ? String(get(edgeSC, "name") ?? "") : "";
+    const edgeObjs = roots.flatMap((r) => follow(r, pathOf(em, "fromPath")));
+    for (let ei = 0; ei < edgeObjs.length; ei++) {
+      const e = edgeObjs[ei];
+      if (edgeSCName && e.eClass().getName() !== edgeSCName) continue;
+      if (!applies(em, e, ctx)) continue;
+      const sourceQuery = child(em, "sourceQuery");
+      const targetQuery = child(em, "targetQuery");
+      const srcObjs = sourceQuery ? runQuery(sourceQuery, e, ctx) : sourcePath.length ? follow(e, sourcePath) : [e];
+      const srcNode = nodeFor(srcObjs[0] ?? null, index, portNodeMap);
+      if (!srcNode) continue;
+      if (!drawnItself(srcObjs[0], srcNode)) continue;
+      const label = labelFeature ? readScalar(e, labelFeature) : "";
+      const rowPorts = srcObjs.map((o) => `${nodeFor(o, index, portNodeMap)}__port__${nodeId(o)}`).filter((p) => portNodeMap.has(p));
+      const fallback = `${srcNode}__port__${nodeId(e)}`;
+      const sourceRow = attrText(em, "sourceRow");
+      const namedRow = sourceRow ? `${srcNode}__port__${nodeId(srcObjs[0] ?? e)}::${sourceRow}` : "";
+      const ports = namedRow && portNodeMap.has(namedRow) ? [namedRow] : rowPorts.length ? rowPorts : [portNodeMap.has(fallback) ? fallback : ""];
+      const sourceCard = sourceCardValue ? readValue(sourceCardValue, e, ctx) : sourceCardinality;
+      const targetCard = targetCardValue ? readValue(targetCardValue, e, ctx) : targetCardinality;
+      const tgtObjs = targetQuery ? runQuery(targetQuery, e, ctx) : follow(e, targetPath);
+      const shown = (id) => {
+        if (!id) return false;
+        if (!ctx.focus) return true;
+        const o = index.get(id)?.obj;
+        return !!o && !(ctx.focusAncestors?.has(o) && !ctx.focus.has(o));
+      };
+      if (!shown(srcNode)) continue;
+      const tgtNodes = [];
+      const tgtRowObj = /* @__PURE__ */ new Map();
+      for (const t of tgtObjs) {
+        const node = nodeFor(t, index, portNodeMap);
+        if (!drawnItself(t, node) || !shown(node) || tgtNodes.includes(node)) continue;
+        tgtNodes.push(node);
+        tgtRowObj.set(node, t);
+      }
+      const sourceLabel = readValue(child(em, "sourceLabelValue"), e, ctx);
+      const targetLabel = readValue(child(em, "targetLabelValue"), e, ctx);
+      const srcDeco = child(em, "sourceDecorationValue") ? readValue(child(em, "sourceDecorationValue"), e, ctx) || "NONE" : sourceDecoration;
+      const tgtDeco = child(em, "targetDecorationValue") ? readValue(child(em, "targetDecorationValue"), e, ctx) || "NONE" : targetDecoration;
+      const noSymbol = (d) => !d || d === "NONE";
+      ports.forEach((portId, pi) => {
+        const fromNode = portId ? portNodeMap.get(portId) : srcNode;
+        tgtNodes.forEach((tgtNode, i) => {
+          if (noSymbol(srcDeco) && noSymbol(tgtDeco)) {
+            const pair = [fromNode, tgtNode].sort().join("|");
+            if (undirected.has(`${mi}:${pair}`)) return;
+            undirected.add(`${mi}:${pair}`);
+          }
+          const same = `${nodeId(e)}|${kind}|${srcNode}|${tgtNode}`;
+          if (drawn.has(same)) return;
+          drawn.add(same);
+          const id = `${nodeId(e)}#${mi}.${pi}.${i}`;
+          const usePort = !!portId && tgtNode !== fromNode;
+          if (usePort) usedPorts.add(portId);
+          const first = pi === 0 && i === 0;
+          edges.push({
+            id,
+            sources: [usePort ? portId : fromNode],
+            targets: [tgtNode],
+            labels: label && first ? [{ text: label, width: label.length * 6 + 4, height: 12 }] : []
+          });
+          edgeMeta.set(id, {
+            kind,
+            lineStyle,
+            color: attrText(em, "color"),
+            sourceCardinality: first ? sourceCard : "",
+            targetCardinality: first ? targetCard : "",
+            sourceDecoration: srcDeco,
+            targetDecoration: tgtDeco,
+            sourcePortY: usePort ? rowYMap.get(portId) : void 0,
+            targetPortY: tgtNode !== fromNode ? rowYMap.get(`${tgtNode}__port__${nodeId(tgtRowObj.get(tgtNode))}`) : void 0,
+            // A port is `<node>__port__<rowObjId>` - the row's object, or `<object>::<name>` for a named row
+            sourceRowId: usePort ? portId.split("__port__")[1] : void 0,
+            targetRowId: tgtNode !== fromNode ? nodeId(tgtRowObj.get(tgtNode)) : void 0,
+            sourceLabel: first ? sourceLabel : "",
+            targetLabel: first && targetLabel && !endLabels.has(`${tgtNode}:${targetLabel}`) ? (endLabels.add(`${tgtNode}:${targetLabel}`), targetLabel) : "",
+            note: readValue(ctx.note, e, ctx)
+          });
+        });
+      });
+      await breathe();
+    }
+  }
+  const elkNodeMap = /* @__PURE__ */ new Map();
+  function indexElkChildren(ch) {
+    for (const c of ch) {
+      elkNodeMap.set(c.id, c);
+      if (c.children) indexElkChildren(c.children);
+    }
+  }
+  indexElkChildren(children);
+  for (const pid of usedPorts) {
+    const nid = portNodeMap.get(pid);
+    const node = elkNodeMap.get(nid);
+    if (!node) continue;
+    const ports = node.ports ?? [];
+    ports.push({ id: pid, x: node.width ?? MIN_NODE_W, y: rowYMap.get(pid), width: 0, height: 0 });
+    node.ports = ports;
+    node.layoutOptions = { ...node.layoutOptions ?? {}, "elk.portConstraints": "FIXED_POS" };
+  }
+  const parentOf = /* @__PURE__ */ new Map();
+  const walkParents = (ch, parent) => {
+    for (const c of ch) {
+      parentOf.set(c.id, parent);
+      if (c.children) walkParents(c.children, c.id);
+    }
+  };
+  walkParents(children, null);
+  const chain = (id) => {
+    const out = [];
+    for (let p = parentOf.get(id) ?? null; p; p = parentOf.get(p) ?? null) out.push(p);
+    return out;
+  };
+  const rootEdges = [];
+  const lift = items(model, "layoutOptions").some((o) => String(get(o, "key")) === "gene.liftEdges" && String(get(o, "value")) === "true");
+  const lifted = /* @__PURE__ */ new Set();
+  const kept = [];
+  for (const edge of edges) {
+    const src = portNodeMap.get(edge.sources[0]) ?? edge.sources[0];
+    const tgt = edge.targets[0];
+    const srcChain = chain(src);
+    const tgtChain = new Set(chain(tgt));
+    if (srcChain.includes(tgt) || tgtChain.has(src)) {
+      edgeMeta.delete(edge.id);
+      continue;
+    }
+    kept.push(edge);
+    const topSrc = srcChain[srcChain.length - 1] ?? src;
+    const topTgt = [...tgtChain].pop() ?? tgt;
+    if (lift && topSrc !== topTgt) {
+      const id = `lift:${topSrc}->${topTgt}`;
+      if (!lifted.has(id) && !lifted.has(`lift:${topTgt}->${topSrc}`)) {
+        lifted.add(id);
+        rootEdges.push({ id, sources: [topSrc], targets: [topTgt] });
+      }
+      continue;
+    }
+    const lca = srcChain.find((p) => tgtChain.has(p) && p !== src && p !== tgt) ?? null;
+    const host = lca ? elkNodeMap.get(lca) : void 0;
+    if (host) (host.edges ??= []).push(edge);
+    else rootEdges.push(edge);
+  }
+  const layoutOptions = {};
+  for (const opt of items(model, "layoutOptions")) {
+    layoutOptions[String(get(opt, "key"))] = String(get(opt, "value"));
+  }
+  const unusedRows = /* @__PURE__ */ new Set();
+  for (const pid of portNodeMap.keys()) {
+    const rowObjId = pid.split("__port__")[1] ?? "";
+    if (rowObjId.includes("::") && !usedPorts.has(pid)) unusedRows.add(rowObjId);
+  }
+  const graph = { id: "root", layoutOptions, children, edges: rootEdges, ...lift ? { routeEdges: kept } : {} };
+  return { graph, index, edgeMeta, portNodeMap, unusedRows };
+}
+
+const elkWorkerUrl = "/elk-layout-worker.js";
+let sharedWorker = null;
+let workerRefCount = 0;
+const pendingLayouts = /* @__PURE__ */ new Map();
+let nextLayoutId = 0;
+function getWorker() {
+  if (!sharedWorker) {
+    sharedWorker = new Worker(elkWorkerUrl);
+    sharedWorker.onmessage = (e) => {
+      const { id, data, error } = e.data;
+      const pending = pendingLayouts.get(id);
+      if (!pending) return;
+      pendingLayouts.delete(id);
+      if (error) pending.reject(new Error(String(error)));
+      else pending.resolve(data);
+    };
+  }
+  workerRefCount++;
+  return sharedWorker;
+}
+function releaseWorker() {
+  workerRefCount--;
+  if (workerRefCount <= 0 && sharedWorker) {
+    sharedWorker.terminate();
+    sharedWorker = null;
+    workerRefCount = 0;
+  }
+}
+function layoutInWorker(graph) {
+  return new Promise((resolve, reject) => {
+    const id = nextLayoutId++;
+    pendingLayouts.set(id, { resolve, reject });
+    getWorker();
+    sharedWorker.postMessage({ cmd: "layout", id, graph });
+  });
+}
+const STRUCTURAL = /* @__PURE__ */ new Set([
+  NotificationType.ADD,
+  NotificationType.REMOVE,
+  NotificationType.ADD_MANY,
+  NotificationType.REMOVE_MANY
+]);
+function useElkLayout(model, root, preset, focus) {
+  const layoutVersion = ref(0);
+  const renderVersion = ref(0);
+  const layoutPending = ref(false);
+  const layoutError = ref("");
+  const laidOut = shallowRef(null);
+  const nodeIndex = shallowRef(/* @__PURE__ */ new Map());
+  const edgeMeta = shallowRef(/* @__PURE__ */ new Map());
+  const portNodeMap = shallowRef(/* @__PURE__ */ new Map());
+  let currentRoot = null;
+  let runId = 0;
+  getWorker();
+  class SyncAdapter extends EContentAdapter {
+    notifyChanged(notification) {
+      super.notifyChanged(notification);
+      if (notification.isTouch()) return;
+      if (STRUCTURAL.has(notification.getEventType())) layoutVersion.value++;
+      else renderVersion.value++;
+    }
+  }
+  const adapter = new SyncAdapter();
+  function attachAdapter(r) {
+    if (currentRoot) {
+      const notifier = currentRoot;
+      if (notifier.eAdapterRemove) notifier.eAdapterRemove(adapter);
+      else {
+        const a = notifier.eAdapters();
+        const i = a.indexOf(adapter);
+        if (i >= 0) a.splice(i, 1);
+      }
+    }
+    currentRoot = r;
+    if (r) {
+      r.eAdapterAdd(adapter);
+    }
+  }
+  let timer;
+  async function run() {
+    const thisRun = ++runId;
+    const m = model.value;
+    const r = root.value;
+    if (!m || !r || Array.isArray(r) && r.length === 0) {
+      laidOut.value = null;
+      layoutPending.value = false;
+      return;
+    }
+    layoutPending.value = true;
+    layoutError.value = "";
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (thisRun !== runId) return;
+    try {
+      const { graph, index, edgeMeta: meta, portNodeMap: ports } = await interpret(m, r, preset?.value, focus?.value);
+      if (thisRun !== runId) return;
+      nodeIndex.value = index;
+      edgeMeta.value = meta;
+      portNodeMap.value = ports;
+      const result = await layoutInWorker(graph);
+      if (thisRun !== runId) return;
+      laidOut.value = result;
+    } catch (e) {
+      if (thisRun !== runId) return;
+      console.error("[useElkLayout] Layout failed:", e);
+      laidOut.value = null;
+      layoutError.value = e instanceof Error ? e.message : String(e);
+    }
+    layoutPending.value = false;
+  }
+  watch(
+    [model, root, () => preset?.value, () => focus?.value],
+    () => {
+      const r = root.value;
+      attachAdapter(Array.isArray(r) ? r[0] ?? null : r);
+      layoutVersion.value++;
+    },
+    { immediate: true }
+  );
+  watch(
+    layoutVersion,
+    () => {
+      clearTimeout(timer);
+      timer = setTimeout(run, 80);
+    },
+    { immediate: true }
+  );
+  onBeforeUnmount(() => {
+    clearTimeout(timer);
+    attachAdapter(null);
+    releaseWorker();
+  });
+  return { laidOut, nodeIndex, edgeMeta, renderVersion, layoutVersion, portNodeMap, layoutPending, layoutError };
+}
+
+function usePanZoom() {
+  const view = reactive({ x: 0, y: 0, scale: 1 });
+  let isPanning = false;
+  let panStartX = 0;
+  let panStartY = 0;
+  let viewStartX = 0;
+  let viewStartY = 0;
+  function onWheel(e) {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.max(0.1, Math.min(5, view.scale * factor));
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    view.x = cx - (cx - view.x) * (newScale / view.scale);
+    view.y = cy - (cy - view.y) * (newScale / view.scale);
+    view.scale = newScale;
+  }
+  function onPanStart(e) {
+    if (e.button === 0 || e.button === 1) {
+      isPanning = true;
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      viewStartX = view.x;
+      viewStartY = view.y;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  }
+  function onPanMove(e) {
+    if (!isPanning) return;
+    view.x = viewStartX + (e.clientX - panStartX);
+    view.y = viewStartY + (e.clientY - panStartY);
+  }
+  function onPanEnd() {
+    isPanning = false;
+  }
+  function fitToContent(bbox, containerW, containerH) {
+    if (bbox.w <= 0 || bbox.h <= 0) return;
+    const pad = 20;
+    const scaleX = (containerW - pad * 2) / bbox.w;
+    const scaleY = (containerH - pad * 2) / bbox.h;
+    const scale = Math.min(scaleX, scaleY, 1.5);
+    view.scale = scale;
+    view.x = (containerW - bbox.w * scale) / 2 - bbox.x * scale;
+    view.y = (containerH - bbox.h * scale) / 2 - bbox.y * scale;
+  }
+  return { view, onWheel, onPanStart, onPanMove, onPanEnd, fitToContent };
+}
+
+const DEFAULT_OPTIONS = {
+  margin: 20,
+  bendPenalty: 50,
+  nudgeDistance: 10,
+  lineMargin: 10,
+  allowCrossings: true,
+  crossingPenalty: 100,
+  allowOverlap: false
+};
+
+function expandRect(rect, margin) {
+  return {
+    x: rect.x - margin,
+    y: rect.y - margin,
+    width: rect.width + 2 * margin,
+    height: rect.height + 2 * margin
+  };
+}
+function rectContains(rect, p) {
+  return p.x > rect.x && p.x < rect.x + rect.width && p.y > rect.y && p.y < rect.y + rect.height;
+}
+function rectCorners(rect) {
+  return [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y },
+    { x: rect.x + rect.width, y: rect.y + rect.height },
+    { x: rect.x, y: rect.y + rect.height }
+  ];
+}
+function portPosition(rect, side, offset) {
+  switch (side) {
+    case "top":
+      return { x: rect.x + rect.width * offset, y: rect.y };
+    case "bottom":
+      return { x: rect.x + rect.width * offset, y: rect.y + rect.height };
+    case "left":
+      return { x: rect.x, y: rect.y + rect.height * offset };
+    case "right":
+      return { x: rect.x + rect.width, y: rect.y + rect.height * offset };
+  }
+}
+
+function segmentOrientation(a, b) {
+  if (Math.abs(a.y - b.y) < 1e-9) return "horizontal";
+  if (Math.abs(a.x - b.x) < 1e-9) return "vertical";
+  return null;
+}
+function segmentIntersectsRect(p1, p2, rect) {
+  const minX = Math.min(p1.x, p2.x);
+  const maxX = Math.max(p1.x, p2.x);
+  const minY = Math.min(p1.y, p2.y);
+  const maxY = Math.max(p1.y, p2.y);
+  const rLeft = rect.x;
+  const rRight = rect.x + rect.width;
+  const rTop = rect.y;
+  const rBottom = rect.y + rect.height;
+  if (Math.abs(p1.y - p2.y) < 1e-9) {
+    const y = p1.y;
+    if (y <= rTop || y >= rBottom) return false;
+    if (maxX <= rLeft || minX >= rRight) return false;
+    return true;
+  }
+  if (Math.abs(p1.x - p2.x) < 1e-9) {
+    const x = p1.x;
+    if (x <= rLeft || x >= rRight) return false;
+    if (maxY <= rTop || minY >= rBottom) return false;
+    return true;
+  }
+  return false;
+}
+function segmentsCross(a1, a2, b1, b2) {
+  const orientA = segmentOrientation(a1, a2);
+  const orientB = segmentOrientation(b1, b2);
+  if (!orientA || !orientB || orientA === orientB) return false;
+  const [h1, h2] = orientA === "horizontal" ? [a1, a2] : [b1, b2];
+  const [v1, v2] = orientA === "vertical" ? [a1, a2] : [b1, b2];
+  const hY = h1.y;
+  const hMinX = Math.min(h1.x, h2.x);
+  const hMaxX = Math.max(h1.x, h2.x);
+  const vX = v1.x;
+  const vMinY = Math.min(v1.y, v2.y);
+  const vMaxY = Math.max(v1.y, v2.y);
+  return vX > hMinX && vX < hMaxX && hY > vMinY && hY < vMaxY;
+}
+function segmentsOverlap(a1, a2, b1, b2) {
+  const orientA = segmentOrientation(a1, a2);
+  const orientB = segmentOrientation(b1, b2);
+  if (!orientA || !orientB || orientA !== orientB) return false;
+  if (orientA === "horizontal") {
+    if (Math.abs(a1.y - b1.y) > 1e-9) return false;
+    const aMin = Math.min(a1.x, a2.x);
+    const aMax = Math.max(a1.x, a2.x);
+    const bMin = Math.min(b1.x, b2.x);
+    const bMax = Math.max(b1.x, b2.x);
+    return aMin < bMax && bMin < aMax;
+  } else {
+    if (Math.abs(a1.x - b1.x) > 1e-9) return false;
+    const aMin = Math.min(a1.y, a2.y);
+    const aMax = Math.max(a1.y, a2.y);
+    const bMin = Math.min(b1.y, b2.y);
+    const bMax = Math.max(b1.y, b2.y);
+    return aMin < bMax && bMin < aMax;
+  }
+}
+
+function pointEquals(a, b, epsilon = 1e-9) {
+  return Math.abs(a.x - b.x) < epsilon && Math.abs(a.y - b.y) < epsilon;
+}
+function manhattanDistance(a, b) {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+function collectCoordinates(expandedRects, portPoints) {
+  const xSet = /* @__PURE__ */ new Set();
+  const ySet = /* @__PURE__ */ new Set();
+  for (const rect of expandedRects) {
+    for (const corner of rectCorners(rect)) {
+      xSet.add(corner.x);
+      ySet.add(corner.y);
+    }
+  }
+  for (const p of portPoints) {
+    xSet.add(p.x);
+    ySet.add(p.y);
+  }
+  const xs = Array.from(xSet).sort((a, b) => a - b);
+  const ys = Array.from(ySet).sort((a, b) => a - b);
+  return { xs, ys };
+}
+
+function buildVisibilityGraph(expandedRects, portPoints, guideRects = []) {
+  const { xs, ys } = collectCoordinates([...expandedRects, ...guideRects], portPoints);
+  const points = [];
+  const adjacency = [];
+  for (const x of xs) {
+    for (const y of ys) {
+      const p = { x, y };
+      if (!isInsideAnyRect(p, expandedRects)) {
+        addPointInternal(p);
+      }
+    }
+  }
+  for (const pp of portPoints) {
+    ensurePoint(pp);
+  }
+  buildEdges();
+  function addPointInternal(p) {
+    const idx = points.length;
+    points.push(p);
+    adjacency.push([]);
+    return idx;
+  }
+  function ensurePoint(p) {
+    const existing = points.findIndex((q) => pointEquals(p, q));
+    if (existing >= 0) return existing;
+    return addPointInternal(p);
+  }
+  function isInsideAnyRect(p, rects) {
+    return rects.some((r) => rectContains(r, p));
+  }
+  function buildEdges() {
+    const byX = /* @__PURE__ */ new Map();
+    const byY = /* @__PURE__ */ new Map();
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const xKey = roundKey(p.x);
+      const yKey = roundKey(p.y);
+      if (!byX.has(xKey)) byX.set(xKey, []);
+      byX.get(xKey).push(i);
+      if (!byY.has(yKey)) byY.set(yKey, []);
+      byY.get(yKey).push(i);
+    }
+    for (const indices of byX.values()) {
+      indices.sort((a, b) => points[a].y - points[b].y);
+    }
+    for (const indices of byY.values()) {
+      indices.sort((a, b) => points[a].x - points[b].x);
+    }
+    for (const indices of byY.values()) {
+      for (let i = 0; i < indices.length - 1; i++) {
+        const a = indices[i];
+        const b = indices[i + 1];
+        if (isVisible(points[a], points[b], expandedRects)) {
+          const cost = Math.abs(points[b].x - points[a].x);
+          adjacency[a].push({ to: b, direction: "right", cost });
+          adjacency[b].push({ to: a, direction: "left", cost });
+        }
+      }
+    }
+    for (const indices of byX.values()) {
+      for (let i = 0; i < indices.length - 1; i++) {
+        const a = indices[i];
+        const b = indices[i + 1];
+        if (isVisible(points[a], points[b], expandedRects)) {
+          const cost = Math.abs(points[b].y - points[a].y);
+          adjacency[a].push({ to: b, direction: "down", cost });
+          adjacency[b].push({ to: a, direction: "up", cost });
+        }
+      }
+    }
+  }
+  return {
+    points,
+    neighbors(nodeIndex) {
+      return adjacency[nodeIndex] ?? [];
+    },
+    getPoint(nodeIndex) {
+      return points[nodeIndex];
+    },
+    findIndex(p) {
+      return points.findIndex((q) => pointEquals(p, q));
+    },
+    addPoint(p) {
+      const existing = points.findIndex((q) => pointEquals(p, q));
+      if (existing >= 0) return existing;
+      const idx = addPointInternal(p);
+      connectNewPoint(idx);
+      return idx;
+    }
+  };
+  function connectNewPoint(idx) {
+    const p = points[idx];
+    for (let j = 0; j < points.length; j++) {
+      if (j === idx) continue;
+      const q = points[j];
+      if (Math.abs(p.x - q.x) < 1e-9) {
+        if (isVisible(p, q, expandedRects)) {
+          const cost = Math.abs(q.y - p.y);
+          const dir = q.y > p.y ? "down" : "up";
+          adjacency[idx].push({ to: j, direction: dir, cost });
+          adjacency[j].push({
+            to: idx,
+            direction: dir === "down" ? "up" : "down",
+            cost
+          });
+        }
+      } else if (Math.abs(p.y - q.y) < 1e-9) {
+        if (isVisible(p, q, expandedRects)) {
+          const cost = Math.abs(q.x - p.x);
+          const dir = q.x > p.x ? "right" : "left";
+          adjacency[idx].push({ to: j, direction: dir, cost });
+          adjacency[j].push({
+            to: idx,
+            direction: dir === "right" ? "left" : "right",
+            cost
+          });
+        }
+      }
+    }
+  }
+}
+function roundKey(n) {
+  return Math.round(n * 1e6) / 1e6;
+}
+function isVisible(a, b, rects) {
+  return !rects.some((r) => segmentIntersectsRect(a, b, r));
+}
+
+class PriorityQueue {
+  heap = [];
+  get size() {
+    return this.heap.length;
+  }
+  push(item, priority) {
+    this.heap.push({ item, priority });
+    this.bubbleUp(this.heap.length - 1);
+  }
+  pop() {
+    if (this.heap.length === 0) return void 0;
+    const top = this.heap[0];
+    const last = this.heap.pop();
+    if (this.heap.length > 0) {
+      this.heap[0] = last;
+      this.sinkDown(0);
+    }
+    return top.item;
+  }
+  bubbleUp(i) {
+    while (i > 0) {
+      const parent = i - 1 >> 1;
+      if (this.heap[parent].priority <= this.heap[i].priority) break;
+      [this.heap[parent], this.heap[i]] = [this.heap[i], this.heap[parent]];
+      i = parent;
+    }
+  }
+  sinkDown(i) {
+    const n = this.heap.length;
+    while (true) {
+      let smallest = i;
+      const left = 2 * i + 1;
+      const right = 2 * i + 2;
+      if (left < n && this.heap[left].priority < this.heap[smallest].priority) {
+        smallest = left;
+      }
+      if (right < n && this.heap[right].priority < this.heap[smallest].priority) {
+        smallest = right;
+      }
+      if (smallest === i) break;
+      [this.heap[smallest], this.heap[i]] = [this.heap[i], this.heap[smallest]];
+      i = smallest;
+    }
+  }
+}
+
+function stateKey(s) {
+  return `${s.nodeIndex}:${s.direction ?? "none"}`;
+}
+function astar(graph, startIndex, endIndex, options) {
+  const target = graph.getPoint(endIndex);
+  const pq = new PriorityQueue();
+  const gScore = /* @__PURE__ */ new Map();
+  const cameFrom = /* @__PURE__ */ new Map();
+  const startState = { nodeIndex: startIndex, direction: null };
+  const startKey = stateKey(startState);
+  gScore.set(startKey, 0);
+  cameFrom.set(startKey, null);
+  pq.push(startState, manhattanDistance(graph.getPoint(startIndex), target));
+  while (pq.size > 0) {
+    const current = pq.pop();
+    const currentKey = stateKey(current);
+    const currentG = gScore.get(currentKey);
+    if (current.nodeIndex === endIndex) {
+      const path = [];
+      let state = current;
+      while (state !== null) {
+        path.push(state.nodeIndex);
+        state = cameFrom.get(stateKey(state)) ?? null;
+      }
+      path.reverse();
+      return path;
+    }
+    for (const edge of graph.neighbors(current.nodeIndex)) {
+      const bend = current.direction !== null && edge.direction !== current.direction ? options.bendPenalty : 0;
+      const tentativeG = currentG + edge.cost + bend;
+      const nextState = {
+        nodeIndex: edge.to,
+        direction: edge.direction
+      };
+      const nextKey = stateKey(nextState);
+      const existingG = gScore.get(nextKey);
+      if (existingG !== void 0 && tentativeG >= existingG) continue;
+      gScore.set(nextKey, tentativeG);
+      cameFrom.set(nextKey, current);
+      const h = manhattanDistance(graph.getPoint(edge.to), target);
+      pq.push(nextState, tentativeG + h);
+    }
+  }
+  return null;
+}
+
+function simplifyPath(points) {
+  if (points.length <= 2) return [...points];
+  const result = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const prev = result[result.length - 1];
+    const curr = points[i];
+    const next = points[i + 1];
+    const sameX = Math.abs(prev.x - curr.x) < 1e-9 && Math.abs(curr.x - next.x) < 1e-9;
+    const sameY = Math.abs(prev.y - curr.y) < 1e-9 && Math.abs(curr.y - next.y) < 1e-9;
+    if (!sameX && !sameY) {
+      result.push(curr);
+    }
+  }
+  result.push(points[points.length - 1]);
+  return result;
+}
+
+function nudgePaths(paths, nudgeDistance, lineMargin) {
+  const segments = collectSegments(paths);
+  const groups = groupOverlappingSegments(segments, Math.max(nudgeDistance, lineMargin));
+  const result = paths.map((p) => ({
+    ...p,
+    points: p.points.map((pt) => ({ ...pt }))
+  }));
+  for (const group of groups) {
+    if (group.length <= 1) continue;
+    const orientation = group[0].orientation;
+    const spacing = Math.max(nudgeDistance, lineMargin);
+    const laneList = [];
+    for (const seg of group) {
+      const own = paths[seg.pathIndex].groups ?? [];
+      const lane = laneList.find(
+        (l) => l[0].fixedCoord === seg.fixedCoord && l.some((o) => (paths[o.pathIndex].groups ?? []).some((g) => own.includes(g)))
+      );
+      if (lane) lane.push(seg);
+      else laneList.push([seg]);
+    }
+    if (laneList.length <= 1) continue;
+    const totalWidth = (laneList.length - 1) * spacing;
+    const center = laneList.reduce((sum, l) => sum + l[0].fixedCoord, 0) / laneList.length;
+    const startOffset = center - totalWidth / 2;
+    laneList.sort((a, b) => a[0].fixedCoord - b[0].fixedCoord);
+    for (let i = 0; i < laneList.length; i++) {
+      const newFixed = startOffset + i * spacing;
+      for (const seg of laneList[i]) {
+        const delta = newFixed - seg.fixedCoord;
+        if (Math.abs(delta) < 1e-9) continue;
+        const pathPoints = result[seg.pathIndex].points;
+        const p1 = pathPoints[seg.segIndex];
+        const p2 = pathPoints[seg.segIndex + 1];
+        if (orientation === "horizontal") {
+          p1.y += delta;
+          p2.y += delta;
+        } else {
+          p1.x += delta;
+          p2.x += delta;
+        }
+      }
+    }
+  }
+  return result;
+}
+function collectSegments(paths) {
+  const segments = [];
+  for (let pi = 0; pi < paths.length; pi++) {
+    const pts = paths[pi].points;
+    for (let si = 0; si < pts.length - 1; si++) {
+      const orient = segmentOrientation(pts[si], pts[si + 1]);
+      if (!orient) continue;
+      if (orient === "horizontal") {
+        segments.push({
+          pathIndex: pi,
+          segIndex: si,
+          orientation: orient,
+          fixedCoord: pts[si].y,
+          minVar: Math.min(pts[si].x, pts[si + 1].x),
+          maxVar: Math.max(pts[si].x, pts[si + 1].x)
+        });
+      } else {
+        segments.push({
+          pathIndex: pi,
+          segIndex: si,
+          orientation: orient,
+          fixedCoord: pts[si].x,
+          minVar: Math.min(pts[si].y, pts[si + 1].y),
+          maxVar: Math.max(pts[si].y, pts[si + 1].y)
+        });
+      }
+    }
+  }
+  return segments;
+}
+function groupOverlappingSegments(segments, near) {
+  const groups = [];
+  const used = /* @__PURE__ */ new Set();
+  for (let i = 0; i < segments.length; i++) {
+    if (used.has(i)) continue;
+    const group = [segments[i]];
+    used.add(i);
+    for (let j = i + 1; j < segments.length; j++) {
+      if (used.has(j)) continue;
+      if (segmentsAreParallelAndOverlapping(segments[i], segments[j], near)) {
+        group.push(segments[j]);
+        used.add(j);
+      }
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+function segmentsAreParallelAndOverlapping(a, b, near = 0) {
+  if (a.orientation !== b.orientation) return false;
+  if (Math.abs(a.fixedCoord - b.fixedCoord) > Math.max(1e-9, near - 1e-6)) return false;
+  return a.minVar < b.maxVar && b.minVar < a.maxVar;
+}
+
+function mergeBundles(paths, obstacles, maxGap, portStub, zones = [], allowedZones = /* @__PURE__ */ new Map()) {
+  const result = paths.map((p) => ({ ...p, points: p.points.map((pt) => ({ ...pt })) }));
+  const shareGroup = (a, b) => !!a.groups?.some((g) => b.groups?.includes(g));
+  const vertical = (p, q) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) > 1e-6;
+  const horizontal = (p, q) => Math.abs(p.y - q.y) < 1e-6 && Math.abs(p.x - q.x) > 1e-6;
+  const holds = (r, p) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+  const segmentsClear = (pts, from, to, connectionId) => {
+    const n = pts.length;
+    const allowed = connectionId ? allowedZones.get(connectionId) ?? [] : null;
+    for (let k = from; k <= to; k++) {
+      if (allowed) {
+        for (const z of zones) {
+          if (!allowed.includes(z.id) && segmentIntersectsRect(pts[k], pts[k + 1], z.rect)) return false;
+        }
+      }
+      for (const r of obstacles) {
+        if (k === 0 && holds(r, pts[0]) || k === n - 2 && holds(r, pts[n - 1])) continue;
+        if (segmentIntersectsRect(pts[k], pts[k + 1], r)) return false;
+      }
+    }
+    return true;
+  };
+  const tryMove = (a, si, isVertical, to) => {
+    const pts = a.points;
+    const n = pts.length;
+    if (si <= 0 || si >= n - 2) return false;
+    const moved = pts.map((pt) => ({ ...pt }));
+    for (const k of [si, si + 1]) {
+      if (isVertical) moved[k].x = to;
+      else moved[k].y = to;
+    }
+    const first = Math.hypot(moved[1].x - moved[0].x, moved[1].y - moved[0].y);
+    const last = Math.hypot(moved[n - 1].x - moved[n - 2].x, moved[n - 1].y - moved[n - 2].y);
+    if (first < portStub || last < portStub) return false;
+    const sameWay = (k) => Math.sign(moved[k + 1].x - moved[k].x) === Math.sign(pts[k + 1].x - pts[k].x) && Math.sign(moved[k + 1].y - moved[k].y) === Math.sign(pts[k + 1].y - pts[k].y);
+    if (!sameWay(0) || !sameWay(n - 2)) return false;
+    if (!segmentsClear(moved, Math.max(0, si - 1), Math.min(n - 2, si + 1), a.connectionId)) return false;
+    a.points = moved;
+    return true;
+  };
+  const near = (p, q) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6;
+  const liftJoin = (a, b) => {
+    for (let ia = 2; ia < a.points.length; ia++) {
+      const J = a.points[ia];
+      const ib = b.points.findIndex((p, k) => k >= 2 && near(p, J));
+      if (ib < 0) continue;
+      const A1 = a.points[ia - 1], A0 = a.points[ia - 2];
+      const B1 = b.points[ib - 1], B0 = b.points[ib - 2];
+      if (!horizontal(A1, J) || !horizontal(B1, J) || Math.abs(A1.y - B1.y) > 1e-6) continue;
+      if ((A1.x - J.x) * (B1.x - J.x) >= 0) continue;
+      if (!vertical(A0, A1) || !vertical(B0, B1) || A0.y >= A1.y || B0.y >= B1.y) continue;
+      if (ia - 2 < 1 || ib - 2 < 1) continue;
+      const y = J.y;
+      const lifted = Math.max(A0.y, B0.y) + 1e-4;
+      if (lifted >= y - 1) continue;
+      const top = Math.max(A0.y, B0.y);
+      const newA = [...a.points.slice(0, ia - 1), { x: A0.x, y: top }, { x: J.x, y: top }, ...a.points.slice(ia)];
+      const newB = [...b.points.slice(0, ib - 1), { x: B0.x, y: top }, { x: J.x, y: top }, ...b.points.slice(ib)];
+      if (!segmentsClear(newA, Math.max(0, ia - 3), Math.min(newA.length - 2, ia + 1), a.connectionId)) continue;
+      if (!segmentsClear(newB, Math.max(0, ib - 3), Math.min(newB.length - 2, ib + 1), b.connectionId)) continue;
+      const oldA = [A0, A1, J].map((p) => ({ ...p }));
+      const oldB = [B0, B1, J].map((p) => ({ ...p }));
+      for (const c of result) {
+        for (const [o0, o1, oj] of [oldA, oldB]) {
+          const k = c.points.findIndex((p, m) => m >= 1 && near(p, o1) && near(c.points[m + 1] ?? p, oj) && near(c.points[m - 1], o0));
+          if (k < 0) continue;
+          const pts = [...c.points.slice(0, k), { x: o0.x, y: top }, { x: oj.x, y: top }, ...c.points.slice(k + 1)];
+          c.points = simplifyPath(pts.filter((p, m, arr) => m === 0 || !near(p, arr[m - 1])));
+        }
+      }
+      return true;
+    }
+    return false;
+  };
+  for (let round = 0; round < 4; round++) {
+    let changed = false;
+    for (let i = 0; i < result.length; i++) {
+      for (let j = 0; j < result.length; j++) {
+        if (i === j || !shareGroup(result[i], result[j])) continue;
+        const a = result[i];
+        const b = result[j];
+        for (let si = 1; si < a.points.length - 2; si++) {
+          const p1 = a.points[si];
+          const p2 = a.points[si + 1];
+          const isVertical = vertical(p1, p2);
+          if (!isVertical && !horizontal(p1, p2)) continue;
+          for (let sj = 0; sj < b.points.length - 1; sj++) {
+            const q1 = b.points[sj];
+            const q2 = b.points[sj + 1];
+            if (isVertical ? !vertical(q1, q2) : !horizontal(q1, q2)) continue;
+            const fa = isVertical ? p1.x : p1.y;
+            const fb = isVertical ? q1.x : q1.y;
+            const gap = Math.abs(fa - fb);
+            if (gap < 0.5 || gap > maxGap) continue;
+            const [a0, a1] = isVertical ? [Math.min(p1.y, p2.y), Math.max(p1.y, p2.y)] : [Math.min(p1.x, p2.x), Math.max(p1.x, p2.x)];
+            const [b0, b1] = isVertical ? [Math.min(q1.y, q2.y), Math.max(q1.y, q2.y)] : [Math.min(q1.x, q2.x), Math.max(q1.x, q2.x)];
+            if (a0 >= b1 || b0 >= a1) continue;
+            if (tryMove(a, si, isVertical, fb)) {
+              a.points = simplifyPath(a.points);
+              changed = true;
+              break;
+            }
+          }
+          if (changed) break;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  for (let round = 0; round < 4; round++) {
+    let changed = false;
+    for (let i = 0; i < result.length && !changed; i++) {
+      for (let j = i + 1; j < result.length && !changed; j++) {
+        if (shareGroup(result[i], result[j]) && liftJoin(result[i], result[j])) changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return result;
+}
+
+function projectPort(pos, side, margin) {
+  switch (side) {
+    case "top":
+      return { x: pos.x, y: pos.y - margin };
+    case "bottom":
+      return { x: pos.x, y: pos.y + margin };
+    case "left":
+      return { x: pos.x - margin, y: pos.y };
+    case "right":
+      return { x: pos.x + margin, y: pos.y };
+  }
+}
+const MERGE_GAP = 120;
+class OrthogonalRouter {
+  options;
+  nodes = /* @__PURE__ */ new Map();
+  connections = /* @__PURE__ */ new Map();
+  zones = /* @__PURE__ */ new Map();
+  constructor(options) {
+    this.options = { ...DEFAULT_OPTIONS, ...options };
+  }
+  addNode(node) {
+    this.nodes.set(node.id, node);
+  }
+  removeNode(nodeId) {
+    this.nodes.delete(nodeId);
+  }
+  updateNode(nodeId, rect) {
+    const node = this.nodes.get(nodeId);
+    if (node) {
+      node.rect = rect;
+    }
+  }
+  addZone(zone) {
+    this.zones.set(zone.id, zone);
+  }
+  addConnection(conn) {
+    this.connections.set(conn.id, conn);
+  }
+  removeConnection(connectionId) {
+    this.connections.delete(connectionId);
+  }
+  getNodes() {
+    return Array.from(this.nodes.values());
+  }
+  getConnections() {
+    return Array.from(this.connections.values());
+  }
+  route() {
+    const paths = [];
+    const errors = [];
+    const { margin, bendPenalty, allowCrossings, crossingPenalty, allowOverlap, nudgeDistance, lineMargin, portStub, arrowGuard } = this.options;
+    const portInfo = /* @__PURE__ */ new Map();
+    for (const node of this.nodes.values()) {
+      for (const port of node.ports) {
+        const pos = portPosition(node.rect, port.side, port.offset);
+        const projected = projectPort(pos, port.side, Math.max(margin, port.stub ?? portStub ?? 0));
+        portInfo.set(port.id, { pos, projected, side: port.side, ownStub: port.stub != null });
+      }
+    }
+    const expandedRects = [];
+    for (const node of this.nodes.values()) {
+      expandedRects.push(expandRect(node.rect, margin));
+    }
+    const allProjectedPoints = Array.from(portInfo.values()).map(
+      (p) => p.projected
+    );
+    const zoneRects = Array.from(this.zones.values()).map((z) => ({ id: z.id, rect: expandRect(z.rect, margin) }));
+    const graph = buildVisibilityGraph(expandedRects, allProjectedPoints, zoneRects.map((z) => z.rect));
+    const routedSegments = [];
+    let currentGroups = [];
+    let closedZones = [];
+    const guards = [];
+    if (arrowGuard) {
+      const targets = new Set(Array.from(this.connections.values()).map((c) => c.targetPortId));
+      for (const id of targets) {
+        const info = portInfo.get(id);
+        if (!info || info.ownStub) continue;
+        const { pos, projected } = info;
+        const x0 = Math.min(pos.x, projected.x), x1 = Math.max(pos.x, projected.x);
+        const y0 = Math.min(pos.y, projected.y), y1 = Math.max(pos.y, projected.y);
+        const vertical = Math.abs(pos.x - projected.x) < 1e-6;
+        guards.push({
+          portId: id,
+          rect: vertical ? { x: x0 - arrowGuard, y: y0, width: x1 - x0 + 2 * arrowGuard, height: y1 - y0 } : { x: x0, y: y0 - arrowGuard, width: x1 - x0, height: y1 - y0 + 2 * arrowGuard }
+        });
+      }
+    }
+    let currentTarget = "";
+    let startPoint = null;
+    let startDir = { x: 0, y: 0 };
+    let openZones = [];
+    const crossed = /* @__PURE__ */ new Set();
+    let openZoneIds = [];
+    const ZONE_BORDER_PENALTY = 300;
+    const inside = (p, r) => p.x > r.x && p.x < r.x + r.width && p.y > r.y && p.y < r.y + r.height;
+    const bundledWith = (seg) => currentGroups.length > 0 && !!seg.groups?.some((g) => currentGroups.includes(g));
+    const BUNDLE_FACTOR = 0.05;
+    const wrappedGraph = {
+      getPoint: (i) => graph.getPoint(i),
+      neighbors: (i) => {
+        const edges = graph.neighbors(i);
+        if (routedSegments.length === 0 && closedZones.length === 0 && guards.length === 0 && !startPoint) return edges;
+        return edges.filter((edge) => {
+          const p1 = graph.getPoint(i);
+          const p2 = graph.getPoint(edge.to);
+          for (const zone of closedZones) {
+            if (segmentIntersectsRect(p1, p2, zone)) return false;
+          }
+          if (startPoint && Math.abs(p1.x - startPoint.x) < 1e-6 && Math.abs(p1.y - startPoint.y) < 1e-6) {
+            const dx = Math.sign(p2.x - p1.x), dy = Math.sign(p2.y - p1.y);
+            if (dx === -startDir.x && dy === -startDir.y) return false;
+          }
+          for (const g of guards) {
+            if (g.portId !== currentTarget && segmentIntersectsRect(p1, p2, g.rect)) return false;
+          }
+          for (let zi = 0; zi < openZones.length; zi++) {
+            const zone = openZones[zi];
+            if (inside(p1, zone) === inside(p2, zone)) continue;
+            if (!currentGroups.some((g) => crossed.has(`${g}|${openZoneIds[zi]}`))) continue;
+            const onBundle = routedSegments.some((seg) => bundledWith(seg) && segmentsOverlap(p1, p2, seg.p1, seg.p2));
+            if (!onBundle) return false;
+          }
+          if (!allowOverlap) {
+            for (const seg of routedSegments) {
+              if (bundledWith(seg)) continue;
+              if (segmentsOverlap(p1, p2, seg.p1, seg.p2)) {
+                return false;
+              }
+            }
+          }
+          if (!allowCrossings) {
+            for (const seg of routedSegments) {
+              if (bundledWith(seg)) continue;
+              if (segmentsCross(p1, p2, seg.p1, seg.p2)) {
+                return false;
+              }
+            }
+          }
+          return true;
+        }).map((edge) => {
+          if (routedSegments.length === 0 && openZones.length === 0) return edge;
+          const p1 = graph.getPoint(i);
+          const p2 = graph.getPoint(edge.to);
+          let extraCost = 0;
+          let bundled2 = false;
+          for (const seg of routedSegments) {
+            if (bundledWith(seg)) {
+              if (segmentsOverlap(p1, p2, seg.p1, seg.p2)) bundled2 = true;
+              continue;
+            }
+            if (allowCrossings && segmentsCross(p1, p2, seg.p1, seg.p2)) {
+              extraCost += crossingPenalty;
+            }
+          }
+          if (!bundled2) {
+            for (const zone of openZones) {
+              if (inside(p1, zone) !== inside(p2, zone)) extraCost += ZONE_BORDER_PENALTY;
+            }
+          }
+          const cost = (bundled2 ? edge.cost * BUNDLE_FACTOR : edge.cost) + extraCost;
+          return cost !== edge.cost ? { ...edge, cost } : edge;
+        });
+      }
+    };
+    const byConn = /* @__PURE__ */ new Map();
+    const rebuild = (without) => {
+      routedSegments.length = 0;
+      crossed.clear();
+      for (const [id, r] of byConn) {
+        if (id === without) continue;
+        routedSegments.push(...r.segments);
+        for (const c of r.crossings) crossed.add(c);
+      }
+    };
+    const routeOne = (conn) => {
+      const source = portInfo.get(conn.sourcePortId);
+      if (!source) return `Port not found: ${conn.sourcePortId}`;
+      const startIdx = graph.findIndex(source.projected);
+      if (startIdx < 0) return "Source port position not in visibility graph";
+      startPoint = source.projected;
+      startDir = { x: Math.sign(source.projected.x - source.pos.x), y: Math.sign(source.projected.y - source.pos.y) };
+      const targetPortIds = [
+        conn.targetPortId,
+        ...conn.alternativeTargetPortIds ?? []
+      ];
+      currentGroups = conn.groups ?? [];
+      currentTarget = conn.targetPortId;
+      closedZones = zoneRects.filter((z) => !(conn.zones ?? []).includes(z.id)).map((z) => z.rect);
+      const open = zoneRects.filter((z) => (conn.zones ?? []).includes(z.id));
+      openZones = open.map((z) => z.rect);
+      openZoneIds = open.map((z) => z.id);
+      for (const targetPortId of targetPortIds) {
+        const target = portInfo.get(targetPortId);
+        if (!target) continue;
+        const endIdx = graph.findIndex(target.projected);
+        if (endIdx < 0) continue;
+        const pathIndices = astar(wrappedGraph, startIdx, endIdx, { bendPenalty });
+        if (!pathIndices) continue;
+        const rawPoints = pathIndices.map((i) => graph.getPoint(i));
+        const fullPath = [source.pos, ...rawPoints, target.pos];
+        const simplified = simplifyPath(fullPath);
+        const segments = [];
+        const crossings = [];
+        for (let i = 0; i < simplified.length - 1; i++) {
+          segments.push({ p1: simplified[i], p2: simplified[i + 1], groups: conn.groups });
+          for (let zi = 0; zi < openZones.length; zi++) {
+            if (inside(simplified[i], openZones[zi]) !== inside(simplified[i + 1], openZones[zi])) {
+              for (const g of conn.groups ?? []) crossings.push(`${g}|${openZoneIds[zi]}`);
+            }
+          }
+        }
+        return {
+          path: { connectionId: conn.id, points: simplified, targetPortId, groups: conn.groups },
+          segments,
+          crossings
+        };
+      }
+      return "No path found to any target port";
+    };
+    for (const conn of this.connections.values()) {
+      const r = routeOne(conn);
+      if (typeof r === "string") {
+        errors.push({ connectionId: conn.id, message: r });
+        continue;
+      }
+      byConn.set(conn.id, r);
+      routedSegments.push(...r.segments);
+      for (const c of r.crossings) crossed.add(c);
+    }
+    const bundled = Array.from(this.connections.values()).filter((c) => (c.groups?.length ?? 0) > 0 && byConn.has(c.id));
+    if (bundled.length > 1) {
+      for (const conn of bundled) {
+        const before = byConn.get(conn.id);
+        rebuild(conn.id);
+        const r = routeOne(conn);
+        if (typeof r !== "string") byConn.set(conn.id, r);
+        else byConn.set(conn.id, before);
+      }
+      rebuild();
+    }
+    for (const conn of this.connections.values()) {
+      const r = byConn.get(conn.id);
+      if (r) paths.push(r.path);
+    }
+    const merged = mergeBundles(
+      paths,
+      Array.from(this.nodes.values()).map((n) => expandRect(n.rect, Math.min(margin, 4))),
+      MERGE_GAP,
+      portStub ?? 0,
+      zoneRects,
+      new Map(Array.from(this.connections.values()).map((c) => [c.id, c.zones ?? []]))
+    );
+    const nudgedPaths = nudgePaths(merged, nudgeDistance, lineMargin);
+    return {
+      paths: nudgedPaths,
+      errors: errors.length > 0 ? errors : void 0
+    };
+  }
+}
+
+const INHERITANCE_STUB = 32;
+function stubFor(edge) {
+  return edge.kind === "INHERITANCE" ? INHERITANCE_STUB : void 0;
+}
+const HEADER_HEIGHT = 34;
+function routeAllEdges(nodes, edges, options = {}) {
+  const margin = options.margin ?? (edges.some((e) => e.entryTop) ? 8 : 20);
+  const nodeMap = /* @__PURE__ */ new Map();
+  for (const n of nodes) nodeMap.set(n.id, n);
+  const isContainer = /* @__PURE__ */ new Set();
+  for (const n of nodes) {
+    if (n.parentId) isContainer.add(n.parentId);
+  }
+  function getAncestors(nodeId) {
+    const anc = /* @__PURE__ */ new Set();
+    let cur = nodeMap.get(nodeId);
+    while (cur?.parentId) {
+      anc.add(cur.parentId);
+      cur = nodeMap.get(cur.parentId);
+    }
+    return anc;
+  }
+  const globalPermeable = /* @__PURE__ */ new Set();
+  for (const edge of edges) {
+    const srcAnc = getAncestors(edge.srcId);
+    const tgtAnc = getAncestors(edge.tgtId);
+    for (const a of srcAnc) globalPermeable.add(a);
+    for (const a of tgtAnc) globalPermeable.add(a);
+    globalPermeable.add(edge.srcId);
+    globalPermeable.add(edge.tgtId);
+  }
+  const router = new OrthogonalRouter({
+    margin,
+    // Straight out of and into a port for twice an arrow head (11px) before the first bend
+    portStub: 24,
+    // Room around an arrow: an arrow's width (11px) on either side
+    arrowGuard: edges.some((e) => e.entryTop) ? 11 : 0,
+    // Coming in from above: few bends (inside the frames too)
+    bendPenalty: edges.some((e) => e.entryTop) ? 150 : 50,
+    allowCrossings: true,
+    crossingPenalty: 100,
+    allowOverlap: false,
+    // Lines that are not bundled keep 8px apart
+    nudgeDistance: 8,
+    lineMargin: 8
+  });
+  const addedNodes = /* @__PURE__ */ new Set();
+  for (const n of nodes) {
+    if (globalPermeable.has(n.id)) continue;
+    router.addNode({
+      id: n.id,
+      rect: { x: n.x, y: n.y, width: n.w, height: n.h },
+      ports: []
+    });
+    addedNodes.add(n.id);
+  }
+  for (const n of nodes) {
+    if (globalPermeable.has(n.id) && isContainer.has(n.id)) {
+      const hdrId = n.id + "__hdr";
+      router.addNode({
+        id: hdrId,
+        rect: { x: n.x, y: n.y, width: n.w, height: HEADER_HEIGHT },
+        ports: []
+      });
+      addedNodes.add(hdrId);
+    }
+  }
+  const nodePortsMap = /* @__PURE__ */ new Map();
+  const edgesByTarget = /* @__PURE__ */ new Map();
+  for (const edge of edges) {
+    if (!nodeMap.get(edge.srcId) || !nodeMap.get(edge.tgtId)) continue;
+    if (!edgesByTarget.has(edge.tgtId)) edgesByTarget.set(edge.tgtId, []);
+    edgesByTarget.get(edge.tgtId).push(edge.id);
+  }
+  const topGroups = /* @__PURE__ */ new Map();
+  for (const edge of edges) {
+    if (!edge.entryTop || edge.targetPortY != null) continue;
+    const list = topGroups.get(edge.tgtId) ?? [];
+    const g = edge.group ?? edge.id;
+    if (!list.includes(g)) list.push(g);
+    topGroups.set(edge.tgtId, list);
+  }
+  const sharedPorts = /* @__PURE__ */ new Set();
+  const sideGroups = /* @__PURE__ */ new Map();
+  if (edges.some((e) => e.entryTop)) {
+    for (const n of nodes) if (isContainer.has(n.id)) router.addZone({ id: n.id, rect: { x: n.x, y: n.y, width: n.w, height: n.h } });
+  }
+  const gatherings = /* @__PURE__ */ new Map();
+  {
+    const byTarget = /* @__PURE__ */ new Map();
+    for (const edge of edges) {
+      const tgt = nodeMap.get(edge.tgtId);
+      const tgtFrame = tgt?.parentId;
+      if (!edge.entryTop || edge.targetPortY != null || !tgt || !tgtFrame || nodeMap.get(edge.srcId)?.parentId === tgtFrame) continue;
+      const key = `${edge.tgtId}|${edge.group ?? edge.id}`;
+      byTarget.set(key, [...byTarget.get(key) ?? [], edge]);
+    }
+    for (const [key, list] of byTarget) {
+      const frames = new Set(list.map((e) => nodeMap.get(e.srcId)?.parentId ?? e.srcId));
+      if (frames.size < 2) continue;
+      const tgt = nodeMap.get(list[0].tgtId);
+      const frame = nodeMap.get(tgt.parentId);
+      if (!frame) continue;
+      const leftCount = list.filter((e) => {
+        const s = nodeMap.get(e.srcId);
+        return s.x + s.w / 2 < frame.x + frame.w / 2;
+      }).length;
+      const side = leftCount * 2 >= list.length ? "left" : "right";
+      gatherings.set(key, {
+        id: `gather__${key}`,
+        tgtId: tgt.id,
+        group: list[0].group ?? list[0].id,
+        x: side === "left" ? frame.x - 16 : frame.x + frame.w + 16,
+        y: tgt.y - 32,
+        side,
+        edges: list
+      });
+    }
+  }
+  const beyond = (g, x) => g.side === "right" ? x - g.x : g.x - x;
+  const THRU_MIN = 32;
+  const gatherPort = (g, x) => beyond(g, x) > THRU_MIN ? `${g.id}__thru` : `${g.id}__in`;
+  const gatheringOf = (e) => {
+    const g = gatherings.get(`${e.tgtId}|${e.group ?? e.id}`);
+    return g && g.edges.includes(e) ? g : null;
+  };
+  const gatheredOut = /* @__PURE__ */ new Set();
+  const rowLeft = /* @__PURE__ */ new Map();
+  const sideKey = (e) => `${nodeMap.get(e.srcId)?.parentId ?? e.srcId}@${e.group ?? ""}`;
+  for (const edge of edges) {
+    const src = nodeMap.get(edge.srcId);
+    const tgt = nodeMap.get(edge.tgtId);
+    if (!edge.entryTop || edge.sourcePortY == null || !src || !tgt) continue;
+    const key = sideKey(edge);
+    const tx = gatheringOf(edge)?.x ?? tgt.x + tgt.w / 2;
+    const left = tx < src.x ? 1 : tx > src.x + src.w ? -1 : 0;
+    rowLeft.set(key, (rowLeft.get(key) ?? 0) + left);
+  }
+  const exits = /* @__PURE__ */ new Map();
+  const lanes = /* @__PURE__ */ new Map();
+  {
+    const byFrame = /* @__PURE__ */ new Map();
+    for (const edge of edges) {
+      const src = nodeMap.get(edge.srcId);
+      const frameId = src?.parentId;
+      if (!edge.entryTop || edge.targetPortY != null || edge.sourcePortY == null || !src || !frameId) continue;
+      if (getAncestors(edge.tgtId).has(frameId)) continue;
+      const key = sideKey(edge);
+      byFrame.set(key, [...byFrame.get(key) ?? [], edge]);
+    }
+    for (const [key, list] of byFrame) {
+      if (new Set(list.map((e) => `${e.srcId}|${e.sourcePortY}`)).size < 2) continue;
+      const frame = nodeMap.get(nodeMap.get(list[0].srcId).parentId);
+      if (!frame) continue;
+      const side = (rowLeft.get(key) ?? 0) > 0 ? "left" : "right";
+      const children = nodes.filter((n) => n.parentId === frame.id);
+      const lane = lanes.get(`${frame.id}@${side}`) ?? 0;
+      lanes.set(`${frame.id}@${side}`, lane + 1);
+      const x = side === "left" ? Math.max(frame.x + 6, Math.min(...children.map((n) => n.x)) - 24 - lane * 20) : Math.min(frame.x + frame.w - 6, Math.max(...children.map((n) => n.x + n.w)) + 24 + lane * 20);
+      const below = list.every((e) => (gatheringOf(e)?.y ?? nodeMap.get(e.tgtId).y) > frame.y + frame.h);
+      const lowest = Math.max(...list.map((e) => nodeMap.get(e.srcId).y + e.sourcePortY));
+      const y = below ? frame.y + frame.h - 6 : Math.min(lowest + 16, frame.y + frame.h - 6);
+      exits.set(key, { id: `exit__${key}`, x, y, side, out: below ? "bottom" : side, stub: below ? frame.y + frame.h - y + 16 : 0, edges: list });
+    }
+    for (const x of exits.values()) {
+      router.addNode({
+        id: x.id,
+        rect: { x: x.x - 1, y: x.y - 1, width: 2, height: 2 },
+        ports: [
+          { id: `${x.id}__in`, nodeId: x.id, side: "top", offset: 0.5, stub: 0 },
+          { id: `${x.id}__out`, nodeId: x.id, side: x.out, offset: 0.5, stub: x.stub }
+        ]
+      });
+      addedNodes.add(x.id);
+    }
+  }
+  const exitOf = (e) => {
+    const x = exits.get(sideKey(e));
+    return x && x.edges.includes(e) ? x : null;
+  };
+  for (const g of gatherings.values()) {
+    const from = g.edges.map((e) => exitOf(e)?.x ?? nodeMap.get(e.srcId).x + nodeMap.get(e.srcId).w / 2);
+    const thru = from.map((x) => beyond(g, x)).filter((d) => d > THRU_MIN);
+    router.addNode({
+      id: g.id,
+      rect: { x: g.x - 1, y: g.y - 1, width: 2, height: 2 },
+      ports: [
+        { id: `${g.id}__in`, nodeId: g.id, side: "top", offset: 0.5, stub: 0 },
+        { id: `${g.id}__out`, nodeId: g.id, side: g.side === "left" ? "right" : "left", offset: 0.5, stub: 0 },
+        { id: `${g.id}__thru`, nodeId: g.id, side: g.side, offset: 0.5, stub: thru.length ? Math.min(...thru) - 1 : 0 }
+      ]
+    });
+    addedNodes.add(g.id);
+  }
+  const exitedOut = /* @__PURE__ */ new Set();
+  for (const edge of edges) {
+    const src = nodeMap.get(edge.srcId);
+    const tgt = nodeMap.get(edge.tgtId);
+    if (!src || !tgt) continue;
+    const toLeft = !!edge.entryTop && (rowLeft.get(sideKey(edge)) ?? 0) > 0;
+    const horizontals = toLeft ? ["left", "right"] : ["right", "left"];
+    const below = tgt.y >= src.y + src.h;
+    const srcSide = edge.sourcePortY != null ? toLeft ? "left" : "right" : edge.entryTop ? freeSide(src, tgt, nodes, margin, below ? ["bottom", ...horizontals, "top"] : [...horizontals, "bottom", "top"]) : freeSide(src, tgt, nodes, margin);
+    const rowKey = `${edge.srcId}__row__${edge.sourcePortY ?? "node"}__${srcSide}__${edge.group ?? ""}`;
+    const srcPortId = edge.entryTop ? rowKey : `${edge.id}__src`;
+    if (!nodePortsMap.has(edge.srcId)) nodePortsMap.set(edge.srcId, []);
+    if (!sharedPorts.has(srcPortId)) {
+      if (edge.entryTop) sharedPorts.add(srcPortId);
+      let srcOffset = 0.5;
+      if (edge.sourcePortY != null) {
+        srcOffset = edge.sourcePortY / src.h;
+      } else if (edge.entryTop) {
+        const key = `${edge.srcId}__${srcSide}`;
+        const list = sideGroups.get(key) ?? [];
+        if (!list.includes(srcPortId)) list.push(srcPortId);
+        sideGroups.set(key, list);
+        const i = list.indexOf(srcPortId);
+        const step = i + 1 >> 1;
+        const extent = srcSide === "top" || srcSide === "bottom" ? src.w : src.h;
+        srcOffset = 0.5 + (i % 2 === 1 ? step : -step) * 16 / extent;
+      }
+      nodePortsMap.get(edge.srcId).push({ id: srcPortId, nodeId: edge.srcId, side: srcSide, offset: srcOffset, stub: stubFor(edge) });
+    }
+    if (edge.entryTop && edge.targetPortY != null) {
+      const tgtPortId2 = `${edge.id}__tgt`;
+      const sides2 = sidesTowards(tgt, src);
+      const order = [...sides2.filter((s) => s === "left" || s === "right"), ...sides2.filter((s) => s !== "left" && s !== "right")];
+      const tgtSide2 = freeSide(tgt, src, nodes, margin, order);
+      if (!nodePortsMap.has(edge.tgtId)) nodePortsMap.set(edge.tgtId, []);
+      nodePortsMap.get(edge.tgtId).push({ id: tgtPortId2, nodeId: edge.tgtId, side: tgtSide2, offset: edge.targetPortY / tgt.h, stub: stubFor(edge) });
+      router.addConnection({
+        id: edge.id,
+        sourcePortId: srcPortId,
+        targetPortId: tgtPortId2,
+        groups: [srcPortId],
+        zones: [...getAncestors(edge.srcId), ...getAncestors(edge.tgtId)]
+      });
+      continue;
+    }
+    if (edge.entryTop) {
+      const groups = topGroups.get(edge.tgtId) ?? [];
+      const g = edge.group ?? edge.id;
+      const tgtPortId2 = `${edge.tgtId}__top__${g}`;
+      if (!sharedPorts.has(tgtPortId2)) {
+        sharedPorts.add(tgtPortId2);
+        const offset = 0.5 + (groups.indexOf(g) - (groups.length - 1) / 2) * 14 / tgt.w;
+        if (!nodePortsMap.has(edge.tgtId)) nodePortsMap.set(edge.tgtId, []);
+        nodePortsMap.get(edge.tgtId).push({ id: tgtPortId2, nodeId: edge.tgtId, side: "top", offset, stub: stubFor(edge) });
+      }
+      const srcFrame = nodeMap.get(edge.srcId)?.parentId ?? "";
+      const tgtFrame = nodeMap.get(edge.tgtId)?.parentId ?? "";
+      const kind = edge.group ?? "";
+      const gathering = gatheringOf(edge);
+      const exit = exitOf(edge);
+      if (exit) {
+        router.addConnection({
+          id: `${edge.id}::exit`,
+          sourcePortId: srcPortId,
+          targetPortId: `${exit.id}__in`,
+          groups: [`${exit.id}__in`, srcPortId],
+          zones: [...getAncestors(edge.srcId)]
+        });
+        const destPortId = gathering ? gatherPort(gathering, exit.x) : tgtPortId2;
+        const legId = `${exit.id}::to::${destPortId}`;
+        if (!exitedOut.has(legId)) {
+          exitedOut.add(legId);
+          router.addConnection({
+            id: legId,
+            sourcePortId: `${exit.id}__out`,
+            targetPortId: destPortId,
+            groups: gathering ? [destPortId, `out:${srcFrame}:${kind}`] : [destPortId, `out:${srcFrame}:${kind}`, `in:${tgtFrame}:${kind}`],
+            zones: gathering ? [...getAncestors(edge.srcId)] : [...getAncestors(edge.srcId), ...getAncestors(edge.tgtId)]
+          });
+        }
+      }
+      if (gathering) {
+        if (!exit) router.addConnection({
+          id: `${edge.id}::gather`,
+          sourcePortId: srcPortId,
+          targetPortId: gatherPort(gathering, src.x + src.w / 2),
+          groups: [`${gathering.id}__in`, srcPortId, `out:${srcFrame}:${kind}`],
+          zones: [...getAncestors(edge.srcId)]
+        });
+        if (!gatheredOut.has(gathering.id)) {
+          gatheredOut.add(gathering.id);
+          router.addConnection({
+            id: `${gathering.id}::in`,
+            sourcePortId: `${gathering.id}__out`,
+            targetPortId: tgtPortId2,
+            groups: [tgtPortId2],
+            zones: [...getAncestors(edge.tgtId)]
+          });
+        }
+        continue;
+      }
+      if (!exit) router.addConnection({
+        id: edge.id,
+        sourcePortId: srcPortId,
+        targetPortId: tgtPortId2,
+        groups: [tgtPortId2, srcPortId, `out:${srcFrame}:${kind}`, `in:${tgtFrame}:${kind}`],
+        zones: [...getAncestors(edge.srcId), ...getAncestors(edge.tgtId)]
+      });
+      continue;
+    }
+    const tgtSide = freeSide(tgt, src, nodes, margin);
+    const tgtPortId = `${edge.id}__tgt`;
+    const altPortIds = [];
+    const allEdgesToTgt = edgesByTarget.get(edge.tgtId);
+    const idx = allEdgesToTgt.indexOf(edge.id);
+    const count = allEdgesToTgt.length;
+    const sides = ["top", "left", "right"];
+    const orderedSides = [tgtSide, ...sides.filter((s) => s !== tgtSide)].filter(
+      (s) => s === "top" || s === "left" || s === "right"
+    );
+    if (!nodePortsMap.has(edge.tgtId)) nodePortsMap.set(edge.tgtId, []);
+    for (let i = 0; i < orderedSides.length; i++) {
+      const side = orderedSides[i];
+      let offset;
+      if (side === "top") {
+        offset = count === 1 ? 0.5 : 0.2 + 0.6 * idx / (count - 1);
+      } else {
+        const headerTop = HEADER_HEIGHT * 0.2 / tgt.h;
+        const headerBot = HEADER_HEIGHT * 0.8 / tgt.h;
+        offset = count === 1 ? Math.min(0.5, HEADER_HEIGHT / 2 / tgt.h) : headerTop + (headerBot - headerTop) * idx / (count - 1);
+      }
+      const portId = i === 0 ? tgtPortId : `${edge.id}__tgt_alt${i}`;
+      nodePortsMap.get(edge.tgtId).push({ id: portId, nodeId: edge.tgtId, side, offset, stub: stubFor(edge) });
+      if (i > 0) altPortIds.push(portId);
+    }
+    router.addConnection({
+      id: edge.id,
+      sourcePortId: srcPortId,
+      targetPortId: tgtPortId,
+      alternativeTargetPortIds: altPortIds.length > 0 ? altPortIds : void 0
+    });
+  }
+  for (const [nId, ports] of nodePortsMap) {
+    const n = nodeMap.get(nId);
+    if (!addedNodes.has(nId)) {
+      router.addNode({
+        id: nId,
+        rect: { x: n.x, y: n.y, width: n.w, height: n.h },
+        ports
+      });
+      addedNodes.add(nId);
+    }
+  }
+  const routeResult = router.route();
+  const result = /* @__PURE__ */ new Map();
+  const pathOf = (id) => routeResult.paths.find((p) => p.connectionId === id)?.points;
+  for (const edge of edges) {
+    const bundled = edge.entryTop && edge.targetPortY == null;
+    const g = bundled ? gatheringOf(edge) : null;
+    const x = bundled ? exitOf(edge) : null;
+    let points;
+    if (x) {
+      const toExit = pathOf(`${edge.id}::exit`);
+      const out = pathOf(`${x.id}::to::${g ? gatherPort(g, x.x) : `${edge.tgtId}__top__${edge.group ?? edge.id}`}`);
+      points = toExit && out ? joinAt(toExit, out, x) : void 0;
+    } else {
+      points = g ? pathOf(`${edge.id}::gather`) : pathOf(edge.id);
+    }
+    if (g && points) {
+      const inside = pathOf(`${g.id}::in`);
+      points = inside ? joinAt(points, inside, g) : void 0;
+    }
+    if (points && points.length >= 2) {
+      const d = "M" + points.map((p) => `${p.x},${p.y}`).join(" L");
+      result.set(edge.id, { path: points, d });
+    }
+  }
+  return result;
+}
+function joinAt(there, on, at) {
+  const a = there.slice(0, -1).map((p) => ({ ...p }));
+  const b = on.slice(1).map((p) => ({ ...p }));
+  const n = there.length;
+  const across = n > 1 && Math.abs(there[n - 1].y - there[n - 2].y) < 1e-6;
+  const inAxis = across ? "y" : "x";
+  const av = a[a.length - 1]?.[inAxis];
+  for (let k = a.length - 1; k >= 0 && Math.abs(a[k][inAxis] - av) < 1e-6; k--) a[k][inAxis] = at[inAxis];
+  const down = on.length > 1 && Math.abs(on[0].x - on[1].x) < 1e-6;
+  const axis = down ? "x" : "y";
+  const bv = b[0]?.[axis];
+  for (let k = 0; k < b.length && Math.abs(b[k][axis] - bv) < 1e-6; k++) b[k][axis] = at[axis];
+  return [...a, { x: at.x, y: at.y }, ...b];
+}
+function sidesTowards(from, to) {
+  const dx = to.x + to.w / 2 - (from.x + from.w / 2);
+  const dy = to.y + to.h / 2 - (from.y + from.h / 2);
+  const horizontal = dx > 0 ? ["right", "left"] : ["left", "right"];
+  const vertical = dy > 0 ? ["bottom", "top"] : ["top", "bottom"];
+  return Math.abs(dx) > Math.abs(dy) ? [horizontal[0], vertical[0], vertical[1], horizontal[1]] : [vertical[0], horizontal[0], horizontal[1], vertical[1]];
+}
+const STUB = 24;
+function freeSide(from, to, all, berth, order = sidesTowards(from, to)) {
+  for (const side of order) {
+    const p = portOut(from, side);
+    const blocked = all.some((n) => n !== from && n !== to && n.id !== from.parentId && n.id !== to.parentId && p.x > n.x - berth && p.x < n.x + n.w + berth && p.y > n.y - berth && p.y < n.y + n.h + berth);
+    if (!blocked) return side;
+  }
+  return order[0];
+}
+function portOut(n, side) {
+  const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+  switch (side) {
+    case "top":
+      return { x: cx, y: n.y - STUB };
+    case "bottom":
+      return { x: cx, y: n.y + n.h + STUB };
+    case "left":
+      return { x: n.x - STUB, y: cy };
+    case "right":
+      return { x: n.x + n.w + STUB, y: cy };
+  }
+}
+
+const _hoisted_1$a = ["id"];
+const _hoisted_2$a = ["transform"];
+const _hoisted_3$9 = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick"];
+const _hoisted_4$9 = ["width", "height"];
+const _hoisted_5$9 = ["width", "height"];
+const _hoisted_6$8 = ["y1", "x2", "y2"];
+const _hoisted_7$7 = ["x"];
+const _hoisted_8$7 = ["x"];
+const _hoisted_9$7 = ["x"];
+const _hoisted_10$7 = ["x"];
+const _hoisted_11$7 = ["x"];
+const _hoisted_12$7 = ["transform"];
+const _hoisted_13$7 = ["x", "width"];
+const _hoisted_14$7 = ["x"];
+const _hoisted_15$7 = ["transform"];
+const _hoisted_16$7 = ["onMouseenter"];
+const _hoisted_17$7 = ["d"];
+const _hoisted_18$7 = ["d", "marker-start", "marker-end"];
+const _hoisted_19$6 = ["x", "y", "text-anchor"];
+const _hoisted_20$5 = ["x", "y", "text-anchor"];
+const _hoisted_21$5 = ["transform"];
+const _hoisted_22$5 = ["x", "width"];
+const _hoisted_23$5 = {
+  y: "3",
+  "text-anchor": "middle"
+};
+const _hoisted_24$4 = ["transform"];
+const _hoisted_25$3 = ["x", "width"];
+const _hoisted_26$3 = {
+  y: "3",
+  "text-anchor": "middle"
+};
+const _hoisted_27$3 = ["transform", "onMouseenter"];
+const _hoisted_28$2 = ["x", "width"];
+const _hoisted_29$2 = ["cx"];
+const _hoisted_30$2 = ["transform", "data-node-id", "onPointerdown", "onClick", "onDblclick", "onMouseenter"];
+const _hoisted_31$2 = ["width", "height"];
+const _hoisted_32$2 = ["width", "height"];
+const _hoisted_33$2 = ["y1", "x2", "y2"];
+const _hoisted_34$2 = ["cx"];
+const _hoisted_35$1 = ["x"];
+const _hoisted_36$1 = ["x"];
+const _hoisted_37$1 = ["x"];
+const _hoisted_38$1 = ["x"];
+const _hoisted_39$1 = ["x"];
+const _hoisted_40$1 = ["transform"];
+const _hoisted_41$1 = ["x", "width"];
+const _hoisted_42$1 = ["x"];
+const _hoisted_43$1 = ["transform"];
+const _hoisted_44 = ["transform"];
+const _hoisted_45 = ["x2"];
+const _hoisted_46 = ["width", "height"];
+const _hoisted_47 = {
+  x: "26",
+  y: "12",
+  class: "col-sub"
+};
+const _hoisted_48 = ["x"];
+const _hoisted_49 = ["x"];
+const _hoisted_50 = ["x2"];
+const _hoisted_51 = ["width", "height"];
+const _hoisted_52 = ["width", "height"];
+const _hoisted_53 = ["width", "height", "onMouseenter"];
+const _hoisted_54 = ["cx", "cy"];
+const _hoisted_55 = {
+  key: 5,
+  x: "4",
+  y: "14",
+  class: "key-icon"
+};
+const _hoisted_56 = {
+  key: 6,
+  x: "13",
+  y: "14",
+  class: "fk-icon"
+};
+const _hoisted_57 = ["x"];
+const _hoisted_58 = {
+  key: 7,
+  x: "11",
+  y: "14",
+  class: "op-icon"
+};
+const _hoisted_59 = ["x"];
+const _hoisted_60 = ["x"];
+const _hoisted_61 = ["x"];
+const _hoisted_62 = ["x"];
+const _hoisted_63 = ["x"];
+const _hoisted_64 = ["x"];
+const _hoisted_65 = ["d"];
+const _hoisted_66 = ["d"];
+const _hoisted_67 = ["d"];
+const _hoisted_68 = ["cx", "cy"];
+const _hoisted_69 = ["d"];
+const _hoisted_70 = ["cx", "cy"];
+const _hoisted_71 = ["cx", "cy"];
+const _hoisted_72 = {
+  key: 0,
+  class: "note"
+};
+const _hoisted_73 = ["x1", "y1", "x2", "y2"];
+const _hoisted_74 = ["cx", "cy"];
+const _hoisted_75 = ["transform"];
+const _hoisted_76 = ["width", "height"];
+const _hoisted_77 = ["d"];
+const _hoisted_78 = {
+  x: "16",
+  y: "31",
+  class: "note-text"
+};
+const _hoisted_79 = ["dy"];
+const _hoisted_80 = ["x1", "y1", "x2", "y2"];
+const ARROW_LENGTH = 16;
+const TSROUTER_LIMIT = 50;
+const NOTE_COLS = 36;
+const NOTE_LINES = 8;
+const _sfc_main$b = /* @__PURE__ */ defineComponent({
+  __name: "DiagramRenderer",
+  props: {
+    laidOut: {},
+    nodeIndex: {},
+    edgeMeta: {},
+    renderVersion: {},
+    portNodeMap: {},
+    highlightId: {},
+    wheelZoomNeedsModifier: { type: Boolean },
+    editable: { type: Boolean },
+    tool: {}
+  },
+  emits: ["navigate", "open", "move", "place", "connect"],
+  setup(__props, { expose: __expose, emit: __emit }) {
+    const props = __props;
+    const emit = __emit;
+    function onNodeClick(node, e) {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      if (props.editable && props.tool && props.tool !== "select" && props.tool !== "connect") {
+        const p = e ? diagramPoint(e) : { x: node.x, y: node.y };
+        const ref3 = props.nodeIndex.get(node.id);
+        emit("place", p.x, p.y, ref3?.obj ?? null);
+        return;
+      }
+      const ref2 = props.nodeIndex.get(node.id);
+      if (ref2) emit("navigate", ref2.obj);
+    }
+    function onNodeOpen(node) {
+      const ref2 = props.nodeIndex.get(node.id);
+      if (ref2) emit("open", ref2.obj);
+    }
+    const { view, onWheel, onPanStart, onPanMove, onPanEnd, fitToContent } = usePanZoom();
+    const svgEl = ref(null);
+    const dragging = ref(null);
+    const connecting = ref(null);
+    let suppressClick = false;
+    let panStart = null;
+    function swallowNextClick() {
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    }
+    function capturePointer(e) {
+      try {
+        svgEl.value?.setPointerCapture(e.pointerId);
+      } catch {
+      }
+    }
+    function diagramPoint(e) {
+      const rect = svgEl.value?.getBoundingClientRect();
+      const px = e.clientX - (rect?.left ?? 0);
+      const py = e.clientY - (rect?.top ?? 0);
+      return { x: (px - view.x) / view.scale, y: (py - view.y) / view.scale };
+    }
+    function onNodePointerDown(node, e) {
+      if (!props.editable || e.button !== 0) return;
+      const tool = props.tool ?? "select";
+      if (tool === "connect") {
+        e.stopPropagation();
+        e.preventDefault();
+        const p = diagramPoint(e);
+        connecting.value = { id: node.id, x: p.x, y: p.y };
+        capturePointer(e);
+        return;
+      }
+      if (tool !== "select") return;
+      e.stopPropagation();
+      e.preventDefault();
+      dragging.value = { id: node.id, dx: 0, dy: 0, startX: e.clientX, startY: e.clientY, moved: false };
+      capturePointer(e);
+    }
+    function onSvgPointerDown(e) {
+      if (e.button === 0 || e.button === 1) panStart = { x: e.clientX, y: e.clientY };
+      onPanStart(e);
+    }
+    function onSvgPointerMove(e) {
+      const d = dragging.value;
+      if (d) {
+        d.dx = (e.clientX - d.startX) / view.scale;
+        d.dy = (e.clientY - d.startY) / view.scale;
+        if (Math.abs(e.clientX - d.startX) > 2 || Math.abs(e.clientY - d.startY) > 2) d.moved = true;
+        return;
+      }
+      const c = connecting.value;
+      if (c) {
+        const p = diagramPoint(e);
+        c.x = p.x;
+        c.y = p.y;
+        return;
+      }
+      onPanMove(e);
+    }
+    function nodeAt(x, y) {
+      let best = null;
+      let bestArea = Infinity;
+      for (const n of nodes.value) {
+        if (x < n.x || y < n.y || x > n.x + n.w || y > n.y + n.h) continue;
+        const area = n.w * n.h;
+        if (area < bestArea) {
+          best = n;
+          bestArea = area;
+        }
+      }
+      return best;
+    }
+    function onSvgPointerUp(e) {
+      const d = dragging.value;
+      if (d) {
+        dragging.value = null;
+        if (d.moved) {
+          swallowNextClick();
+          const ref2 = props.nodeIndex.get(d.id);
+          if (ref2) emit("move", ref2.obj, d.dx, d.dy);
+        }
+        return;
+      }
+      const c = connecting.value;
+      if (c) {
+        connecting.value = null;
+        swallowNextClick();
+        const target = nodeAt(c.x, c.y);
+        const from = props.nodeIndex.get(c.id);
+        const to = target ? props.nodeIndex.get(target.id) : null;
+        if (from && to && from.obj !== to.obj) emit("connect", from.obj, to.obj);
+        return;
+      }
+      if (panStart && (Math.abs(e.clientX - panStart.x) > 2 || Math.abs(e.clientY - panStart.y) > 2)) swallowNextClick();
+      panStart = null;
+      onPanEnd();
+    }
+    function onSvgPointerCancel() {
+      dragging.value = null;
+      connecting.value = null;
+      panStart = null;
+      onPanEnd();
+    }
+    function onSvgClick(e) {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      if (!props.editable) return;
+      const p = diagramPoint(e);
+      const n = nodeAt(p.x, p.y);
+      emit("place", p.x, p.y, n ? props.nodeIndex.get(n.id)?.obj ?? null : null);
+    }
+    const bandStart = computed(() => {
+      const c = connecting.value;
+      if (!c) return null;
+      const n = nodes.value.find((x) => x.id === c.id);
+      return n ? { x: n.x + n.w / 2, y: n.y + n.h / 2 } : null;
+    });
+    function onWheelEvent(e) {
+      if (props.wheelZoomNeedsModifier && !e.ctrlKey && !e.metaKey) return;
+      onWheel(e);
+    }
+    const nodeParentId = /* @__PURE__ */ new Map();
+    const nodes = computed(() => {
+      void props.renderVersion;
+      const g = props.laidOut;
+      if (!g) return [];
+      const out = [];
+      nodeParentId.clear();
+      const d = dragging.value;
+      const walk = (parent, offX, offY, parentNodeId, shifted = false) => {
+        for (const c of parent.children ?? []) {
+          const drag = shifted || d?.id === c.id;
+          const x = offX + (c.x ?? 0) + (drag && !shifted ? d.dx : 0);
+          const y = offY + (c.y ?? 0) + (drag && !shifted ? d.dy : 0);
+          if (parentNodeId) nodeParentId.set(c.id, parentNodeId);
+          const ref2 = props.nodeIndex.get(c.id);
+          if (ref2) {
+            const nv = resolveNodeView(ref2.obj, ref2.mapping, ref2.ctx);
+            const nodeItems = layoutNode(nv).items;
+            const bc = countBrackets(nodeItems) + connectorCount(nodeItems);
+            out.push({
+              id: c.id,
+              x,
+              y,
+              w: c.width ?? MIN_NODE_W,
+              h: c.height ?? HEADER_H + ROW_H,
+              name: nv.title,
+              stereotype: nv.stereotype,
+              subtitle: nv.subtitle,
+              icon: nv.icon,
+              headerColor: nodeHeaderColor(ref2.mapping),
+              items: nodeItems,
+              container: (c.children?.length ?? 0) > 0,
+              bracketLane: bc > 0 ? 6 + bc * 9 : 0,
+              highlighted: isHighlighted(ref2.obj),
+              headerBadges: nv.headerBadges,
+              italic: nv.italic,
+              note: ref2.note ?? ""
+            });
+          } else if (c.children?.length) {
+            out.push({
+              id: c.id,
+              x,
+              y,
+              w: c.width ?? MIN_NODE_W,
+              h: c.height ?? HEADER_H,
+              name: c.labels?.[0]?.text ?? "",
+              stereotype: "",
+              subtitle: "",
+              icon: "",
+              headerColor: "#475569",
+              items: [],
+              container: true,
+              bracketLane: 0,
+              highlighted: false,
+              headerBadges: [],
+              italic: false,
+              note: ""
+            });
+          }
+          walk(c, x, y, c.id, drag);
+        }
+      };
+      walk(g, 0, 0);
+      return out;
+    });
+    function isHighlighted(obj) {
+      if (!props.highlightId) return false;
+      return nodeId(obj) === props.highlightId;
+    }
+    const containerNodes = computed(() => nodes.value.filter((n) => n.container));
+    const leafNodes = computed(() => nodes.value.filter((n) => !n.container));
+    function computeNodeCols(items, w, bracketLane) {
+      let hasKey = false, hasFk = false, hasOp = false, hasMarker = false, hasMult = false, maxBadges = 0;
+      for (const item of items) {
+        if (item.type === "row") {
+          if (item.row.key) hasKey = true;
+          if (item.row.fk) hasFk = true;
+          if (item.row.op) hasOp = true;
+          if (item.row.marker) hasMarker = true;
+          if (item.row.multiplicity) hasMult = true;
+          if (item.row.badges.length > maxBadges) maxBadges = item.row.badges.length;
+        }
+      }
+      let maxGlyphs = 0;
+      for (const item of items) if (item.type === "row") maxGlyphs = Math.max(maxGlyphs, item.row.glyphs.length);
+      const labelX = (hasKey || hasFk ? 26 : hasOp ? 22 : maxGlyphs ? 8 : 12) + maxGlyphs * 12;
+      const R = w - bracketLane - 8;
+      const markerX = R - 5;
+      let right = hasMarker ? R - 14 : R;
+      const badgeStart = right - maxBadges * 13;
+      if (maxBadges) right = badgeStart - 4;
+      const multX = right;
+      const typeX = multX - (hasMult ? 34 : 2);
+      return { labelX, typeX, multX, badgeStart, markerX };
+    }
+    const nodeColsMap = computed(() => {
+      const m = /* @__PURE__ */ new Map();
+      for (const n of nodes.value) m.set(n.id, computeNodeCols(n.items, n.w, n.bracketLane));
+      return m;
+    });
+    function countBrackets(items) {
+      const counts = /* @__PURE__ */ new Map();
+      for (const item of items) {
+        if (item.type === "row" && item.row.rowObjId) {
+          counts.set(item.row.rowObjId, (counts.get(item.row.rowObjId) ?? 0) + 1);
+        }
+      }
+      let n = 0;
+      for (const c of counts.values()) if (c >= 2) n++;
+      return n;
+    }
+    function computeBrackets(node) {
+      const byId = /* @__PURE__ */ new Map();
+      for (const item of node.items) {
+        if (item.type === "row" && item.row.rowObjId) {
+          const arr = byId.get(item.row.rowObjId);
+          if (arr) arr.push(HEADER_H + item.y + ROW_H / 2);
+          else byId.set(item.row.rowObjId, [HEADER_H + item.y + ROW_H / 2]);
+        }
+      }
+      const brackets = [];
+      let bracketIdx = 0;
+      for (const positions of byId.values()) {
+        if (positions.length >= 2) {
+          brackets.push({
+            topY: positions[0],
+            bottomY: positions[positions.length - 1],
+            x: node.w - node.bracketLane + 2 + bracketIdx * 9
+          });
+          bracketIdx++;
+        }
+      }
+      const rowY = /* @__PURE__ */ new Map();
+      for (const item of node.items) {
+        if (item.type === "row" && item.row.rowObjId && !rowY.has(item.row.rowObjId)) rowY.set(item.row.rowObjId, HEADER_H + item.y + ROW_H / 2);
+      }
+      for (const item of node.items) {
+        if (item.type !== "row") continue;
+        const ys = item.row.links.map((l) => rowY.get(l)).filter((y) => y != null);
+        if (!ys.length) continue;
+        const sourceY = HEADER_H + item.y + ROW_H / 2;
+        const all = [...ys, sourceY];
+        brackets.push({
+          topY: Math.min(...all),
+          bottomY: Math.max(...all),
+          x: node.w - node.bracketLane + 2 + bracketIdx * 9,
+          ticks: ys,
+          sourceY,
+          color: item.row.color || void 0
+        });
+        bracketIdx++;
+      }
+      return brackets;
+    }
+    const DECO = {
+      OPEN_ARROW: "url(#mk-assoc)",
+      TRIANGLE_HOLLOW: "url(#mk-inherit)",
+      TRIANGLE_FILLED: "url(#mk-tri-filled)",
+      DIAMOND_HOLLOW: "url(#mk-diamond-hollow)",
+      DIAMOND_FILLED: "url(#mk-diamond-filled)",
+      NONE: ""
+    };
+    function edgeStyle(meta) {
+      const kind = meta?.kind ?? "";
+      const base = kind === "INHERITANCE" ? "edge-inherit" : kind === "ASSOCIATION" ? "edge-assoc" : kind === "DEPENDENCY" ? "edge-dep" : "edge-fk";
+      const cls = meta?.lineStyle === "DASHED" ? `${base} edge-dashed` : meta?.lineStyle === "SOLID" ? `${base} edge-solid` : base;
+      const start = DECO[meta?.sourceDecoration ?? ""] ?? "";
+      let end = DECO[meta?.targetDecoration ?? ""] ?? "";
+      if (!meta?.sourceDecoration && !meta?.targetDecoration) {
+        if (kind === "INHERITANCE") end = "url(#mk-inherit)";
+        else if (kind === "ASSOCIATION" || kind === "DEPENDENCY") end = "url(#mk-assoc)";
+      }
+      return { cls, start, end };
+    }
+    function onBorder(n, x, y) {
+      const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+      const dx = x - cx, dy = y - cy;
+      if (!dx && !dy) return { x: cx, y: cy };
+      const scale = Math.min(dx ? n.w / 2 / Math.abs(dx) : Infinity, dy ? n.h / 2 / Math.abs(dy) : Infinity);
+      return { x: cx + dx * scale, y: cy + dy * scale };
+    }
+    function straightEdges(nodeRects, edgeInputs) {
+      const nodeMap = /* @__PURE__ */ new Map();
+      for (const n of nodeRects) nodeMap.set(n.id, n);
+      const result = /* @__PURE__ */ new Map();
+      for (const edge of edgeInputs) {
+        const src = nodeMap.get(edge.srcId);
+        const tgt = nodeMap.get(edge.tgtId);
+        if (!src || !tgt) continue;
+        const s0 = onBorder(src, tgt.x + tgt.w / 2, tgt.y + tgt.h / 2);
+        const t0 = onBorder(tgt, src.x + src.w / 2, src.y + src.h / 2);
+        result.set(edge.id, { path: [s0, t0], d: `M${s0.x},${s0.y} L${t0.x},${t0.y}` });
+      }
+      return result;
+    }
+    function alongEdge(path, atEnd, dist) {
+      if (path.length === 0) return { x: 0, y: 0 };
+      const pts = atEnd ? [...path].reverse() : path;
+      let total = 0;
+      for (let i = 0; i + 1 < pts.length; i++) total += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      let left = Math.min(dist, total / 2);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        if (left <= len) return { x: a.x + (b.x - a.x) / len * left, y: a.y + (b.y - a.y) / len * left };
+        left -= len;
+      }
+      return pts[pts.length - 1] ?? { x: 0, y: 0 };
+    }
+    function endsHorizontal(path, atEnd) {
+      if (path.length < 2) return true;
+      const a = atEnd ? path[path.length - 1] : path[0];
+      const b = atEnd ? path[path.length - 2] : path[1];
+      return Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+    }
+    function cardinalityAt(path, atEnd) {
+      const p = alongEdge(path, atEnd, ARROW_LENGTH + 8);
+      return endsHorizontal(path, atEnd) ? { x: p.x, y: p.y + 9 } : { x: p.x - 11, y: p.y };
+    }
+    function endLabelAt(path, atEnd) {
+      const p = alongEdge(path, atEnd, ARROW_LENGTH + 8);
+      if (path.length < 2) return { ...p, anchor: "start" };
+      const a = atEnd ? path[path.length - 1] : path[0];
+      const b = atEnd ? path[path.length - 2] : path[1];
+      return endsHorizontal(path, atEnd) ? { x: p.x, y: p.y - 6, anchor: b.x > a.x ? "start" : "end" } : { x: p.x + 6, y: p.y + 3, anchor: "start" };
+    }
+    const edgeColors = computed(() => {
+      const set = /* @__PURE__ */ new Set();
+      for (const m of props.edgeMeta.values()) if (m.color) set.add(m.color);
+      return [...set];
+    });
+    const colorIndex = (c) => edgeColors.value.indexOf(c);
+    const edges = computed(() => {
+      const g = props.laidOut;
+      if (!g) return [];
+      const topLevel = nodes.value.filter((n) => !nodeParentId.has(n.id));
+      const root = topLevel.length === 1 && topLevel[0].container ? topLevel[0] : null;
+      const nodeRects = nodes.value.filter((n) => n !== root).map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, parentId: nodeParentId.get(n.id) }));
+      const elkEdges = [];
+      const edgeOffset = /* @__PURE__ */ new Map();
+      const gather = (n, ox, oy) => {
+        for (const e of n.edges ?? []) {
+          elkEdges.push(e);
+          edgeOffset.set(e.id, { x: ox, y: oy });
+        }
+        for (const c of n.children ?? []) gather(c, ox + (c.x ?? 0), oy + (c.y ?? 0));
+      };
+      gather(g, 0, 0);
+      const lifted = g.routeEdges;
+      if (lifted) elkEdges.splice(0, elkEdges.length, ...lifted);
+      const edgeInputs = elkEdges.map((e) => {
+        const rawSrcId = e.sources?.[0];
+        const tgtId = e.targets?.[0];
+        const srcNodeId = props.portNodeMap.get(rawSrcId) ?? rawSrcId;
+        const meta = props.edgeMeta.get(e.id);
+        const entryTop = g.layoutOptions?.["gene.edgeEntry"] === "top";
+        return { id: e.id, srcId: srcNodeId, tgtId, sourcePortY: meta?.sourcePortY, entryTop, group: entryTop ? `${meta?.kind ?? ""}${meta?.color ?? ""}` : void 0, kind: meta?.kind, targetPortY: meta?.targetPortY };
+      });
+      const elkRoutes = g.layoutOptions?.["gene.edgeRouting"] === "elk";
+      const edgeMargin = Number(g.layoutOptions?.["gene.edgeMargin"]);
+      const routeOptions = { margin: Number.isFinite(edgeMargin) && edgeMargin > 0 ? edgeMargin : void 0 };
+      const routes = elkRoutes ? /* @__PURE__ */ new Map() : nodeRects.length <= TSROUTER_LIMIT ? routeAllEdges(nodeRects, edgeInputs, routeOptions) : straightEdges(nodeRects, edgeInputs);
+      if (elkRoutes) {
+        for (const e of elkEdges) {
+          const sec = e.sections?.[0];
+          const off = edgeOffset.get(e.id);
+          if (!sec || !off) continue;
+          const pts = [sec.startPoint, ...sec.bendPoints ?? [], sec.endPoint].map((p) => ({ x: p.x + off.x, y: p.y + off.y }));
+          routes.set(e.id, { path: pts, d: "M" + pts.map((p) => `${p.x},${p.y}`).join(" L") });
+        }
+      }
+      let unrouted = edgeInputs.filter((e) => !routes.has(e.id));
+      if (unrouted.length && !elkRoutes && nodeRects.length <= TSROUTER_LIMIT) {
+        for (const [id, r] of routeAllEdges(nodeRects, unrouted, routeOptions)) routes.set(id, r);
+        unrouted = unrouted.filter((e) => !routes.has(e.id));
+      }
+      if (unrouted.length) for (const [id, r] of straightEdges(nodeRects, unrouted)) routes.set(id, r);
+      const byId = new Map(edgeInputs.map((e) => [e.id, e]));
+      const taken = nodes.value.filter((n) => n !== root && !n.container).map((n) => ({ x0: n.x, y0: n.y, x1: n.x + n.w, y1: n.y + n.h }));
+      const list = elkEdges.map((e) => {
+        const lbl = e.labels?.[0];
+        const meta = props.edgeMeta.get(e.id);
+        const { cls, start, end } = edgeStyle(meta);
+        const route = routes.get(e.id);
+        const path = route?.path ?? [];
+        const sp = path[0] ?? { x: 0, y: 0 };
+        const ep = path[path.length - 1] ?? { x: 0, y: 0 };
+        const label = lbl?.text ?? "";
+        const others = [...routes.entries()].filter(([id]) => id !== e.id).map(([, r]) => r.path);
+        const at = placeLabel(path, label, others, taken);
+        if (label && at.box) taken.push(at.box);
+        const color = meta?.color ?? "";
+        const colored = (m) => color && m === "url(#mk-assoc)" ? `url(#mk-assoc-c${colorIndex(color)})` : m;
+        const input = byId.get(e.id);
+        return {
+          id: e.id,
+          d: route?.d ?? "",
+          path,
+          lx: at.x,
+          ly: at.y,
+          color,
+          srcId: input?.srcId ?? "",
+          tgtId: input?.tgtId ?? "",
+          start: colored(start),
+          end: colored(end),
+          label,
+          cls,
+          sp,
+          ep,
+          sourceCard: meta?.sourceCardinality ?? "",
+          targetCard: meta?.targetCardinality ?? "",
+          note: meta?.note ?? "",
+          sourceLabel: meta?.sourceLabel ?? "",
+          targetLabel: meta?.targetLabel ?? "",
+          sl: endLabelAt(path, false),
+          tl: endLabelAt(path, true),
+          sc: cardinalityAt(path, false),
+          tc: cardinalityAt(path, true),
+          scd: endDirection(path, false),
+          tcd: endDirection(path, true)
+        };
+      });
+      spreadCards(list);
+      return list;
+    });
+    function tagW(text) {
+      return text.length * 5.5 + 12;
+    }
+    function crossings(box, paths, room = 4) {
+      const x0 = box.x0 - room, y0 = box.y0 - room, x1 = box.x1 + room, y1 = box.y1 + room;
+      let n = 0;
+      for (const p of paths) {
+        for (let i = 0; i + 1 < p.length; i++) {
+          const a = p[i], b = p[i + 1];
+          const sx0 = Math.min(a.x, b.x), sx1 = Math.max(a.x, b.x), sy0 = Math.min(a.y, b.y), sy1 = Math.max(a.y, b.y);
+          if (sx1 >= x0 && sx0 <= x1 && sy1 >= y0 && sy0 <= y1) n++;
+        }
+      }
+      return n;
+    }
+    function overlaps(box, boxes, room = 2) {
+      return boxes.filter((b) => box.x1 + room >= b.x0 && box.x0 - room <= b.x1 && box.y1 + room >= b.y0 && box.y0 - room <= b.y1).length;
+    }
+    function placeLabel(path, text, others, taken) {
+      if (path.length < 2 || !text) return { x: path[0]?.x ?? 0, y: path[0]?.y ?? 0 };
+      const stretches = [];
+      for (let i = 0; i + 1 < path.length; i++) {
+        const a = path[i], b = path[i + 1];
+        stretches.push({ a, b, len: Math.hypot(b.x - a.x, b.y - a.y), i });
+      }
+      stretches.sort((s, t) => t.len - s.len);
+      const w = tagW(text), h = 14;
+      const candidates = [];
+      for (const s of stretches) {
+        const horizontal = Math.abs(s.b.x - s.a.x) >= Math.abs(s.b.y - s.a.y);
+        const cut = s.len < (horizontal ? w : h) + 8;
+        const own = stretches.filter((o) => o.i !== s.i).map((o) => [o.a, o.b]);
+        for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+          const x = s.a.x + (s.b.x - s.a.x) * f, y = s.a.y + (s.b.y - s.a.y) * f;
+          candidates.push({ x, y, box: { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 }, cut, own });
+        }
+      }
+      const cost = (c) => (c.cut ? 1 : 0) + crossings(c.box, others) + crossings(c.box, c.own) + overlaps(c.box, taken);
+      let pick = candidates[0], best = Infinity;
+      for (const c of candidates) {
+        const k = cost(c);
+        if (k === 0) {
+          pick = c;
+          break;
+        }
+        if (k < best) {
+          best = k;
+          pick = c;
+        }
+      }
+      return { x: pick.x, y: pick.y, box: pick.box };
+    }
+    function endDirection(path, atEnd) {
+      if (path.length < 2) return { x: 0, y: 0 };
+      const a = atEnd ? path[path.length - 1] : path[0];
+      const b = atEnd ? path[path.length - 2] : path[1];
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      return { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    }
+    function spreadCards(list) {
+      const spots = [];
+      for (const edge of list) {
+        for (const end of ["sc", "tc"]) {
+          const text = end === "sc" ? edge.sourceCard : edge.targetCard;
+          if (!text) continue;
+          const p = edge[end];
+          let spot = spots.find((s) => Math.abs(s.x - p.x) < 12 && Math.abs(s.y - p.y) < 12);
+          if (!spot) spots.push(spot = { x: p.x, y: p.y, next: 0, texts: /* @__PURE__ */ new Set() });
+          if (spot.texts.has(text)) {
+            if (end === "sc") edge.sourceCard = "";
+            else edge.targetCard = "";
+            continue;
+          }
+          spot.texts.add(text);
+          if (spot.next > 0) {
+            const d = end === "sc" ? edge.scd : edge.tcd;
+            const step = cardW(text) + 4;
+            edge[end] = { x: p.x + d.x * step * spot.next, y: p.y + d.y * step * spot.next };
+          }
+          spot.next++;
+        }
+      }
+    }
+    const hoveredId = ref(null);
+    const hoveredEdgeId = ref(null);
+    const hoveredRow = ref(null);
+    function enterRow(node, item) {
+      if (item.type !== "row") return;
+      hoveredRow.value = { note: item.row.note, x: node.x + node.w, y: node.y + HEADER_H + item.y + item.h / 2 };
+    }
+    const hoverRelated = computed(() => {
+      const edgeId = hoveredEdgeId.value;
+      if (edgeId) {
+        const e = edges.value.find((x) => x.id === edgeId);
+        if (!e) return null;
+        const meta = props.edgeMeta.get(edgeId);
+        const rows = /* @__PURE__ */ new Set();
+        if (meta?.sourceRowId) rows.add(`${e.srcId}|${meta.sourceRowId}`);
+        if (meta?.targetRowId) rows.add(`${e.tgtId}|${meta.targetRowId}`);
+        return { nodes: /* @__PURE__ */ new Set([e.srcId, e.tgtId]), edges: /* @__PURE__ */ new Set([edgeId]), rows };
+      }
+      const id = hoveredId.value;
+      if (!id) return null;
+      const nodes2 = /* @__PURE__ */ new Set([id]);
+      const edgeIds = /* @__PURE__ */ new Set();
+      for (const e of edges.value) {
+        if (e.srcId === id || e.tgtId === id) {
+          edgeIds.add(e.id);
+          nodes2.add(e.srcId);
+          nodes2.add(e.tgtId);
+        }
+      }
+      return { nodes: nodes2, edges: edgeIds, rows: /* @__PURE__ */ new Set() };
+    });
+    function rowHighlighted(nodeId, rowObjId) {
+      return !!rowObjId && !!hoverRelated.value?.rows.has(`${nodeId}|${rowObjId}`);
+    }
+    function noteLines(text) {
+      const lines = [];
+      for (const para of text.split(/\r?\n/)) {
+        let line = "";
+        for (const word of para.split(/\s+/).filter(Boolean)) {
+          if (line && line.length + 1 + word.length > NOTE_COLS) {
+            lines.push(line);
+            line = word;
+          } else line = line ? `${line} ${word}` : word;
+        }
+        if (line) lines.push(line);
+      }
+      if (lines.length > NOTE_LINES) return [...lines.slice(0, NOTE_LINES - 1), lines[NOTE_LINES - 1].slice(0, NOTE_COLS - 1) + "…"];
+      return lines;
+    }
+    const hoverNote = computed(() => {
+      let text = "", ax = 0, ay = 0;
+      if (hoveredRow.value?.note) {
+        text = hoveredRow.value.note;
+        ax = hoveredRow.value.x;
+        ay = hoveredRow.value.y;
+      } else if (hoveredEdgeId.value) {
+        const e = edges.value.find((x2) => x2.id === hoveredEdgeId.value);
+        if (!e) return null;
+        text = props.edgeMeta.get(e.id)?.note ?? "";
+        if (e.label) {
+          ax = e.lx + tagW(e.label) / 2;
+          ay = e.ly - 7;
+        } else {
+          const m = midpoint(e.path);
+          if (!m) return null;
+          ax = m.x;
+          ay = m.y;
+        }
+      } else if (hoveredId.value) {
+        const n = nodes.value.find((x2) => x2.id === hoveredId.value);
+        if (!n) return null;
+        text = n.note;
+        ax = n.x + n.w;
+        ay = n.y;
+      }
+      if (!text) return null;
+      const lines = noteLines(text);
+      const w = Math.max(...lines.map((l) => l.length)) * 5.5 + 30;
+      const h = lines.length * 13 + 32;
+      const x = ax + 36, y = ay - h - 28;
+      return { lines, x, y, w, h, ax, ay, lx: x, ly: y + h };
+    });
+    function midpoint(path) {
+      if (path.length < 2) return null;
+      const i = Math.floor((path.length - 1) / 2);
+      return { x: (path[i].x + path[i + 1].x) / 2, y: (path[i].y + path[i + 1].y) / 2 };
+    }
+    function nodeDimmed(id) {
+      const r = hoverRelated.value;
+      return !!r && !r.nodes.has(id);
+    }
+    function edgeDimmed(id) {
+      const r = hoverRelated.value;
+      return !!r && !r.edges.has(id);
+    }
+    function edgeRelated(id) {
+      return !!hoverRelated.value?.edges.has(id);
+    }
+    function headerBadgeW(text) {
+      return Math.max(22, text.length * 6 + 12);
+    }
+    function headerBadgeOffset(badges, index) {
+      let x = 0;
+      for (let i = 0; i < index; i++) x += headerBadgeW(badges[i].icon) + 4;
+      return x;
+    }
+    function cardW(text) {
+      return Math.max(12, text.length * 5.5 + 6);
+    }
+    const viewTransform = computed(() => `translate(${view.x}, ${view.y}) scale(${view.scale})`);
+    __expose({ fitToContent, view });
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock(
+        "svg",
+        {
+          ref_key: "svgEl",
+          ref: svgEl,
+          class: normalizeClass(["diagram-svg", { editable: __props.editable, [`tool-${__props.tool ?? "select"}`]: __props.editable }]),
+          onWheel: onWheelEvent,
+          onPointerdown: onSvgPointerDown,
+          onPointermove: onSvgPointerMove,
+          onPointerup: onSvgPointerUp,
+          onPointercancel: onSvgPointerCancel,
+          onLostpointercapture: onSvgPointerCancel,
+          onClick: onSvgClick
+        },
+        [
+          createElementVNode("defs", null, [
+            _cache[4] || (_cache[4] = createElementVNode(
+              "marker",
+              {
+                id: "mk-inherit",
+                viewBox: "0 0 12 12",
+                refX: "11",
+                refY: "6",
+                markerWidth: "14",
+                markerHeight: "14",
+                orient: "auto-start-reverse"
+              },
+              [
+                createElementVNode("path", {
+                  d: "M1,1 L11,6 L1,11 Z",
+                  class: "mk-hollow"
+                })
+              ],
+              -1
+              /* CACHED */
+            )),
+            _cache[5] || (_cache[5] = createElementVNode(
+              "marker",
+              {
+                id: "mk-assoc",
+                viewBox: "0 0 10 10",
+                refX: "9",
+                refY: "5",
+                markerWidth: "11",
+                markerHeight: "11",
+                orient: "auto-start-reverse"
+              },
+              [
+                createElementVNode("path", {
+                  d: "M1,1 L9,5 L1,9",
+                  class: "mk-open"
+                })
+              ],
+              -1
+              /* CACHED */
+            )),
+            createCommentVNode(" The open arrow once per edge colour, so the arrow takes its line's colour "),
+            (openBlock(true), createElementBlock(
+              Fragment,
+              null,
+              renderList(unref(edgeColors), (c, i) => {
+                return openBlock(), createElementBlock("marker", {
+                  id: `mk-assoc-c${i}`,
+                  key: c,
+                  viewBox: "0 0 10 10",
+                  refX: "9",
+                  refY: "5",
+                  markerWidth: "11",
+                  markerHeight: "11",
+                  orient: "auto-start-reverse"
+                }, [
+                  createElementVNode(
+                    "path",
+                    {
+                      d: "M1,1 L9,5 L1,9",
+                      class: "mk-open",
+                      style: normalizeStyle({ stroke: c })
+                    },
+                    null,
+                    4
+                    /* STYLE */
+                  )
+                ], 8, _hoisted_1$a);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            _cache[6] || (_cache[6] = createStaticVNode('<marker id="mk-tri-filled" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" data-v-1db52597><path d="M1,1 L11,6 L1,11 Z" class="mk-filled" data-v-1db52597></path></marker><marker id="mk-diamond-hollow" viewBox="0 0 16 12" refX="15" refY="6" markerWidth="16" markerHeight="12" orient="auto-start-reverse" data-v-1db52597><path d="M1,6 L8,1 L15,6 L8,11 Z" class="mk-hollow" data-v-1db52597></path></marker><marker id="mk-diamond-filled" viewBox="0 0 16 12" refX="15" refY="6" markerWidth="16" markerHeight="12" orient="auto-start-reverse" data-v-1db52597><path d="M1,6 L8,1 L15,6 L8,11 Z" class="mk-filled" data-v-1db52597></path></marker>', 3)),
+            createCommentVNode(" Highlight glow filter "),
+            createCommentVNode(" Soft shadow under a note card "),
+            _cache[7] || (_cache[7] = createElementVNode(
+              "filter",
+              {
+                id: "note-shadow",
+                x: "-10%",
+                y: "-10%",
+                width: "120%",
+                height: "130%"
+              },
+              [
+                createElementVNode("feDropShadow", {
+                  dx: "0",
+                  dy: "2",
+                  stdDeviation: "3",
+                  "flood-opacity": "0.25"
+                })
+              ],
+              -1
+              /* CACHED */
+            )),
+            _cache[8] || (_cache[8] = createElementVNode(
+              "filter",
+              {
+                id: "highlight-glow",
+                x: "-20%",
+                y: "-20%",
+                width: "140%",
+                height: "140%"
+              },
+              [
+                createElementVNode("feDropShadow", {
+                  dx: "0",
+                  dy: "0",
+                  stdDeviation: "4",
+                  "flood-opacity": "0.5",
+                  class: "highlight-shadow"
+                })
+              ],
+              -1
+              /* CACHED */
+            ))
+          ]),
+          createElementVNode("g", { transform: unref(viewTransform) }, [
+            createCommentVNode(" containers "),
+            (openBlock(true), createElementBlock(
+              Fragment,
+              null,
+              renderList(unref(containerNodes), (node) => {
+                return openBlock(), createElementBlock("g", {
+                  key: node.id,
+                  transform: `translate(${node.x}, ${node.y})`,
+                  class: normalizeClass(["node clickable", { highlighted: node.highlighted, dimmed: nodeDimmed(node.id) }]),
+                  "data-node-id": node.id,
+                  onPointerdown: ($event) => onNodePointerDown(node, $event),
+                  onClick: withModifiers(($event) => onNodeClick(node, $event), ["stop"]),
+                  onDblclick: withModifiers(($event) => onNodeOpen(node), ["stop"])
+                }, [
+                  createElementVNode("rect", {
+                    class: "frame frame-container",
+                    x: "0",
+                    y: "0",
+                    width: node.w,
+                    height: node.h,
+                    rx: "4",
+                    ry: "4"
+                  }, null, 8, _hoisted_4$9),
+                  createElementVNode("rect", {
+                    class: "header",
+                    x: "0",
+                    y: "0",
+                    width: node.w,
+                    height: unref(HEADER_H),
+                    rx: "4",
+                    ry: "4",
+                    style: normalizeStyle({ fill: node.headerColor, fillOpacity: 0.16 })
+                  }, null, 12, _hoisted_5$9),
+                  createElementVNode("line", {
+                    x1: "0",
+                    y1: unref(HEADER_H),
+                    x2: node.w,
+                    y2: unref(HEADER_H),
+                    class: "header-rule",
+                    style: normalizeStyle({ stroke: node.headerColor })
+                  }, null, 12, _hoisted_6$8),
+                  node.icon ? (openBlock(), createElementBlock(
+                    "text",
+                    {
+                      key: 0,
+                      x: "11",
+                      y: "22",
+                      class: "type-icon",
+                      style: normalizeStyle({ fill: node.headerColor })
+                    },
+                    toDisplayString(node.icon),
+                    5
+                    /* TEXT, STYLE */
+                  )) : createCommentVNode("v-if", true),
+                  node.subtitle ? (openBlock(), createElementBlock(
+                    Fragment,
+                    { key: 1 },
+                    [
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "15",
+                        class: normalizeClass(["title-dark", { italic: node.italic }])
+                      }, toDisplayString(node.name), 11, _hoisted_7$7),
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "27",
+                        class: "subtitle-dim"
+                      }, toDisplayString(node.subtitle), 9, _hoisted_8$7)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  )) : node.stereotype ? (openBlock(), createElementBlock(
+                    Fragment,
+                    { key: 2 },
+                    [
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "14",
+                        class: "kind"
+                      }, toDisplayString(node.stereotype), 9, _hoisted_9$7),
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "27",
+                        class: normalizeClass(["title-dark", { italic: node.italic }])
+                      }, toDisplayString(node.name), 11, _hoisted_10$7)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  )) : (openBlock(), createElementBlock("text", {
+                    key: 3,
+                    x: node.icon ? 28 : 10,
+                    y: "21",
+                    class: normalizeClass(["title-dark", { italic: node.italic }])
+                  }, toDisplayString(node.name), 11, _hoisted_11$7)),
+                  (openBlock(true), createElementBlock(
+                    Fragment,
+                    null,
+                    renderList(node.headerBadges, (b, bi) => {
+                      return openBlock(), createElementBlock("g", {
+                        key: `hb-${bi}`,
+                        class: "header-badge",
+                        transform: `translate(${node.w - 8 - headerBadgeOffset(node.headerBadges, bi)}, 9)`
+                      }, [
+                        createElementVNode("rect", {
+                          x: -headerBadgeW(b.icon),
+                          y: "0",
+                          width: headerBadgeW(b.icon),
+                          height: "15",
+                          rx: "7.5",
+                          style: normalizeStyle({ fill: `color-mix(in srgb, ${b.color || "#f59e0b"} 25%, var(--diagram-surface))`, stroke: b.color || "#f59e0b" })
+                        }, null, 12, _hoisted_13$7),
+                        createElementVNode("text", {
+                          x: -headerBadgeW(b.icon) / 2,
+                          y: "11",
+                          "text-anchor": "middle"
+                        }, toDisplayString(b.icon), 9, _hoisted_14$7)
+                      ], 8, _hoisted_12$7);
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  )),
+                  node.highlighted ? (openBlock(), createElementBlock("g", {
+                    key: 4,
+                    class: "main-badge",
+                    transform: `translate(${node.w}, 0)`
+                  }, [..._cache[9] || (_cache[9] = [
+                    createElementVNode(
+                      "rect",
+                      {
+                        x: "-30",
+                        y: "-9",
+                        width: "34",
+                        height: "14",
+                        rx: "7"
+                      },
+                      null,
+                      -1
+                      /* CACHED */
+                    ),
+                    createElementVNode(
+                      "text",
+                      {
+                        x: "-13",
+                        y: "2",
+                        "text-anchor": "middle"
+                      },
+                      "main",
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, _hoisted_15$7)) : createCommentVNode("v-if", true)
+                ], 42, _hoisted_3$9);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            createCommentVNode(" edges "),
+            (openBlock(true), createElementBlock(
+              Fragment,
+              null,
+              renderList(unref(edges), (edge) => {
+                return openBlock(), createElementBlock("g", {
+                  key: edge.id,
+                  class: normalizeClass(["edge", { dimmed: edgeDimmed(edge.id), related: edgeRelated(edge.id) }]),
+                  onMouseenter: ($event) => hoveredEdgeId.value = edge.id,
+                  onMouseleave: _cache[0] || (_cache[0] = ($event) => hoveredEdgeId.value = null)
+                }, [
+                  createCommentVNode(" A wide, unseen stroke under the line, so the line is easy to hover "),
+                  createElementVNode("path", {
+                    d: edge.d,
+                    class: "edge-hit"
+                  }, null, 8, _hoisted_17$7),
+                  createElementVNode("path", {
+                    d: edge.d,
+                    class: normalizeClass(["edge-line", edge.cls]),
+                    style: normalizeStyle(edge.color ? { stroke: edge.color } : void 0),
+                    "marker-start": edge.start || void 0,
+                    "marker-end": edge.end || void 0
+                  }, null, 14, _hoisted_18$7),
+                  edge.sourceLabel ? (openBlock(), createElementBlock("text", {
+                    key: 0,
+                    x: edge.sl.x,
+                    y: edge.sl.y,
+                    "text-anchor": edge.sl.anchor,
+                    class: "end-label"
+                  }, toDisplayString(edge.sourceLabel), 9, _hoisted_19$6)) : createCommentVNode("v-if", true),
+                  edge.targetLabel ? (openBlock(), createElementBlock("text", {
+                    key: 1,
+                    x: edge.tl.x,
+                    y: edge.tl.y,
+                    "text-anchor": edge.tl.anchor,
+                    class: "end-label"
+                  }, toDisplayString(edge.targetLabel), 9, _hoisted_20$5)) : createCommentVNode("v-if", true),
+                  edge.sourceCard ? (openBlock(), createElementBlock("g", {
+                    key: 2,
+                    transform: `translate(${edge.sc.x}, ${edge.sc.y})`,
+                    class: "card"
+                  }, [
+                    createElementVNode("rect", {
+                      x: -cardW(edge.sourceCard) / 2,
+                      y: "-6",
+                      width: cardW(edge.sourceCard),
+                      height: "12",
+                      rx: "6"
+                    }, null, 8, _hoisted_22$5),
+                    createElementVNode(
+                      "text",
+                      _hoisted_23$5,
+                      toDisplayString(edge.sourceCard),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, _hoisted_21$5)) : createCommentVNode("v-if", true),
+                  edge.targetCard ? (openBlock(), createElementBlock("g", {
+                    key: 3,
+                    transform: `translate(${edge.tc.x}, ${edge.tc.y})`,
+                    class: "card"
+                  }, [
+                    createElementVNode("rect", {
+                      x: -cardW(edge.targetCard) / 2,
+                      y: "-6",
+                      width: cardW(edge.targetCard),
+                      height: "12",
+                      rx: "6"
+                    }, null, 8, _hoisted_25$3),
+                    createElementVNode(
+                      "text",
+                      _hoisted_26$3,
+                      toDisplayString(edge.targetCard),
+                      1
+                      /* TEXT */
+                    )
+                  ], 8, _hoisted_24$4)) : createCommentVNode("v-if", true)
+                ], 42, _hoisted_16$7);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            createCommentVNode(" The edges' names as tags on their lines, above every line: the line's colour as border and text, white inside "),
+            (openBlock(true), createElementBlock(
+              Fragment,
+              null,
+              renderList(unref(edges), (edge) => {
+                return openBlock(), createElementBlock(
+                  Fragment,
+                  {
+                    key: `tag:${edge.id}`
+                  },
+                  [
+                    edge.label ? (openBlock(), createElementBlock("g", {
+                      key: 0,
+                      transform: `translate(${edge.lx}, ${edge.ly})`,
+                      class: normalizeClass(["edge-tag", { dimmed: edgeDimmed(edge.id), related: edgeRelated(edge.id) }]),
+                      onMouseenter: ($event) => hoveredEdgeId.value = edge.id,
+                      onMouseleave: _cache[1] || (_cache[1] = ($event) => hoveredEdgeId.value = null)
+                    }, [
+                      createElementVNode("rect", {
+                        x: -tagW(edge.label) / 2,
+                        y: "-7",
+                        width: tagW(edge.label),
+                        height: "14",
+                        rx: "7",
+                        style: normalizeStyle(edge.color ? { stroke: edge.color } : void 0)
+                      }, null, 12, _hoisted_28$2),
+                      createElementVNode(
+                        "text",
+                        {
+                          y: "3.5",
+                          "text-anchor": "middle",
+                          style: normalizeStyle(edge.color ? { fill: edge.color } : void 0)
+                        },
+                        toDisplayString(edge.label),
+                        5
+                        /* TEXT, STYLE */
+                      ),
+                      edge.note ? (openBlock(), createElementBlock("circle", {
+                        key: 0,
+                        cx: tagW(edge.label) / 2,
+                        cy: "-7",
+                        r: "3",
+                        class: "note-dot"
+                      }, null, 8, _hoisted_29$2)) : createCommentVNode("v-if", true)
+                    ], 42, _hoisted_27$3)) : createCommentVNode("v-if", true)
+                  ],
+                  64
+                  /* STABLE_FRAGMENT */
+                );
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            createCommentVNode(" leaf nodes "),
+            (openBlock(true), createElementBlock(
+              Fragment,
+              null,
+              renderList(unref(leafNodes), (node) => {
+                return openBlock(), createElementBlock("g", {
+                  key: node.id,
+                  transform: `translate(${node.x}, ${node.y})`,
+                  class: normalizeClass(["node clickable", { highlighted: node.highlighted, dimmed: nodeDimmed(node.id) }]),
+                  "data-node-id": node.id,
+                  onPointerdown: ($event) => onNodePointerDown(node, $event),
+                  onClick: withModifiers(($event) => onNodeClick(node, $event), ["stop"]),
+                  onDblclick: withModifiers(($event) => onNodeOpen(node), ["stop"]),
+                  onMouseenter: ($event) => hoveredId.value = node.id,
+                  onMouseleave: _cache[3] || (_cache[3] = ($event) => hoveredId.value = null)
+                }, [
+                  createElementVNode("rect", {
+                    class: "frame",
+                    x: "0",
+                    y: "0",
+                    width: node.w,
+                    height: node.h,
+                    rx: "4",
+                    ry: "4"
+                  }, null, 8, _hoisted_31$2),
+                  createElementVNode("rect", {
+                    class: "header",
+                    x: "0",
+                    y: "0",
+                    width: node.w,
+                    height: unref(HEADER_H),
+                    rx: "4",
+                    ry: "4",
+                    style: normalizeStyle({ fill: node.headerColor, fillOpacity: 0.16 })
+                  }, null, 12, _hoisted_32$2),
+                  createElementVNode("line", {
+                    x1: "0",
+                    y1: unref(HEADER_H),
+                    x2: node.w,
+                    y2: unref(HEADER_H),
+                    class: "header-rule",
+                    style: normalizeStyle({ stroke: node.headerColor })
+                  }, null, 12, _hoisted_33$2),
+                  createCommentVNode(" A dot where a note hangs: the node has a remark "),
+                  node.note ? (openBlock(), createElementBlock("circle", {
+                    key: 0,
+                    cx: node.w,
+                    cy: "0",
+                    r: "3.5",
+                    class: "note-dot"
+                  }, null, 8, _hoisted_34$2)) : createCommentVNode("v-if", true),
+                  node.icon ? (openBlock(), createElementBlock(
+                    "text",
+                    {
+                      key: 1,
+                      x: "11",
+                      y: "22",
+                      class: "type-icon",
+                      style: normalizeStyle({ fill: node.headerColor })
+                    },
+                    toDisplayString(node.icon),
+                    5
+                    /* TEXT, STYLE */
+                  )) : createCommentVNode("v-if", true),
+                  node.subtitle ? (openBlock(), createElementBlock(
+                    Fragment,
+                    { key: 2 },
+                    [
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "15",
+                        class: normalizeClass(["title-dark", { italic: node.italic }])
+                      }, toDisplayString(node.name), 11, _hoisted_35$1),
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "27",
+                        class: "subtitle-dim"
+                      }, toDisplayString(node.subtitle), 9, _hoisted_36$1)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  )) : node.stereotype ? (openBlock(), createElementBlock(
+                    Fragment,
+                    { key: 3 },
+                    [
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "14",
+                        class: "kind"
+                      }, toDisplayString(node.stereotype), 9, _hoisted_37$1),
+                      createElementVNode("text", {
+                        x: node.icon ? 28 : 10,
+                        y: "27",
+                        class: normalizeClass(["title-dark", { italic: node.italic }])
+                      }, toDisplayString(node.name), 11, _hoisted_38$1)
+                    ],
+                    64
+                    /* STABLE_FRAGMENT */
+                  )) : (openBlock(), createElementBlock("text", {
+                    key: 4,
+                    x: node.icon ? 28 : 10,
+                    y: "21",
+                    class: normalizeClass(["title-dark", { italic: node.italic }])
+                  }, toDisplayString(node.name), 11, _hoisted_39$1)),
+                  (openBlock(true), createElementBlock(
+                    Fragment,
+                    null,
+                    renderList(node.headerBadges, (b, bi) => {
+                      return openBlock(), createElementBlock("g", {
+                        key: `hb-${bi}`,
+                        class: "header-badge",
+                        transform: `translate(${node.w - 8 - headerBadgeOffset(node.headerBadges, bi)}, 9)`
+                      }, [
+                        createElementVNode("rect", {
+                          x: -headerBadgeW(b.icon),
+                          y: "0",
+                          width: headerBadgeW(b.icon),
+                          height: "15",
+                          rx: "7.5",
+                          style: normalizeStyle({ fill: `color-mix(in srgb, ${b.color || "#f59e0b"} 25%, var(--diagram-surface))`, stroke: b.color || "#f59e0b" })
+                        }, null, 12, _hoisted_41$1),
+                        createElementVNode("text", {
+                          x: -headerBadgeW(b.icon) / 2,
+                          y: "11",
+                          "text-anchor": "middle"
+                        }, toDisplayString(b.icon), 9, _hoisted_42$1)
+                      ], 8, _hoisted_40$1);
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  )),
+                  node.highlighted ? (openBlock(), createElementBlock("g", {
+                    key: 5,
+                    class: "main-badge",
+                    transform: `translate(${node.w}, 0)`
+                  }, [..._cache[10] || (_cache[10] = [
+                    createElementVNode(
+                      "rect",
+                      {
+                        x: "-30",
+                        y: "-9",
+                        width: "34",
+                        height: "14",
+                        rx: "7"
+                      },
+                      null,
+                      -1
+                      /* CACHED */
+                    ),
+                    createElementVNode(
+                      "text",
+                      {
+                        x: "-13",
+                        y: "2",
+                        "text-anchor": "middle"
+                      },
+                      "main",
+                      -1
+                      /* CACHED */
+                    )
+                  ])], 8, _hoisted_43$1)) : createCommentVNode("v-if", true),
+                  (openBlock(true), createElementBlock(
+                    Fragment,
+                    null,
+                    renderList(node.items, (item, idx) => {
+                      return openBlock(), createElementBlock("g", {
+                        key: idx,
+                        transform: `translate(0, ${unref(HEADER_H) + item.y})`
+                      }, [
+                        item.type === "title" ? (openBlock(), createElementBlock(
+                          Fragment,
+                          { key: 0 },
+                          [
+                            item.sep ? (openBlock(), createElementBlock("line", {
+                              key: 0,
+                              x1: "0",
+                              y1: "0",
+                              x2: node.w,
+                              y2: "0",
+                              class: "compartment-sep"
+                            }, null, 8, _hoisted_45)) : createCommentVNode("v-if", true),
+                            createElementVNode("rect", {
+                              x: "1",
+                              y: "0",
+                              width: node.w - 2,
+                              height: item.h,
+                              class: "section-band",
+                              style: normalizeStyle(item.color ? { fill: `color-mix(in srgb, ${item.color} 30%, var(--diagram-surface))` } : void 0)
+                            }, null, 12, _hoisted_46),
+                            createElementVNode(
+                              "text",
+                              {
+                                x: "10",
+                                y: "11",
+                                class: "section-title",
+                                style: normalizeStyle(item.color ? { fill: `color-mix(in srgb, ${item.color} 75%, var(--diagram-text))` } : void 0)
+                              },
+                              toDisplayString(item.title),
+                              5
+                              /* TEXT, STYLE */
+                            )
+                          ],
+                          64
+                          /* STABLE_FRAGMENT */
+                        )) : item.type === "subrow" ? (openBlock(), createElementBlock(
+                          Fragment,
+                          { key: 1 },
+                          [
+                            createElementVNode(
+                              "text",
+                              _hoisted_47,
+                              "• " + toDisplayString(item.sub.label),
+                              1
+                              /* TEXT */
+                            ),
+                            createElementVNode("text", {
+                              x: unref(nodeColsMap).get(node.id).typeX,
+                              y: "12",
+                              "text-anchor": "end",
+                              class: "col-sub-type"
+                            }, toDisplayString(item.sub.detail), 9, _hoisted_48),
+                            item.sub.multiplicity ? (openBlock(), createElementBlock("text", {
+                              key: 0,
+                              x: unref(nodeColsMap).get(node.id).multX,
+                              y: "12",
+                              "text-anchor": "end",
+                              class: "col-mult"
+                            }, toDisplayString(item.sub.multiplicity), 9, _hoisted_49)) : createCommentVNode("v-if", true)
+                          ],
+                          64
+                          /* STABLE_FRAGMENT */
+                        )) : (openBlock(), createElementBlock(
+                          Fragment,
+                          { key: 2 },
+                          [
+                            item.sep ? (openBlock(), createElementBlock("line", {
+                              key: 0,
+                              x1: "0",
+                              y1: "0",
+                              x2: node.w,
+                              y2: "0",
+                              class: "compartment-sep"
+                            }, null, 8, _hoisted_50)) : createCommentVNode("v-if", true),
+                            item.row.color ? (openBlock(), createElementBlock("rect", {
+                              key: 1,
+                              x: "1",
+                              y: "0",
+                              width: node.w - 2,
+                              height: item.h,
+                              style: normalizeStyle({ fill: `color-mix(in srgb, ${item.row.color} 9%, transparent)` })
+                            }, null, 12, _hoisted_51)) : createCommentVNode("v-if", true),
+                            createCommentVNode(" The row an edge being hovered starts or ends at "),
+                            rowHighlighted(node.id, item.row.rowObjId) ? (openBlock(), createElementBlock("rect", {
+                              key: 2,
+                              x: "1",
+                              y: "0",
+                              width: node.w - 2,
+                              height: item.h,
+                              class: "row-hl"
+                            }, null, 8, _hoisted_52)) : createCommentVNode("v-if", true),
+                            createCommentVNode(" A row with a note takes the mouse, so the note shows while the row is hovered "),
+                            item.row.note ? (openBlock(), createElementBlock("rect", {
+                              key: 3,
+                              x: "1",
+                              y: "0",
+                              width: node.w - 2,
+                              height: item.h,
+                              class: "row-hit",
+                              onMouseenter: ($event) => enterRow(node, item),
+                              onMouseleave: _cache[2] || (_cache[2] = ($event) => hoveredRow.value = null)
+                            }, null, 40, _hoisted_53)) : createCommentVNode("v-if", true),
+                            item.row.note ? (openBlock(), createElementBlock("circle", {
+                              key: 4,
+                              cx: node.w,
+                              cy: item.h / 2,
+                              r: "2.5",
+                              class: "note-dot"
+                            }, null, 8, _hoisted_54)) : createCommentVNode("v-if", true),
+                            item.row.key ? (openBlock(), createElementBlock("text", _hoisted_55, "⚷")) : createCommentVNode("v-if", true),
+                            item.row.fk ? (openBlock(), createElementBlock("text", _hoisted_56, "⊸")) : createCommentVNode("v-if", true),
+                            (openBlock(true), createElementBlock(
+                              Fragment,
+                              null,
+                              renderList(item.row.glyphs, (g, gi) => {
+                                return openBlock(), createElementBlock("text", {
+                                  key: `g-${gi}`,
+                                  x: (item.row.key || item.row.fk ? 26 : 8) + gi * 12,
+                                  y: "14",
+                                  class: "row-glyph",
+                                  style: normalizeStyle(g.color ? { fill: g.color } : void 0)
+                                }, toDisplayString(g.glyph), 13, _hoisted_57);
+                              }),
+                              128
+                              /* KEYED_FRAGMENT */
+                            )),
+                            item.row.op ? (openBlock(), createElementBlock("text", _hoisted_58, "ƒ")) : createCommentVNode("v-if", true),
+                            createElementVNode("text", {
+                              x: unref(nodeColsMap).get(node.id).labelX,
+                              y: "14",
+                              class: normalizeClass(["col", { "col-key": item.row.key }])
+                            }, toDisplayString(item.row.label), 11, _hoisted_59),
+                            createElementVNode("text", {
+                              x: unref(nodeColsMap).get(node.id).typeX,
+                              y: "14",
+                              "text-anchor": "end",
+                              class: "col-type"
+                            }, toDisplayString(item.row.detail), 9, _hoisted_60),
+                            item.row.multiplicity ? (openBlock(), createElementBlock("text", {
+                              key: 8,
+                              x: unref(nodeColsMap).get(node.id).multX,
+                              y: "14",
+                              "text-anchor": "end",
+                              class: "col-mult"
+                            }, toDisplayString(item.row.multiplicity), 9, _hoisted_61)) : createCommentVNode("v-if", true),
+                            (openBlock(true), createElementBlock(
+                              Fragment,
+                              null,
+                              renderList(item.row.badges, (b, bi) => {
+                                return openBlock(), createElementBlock("g", { key: bi }, [
+                                  createElementVNode("rect", {
+                                    x: unref(nodeColsMap).get(node.id).badgeStart + bi * 13,
+                                    y: "3",
+                                    width: "11",
+                                    height: "13",
+                                    rx: "2",
+                                    class: "flag-box",
+                                    style: normalizeStyle(item.row.badgeColors[bi] ? { fill: `color-mix(in srgb, ${item.row.badgeColors[bi]} 22%, var(--diagram-surface))`, stroke: item.row.badgeColors[bi] } : void 0)
+                                  }, null, 12, _hoisted_62),
+                                  createElementVNode("text", {
+                                    x: unref(nodeColsMap).get(node.id).badgeStart + bi * 13 + 5.5,
+                                    y: "13",
+                                    "text-anchor": "middle",
+                                    class: "flag-text"
+                                  }, toDisplayString(b), 9, _hoisted_63)
+                                ]);
+                              }),
+                              128
+                              /* KEYED_FRAGMENT */
+                            )),
+                            item.row.marker ? (openBlock(), createElementBlock("text", {
+                              key: 9,
+                              x: unref(nodeColsMap).get(node.id).markerX,
+                              y: "15",
+                              "text-anchor": "middle",
+                              class: "ref-marker"
+                            }, toDisplayString(item.row.marker === "diamond" ? "◆" : "›"), 9, _hoisted_64)) : createCommentVNode("v-if", true)
+                          ],
+                          64
+                          /* STABLE_FRAGMENT */
+                        ))
+                      ], 8, _hoisted_44);
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  )),
+                  createCommentVNode(" brackets "),
+                  (openBlock(true), createElementBlock(
+                    Fragment,
+                    null,
+                    renderList(computeBrackets(node), (br, bi) => {
+                      return openBlock(), createElementBlock(
+                        "g",
+                        {
+                          key: `br-${bi}`,
+                          class: "bracket",
+                          style: normalizeStyle(br.color ? { "--bracket-color": br.color } : void 0)
+                        },
+                        [
+                          br.ticks ? (openBlock(), createElementBlock(
+                            Fragment,
+                            { key: 0 },
+                            [
+                              createElementVNode("path", {
+                                d: `M${br.x + 4},${br.topY} L${br.x + 4},${br.bottomY}`,
+                                class: "bracket-line"
+                              }, null, 8, _hoisted_65),
+                              (openBlock(true), createElementBlock(
+                                Fragment,
+                                null,
+                                renderList(br.ticks, (ty, ti) => {
+                                  return openBlock(), createElementBlock("path", {
+                                    key: ti,
+                                    d: `M${br.x - 2},${ty} L${br.x + 4},${ty}`,
+                                    class: "bracket-line"
+                                  }, null, 8, _hoisted_66);
+                                }),
+                                128
+                                /* KEYED_FRAGMENT */
+                              )),
+                              createElementVNode("path", {
+                                d: `M${br.x - 2},${br.sourceY} L${br.x + 4},${br.sourceY}`,
+                                class: "bracket-line"
+                              }, null, 8, _hoisted_67),
+                              createElementVNode("circle", {
+                                cx: br.x - 2,
+                                cy: br.sourceY,
+                                r: "1.8",
+                                class: "bracket-dot"
+                              }, null, 8, _hoisted_68)
+                            ],
+                            64
+                            /* STABLE_FRAGMENT */
+                          )) : (openBlock(), createElementBlock(
+                            Fragment,
+                            { key: 1 },
+                            [
+                              createElementVNode("path", {
+                                d: `M${br.x},${br.topY} L${br.x + 4},${br.topY} L${br.x + 4},${br.bottomY} L${br.x},${br.bottomY}`,
+                                class: "bracket-line"
+                              }, null, 8, _hoisted_69),
+                              createElementVNode("circle", {
+                                cx: br.x,
+                                cy: br.topY,
+                                r: "1.6",
+                                class: "bracket-dot"
+                              }, null, 8, _hoisted_70),
+                              createElementVNode("circle", {
+                                cx: br.x,
+                                cy: br.bottomY,
+                                r: "1.6",
+                                class: "bracket-dot"
+                              }, null, 8, _hoisted_71)
+                            ],
+                            64
+                            /* STABLE_FRAGMENT */
+                          ))
+                        ],
+                        4
+                        /* STYLE */
+                      );
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ], 42, _hoisted_30$2);
+              }),
+              128
+              /* KEYED_FRAGMENT */
+            )),
+            createCommentVNode(" The hovered element's note: a card on a dashed line, above everything, not in the way of the mouse "),
+            unref(hoverNote) ? (openBlock(), createElementBlock("g", _hoisted_72, [
+              createElementVNode("line", {
+                x1: unref(hoverNote).ax,
+                y1: unref(hoverNote).ay,
+                x2: unref(hoverNote).lx,
+                y2: unref(hoverNote).ly,
+                class: "note-link"
+              }, null, 8, _hoisted_73),
+              createElementVNode("circle", {
+                cx: unref(hoverNote).lx,
+                cy: unref(hoverNote).ly,
+                r: "2.5",
+                class: "note-end"
+              }, null, 8, _hoisted_74),
+              createElementVNode("g", {
+                transform: `translate(${unref(hoverNote).x}, ${unref(hoverNote).y})`
+              }, [
+                createElementVNode("rect", {
+                  x: "0",
+                  y: "0",
+                  width: unref(hoverNote).w,
+                  height: unref(hoverNote).h,
+                  rx: "6",
+                  class: "note-card",
+                  filter: "url(#note-shadow)"
+                }, null, 8, _hoisted_76),
+                createCommentVNode(" Accent bar at the left, clipped to the card's rounded corners "),
+                createElementVNode("path", {
+                  d: `M6,0 H3 A3,3 0 0 0 0,3 V${unref(hoverNote).h - 3} A3,3 0 0 0 3,${unref(hoverNote).h} H6 Z`,
+                  class: "note-accent"
+                }, null, 8, _hoisted_77),
+                _cache[11] || (_cache[11] = createElementVNode(
+                  "text",
+                  {
+                    x: "16",
+                    y: "15",
+                    class: "note-caption"
+                  },
+                  "REMARK",
+                  -1
+                  /* CACHED */
+                )),
+                createElementVNode("text", _hoisted_78, [
+                  (openBlock(true), createElementBlock(
+                    Fragment,
+                    null,
+                    renderList(unref(hoverNote).lines, (l, li) => {
+                      return openBlock(), createElementBlock("tspan", {
+                        key: li,
+                        x: "16",
+                        dy: li ? 13 : 0
+                      }, toDisplayString(l), 9, _hoisted_79);
+                    }),
+                    128
+                    /* KEYED_FRAGMENT */
+                  ))
+                ])
+              ], 8, _hoisted_75)
+            ])) : createCommentVNode("v-if", true),
+            createCommentVNode(" the connect tool's band, from the node it started at to the pointer "),
+            unref(connecting) && unref(bandStart) ? (openBlock(), createElementBlock("line", {
+              key: 1,
+              x1: unref(bandStart).x,
+              y1: unref(bandStart).y,
+              x2: unref(connecting).x,
+              y2: unref(connecting).y,
+              class: "connect-band"
+            }, null, 8, _hoisted_80)) : createCommentVNode("v-if", true)
+          ], 8, _hoisted_2$a)
+        ],
+        34
+        /* CLASS, NEED_HYDRATION */
+      );
+    };
+  }
+});
+
+const _export_sfc = (sfc, props) => {
+  const target = sfc.__vccOpts || sfc;
+  for (const [key, val] of props) {
+    target[key] = val;
+  }
+  return target;
+};
+
+const DiagramRenderer = /* @__PURE__ */ _export_sfc(_sfc_main$b, [["__scopeId", "data-v-1db52597"]]);
+
+const diagrammodelEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--\n  Declarative diagram projection model — the model-driven analog of uimodel.ecore.\n  A DiagramModel maps a domain model (any EMF model) to an ELK graph: which\n  EClass becomes a node, which feature provides the label/rows, which reference\n  pair becomes an edge. A generic interpreter executes this against a domain\n  EObject at runtime (see src/diagram/interpret.ts) — no per-domain code.\n\n  All *feature* references (labelFeature, detailFeature, from, sourcePath,\n  targetPath, whenFeature, fromPath) are typed EReferences pointing into\n  http://www.eclipse.org/emf/2002/Ecore — following the same pattern as\n  uimodel.ecore (WidgetComponent.feature → EStructuralFeature, etc.).\n  Ordered multi-valued references (upperBound=\"-1\") represent traversal paths,\n  e.g. fromPath = [Database.tables, Table.foreignKeys].\n-->\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\"\n    xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\"\n    name=\"diagrammodel\" nsURI=\"http://diagrammodel/1.0\" nsPrefix=\"diagrammodel\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramModel\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Typed reference to the root EClass of the domain model being visualised -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\"\n        upperBound=\"-1\" eType=\"#//LayoutOption\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"nodes\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"edges\"\n        upperBound=\"-1\" eType=\"#//EdgeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"styles\"\n        upperBound=\"-1\" eType=\"#//DiagramStyle\" containment=\"true\"/>\n      <!-- Settings of the diagram, like the feature records of daanse: what is shown and how -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"switches\" upperBound=\"-1\"\n        eType=\"#//Switch\" containment=\"true\"/>\n    <!-- Named settings combinations (minimal, full, ...); the first is the default -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"presets\" upperBound=\"-1\"\n        eType=\"#//Preset\" containment=\"true\"/>\n      <!-- Which objects show this diagram, from which root, focused on which objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"bindings\" upperBound=\"-1\"\n        eType=\"#//Binding\" containment=\"true\"/>\n      <!-- The note of an element (a UML note, shown while the element is hovered): a text read from\n           a node's or an edge's object, e.g. the body of a Description of type remark about it -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"noteValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LayoutOption\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An ELK layout option, e.g. key='elk.algorithm' value='layered'.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"key\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"NodeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects each domain object reached by 'from' into a diagram node. 'from' is an ordered list of EReferences forming a path from the diagram root (e.g. [Database.tables]).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional stereotype/kind label shown above the node title, e.g. «Class» -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"stereotype\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional small type-icon glyph rendered in the header next to the kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional feature rendered as a small subtitle under the title (e.g. EPackage.nsURI) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subtitleFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- A \"group\" node has no domain object of its own: it is a synthetic visual\n         bucket (e.g. DATATYPES) whose `children` are built from the PARENT object.\n         groupLabel is the fixed header text. -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"group\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"groupLabel\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter: only objects whose eClass is exactly this\n         EClass become nodes (discriminate e.g. EClass vs EEnum vs EDataType). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <!-- Optional filter: only domain objects for which this OCL/JS expression is\n         true become nodes (enables type discrimination, e.g. self.abstract). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"condition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Ordered path of EReferences from the diagram root to the node instances -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Feature whose value is rendered as the node header label -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"style\"\n        eType=\"#//DiagramStyle\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"compartments\"\n        upperBound=\"-1\" eType=\"#//Compartment\" containment=\"true\"/>\n    <!-- Nested node mappings rendered as children inside this (container) node;\n         their 'from' path is relative to THIS node's domain object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"children\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Declarative alternative to from: a query from the parent object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Badges in the node header (TMP, SYS, abstract) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"headerBadges\" upperBound=\"-1\"\n        eType=\"#//Badge\" containment=\"true\"/>\n    <!-- Title in italics when this holds (abstract classes) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"italicWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n      <!-- ELK options for this node's own content when it is a container (direction, aspect ratio, spacing) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\" upperBound=\"-1\"\n        eType=\"#//LayoutOption\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Compartment\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A group of rows inside a node. 'from' is an ordered path of EReferences from the owning node object.\"/>\n    </eAnnotations>\n    <!-- Ordered path of EReferences from the node object to the row items -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Optional uppercase section header drawn above the rows (e.g. ATTRIBUTES) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"title\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Optional per-row filter: only row objects for which this expression is\n         true are shown (e.g. only features that declare a default value). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowCondition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Optional boolean feature → leading key icon on the row (e.g. EAttribute.iD) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"keyFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional boolean feature → trailing edge marker: true = containment\n         diamond (◆), false = navigable arrow (›). E.g. EReference.containment. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"markerFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional 3rd column: multiplicity rendered as \"lower..upper\" (-1 = *) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"lowerBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"upperBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional nested rows (e.g. operation parameters): subFrom is a path from\n         the row object, subLabel/subDetail are read off each sub-row object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subFrom\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional metaclass filter for rows (e.g. only EAttribute, only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"badges\"\n        upperBound=\"-1\" eType=\"#//Badge\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Section colour: tints the title band and the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Declarative alternative to from: a query from the node object to the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to labelFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"label\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative alternative to detailFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detail\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative row filter -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Leading icons of a row, each with its condition (PK, FK, parameter direction) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"icons\" upperBound=\"-1\"\n        eType=\"#//RowIcon\" containment=\"true\"/>\n      <!-- Connectors inside the node: from each row to the rows of the objects this query leads to (index row -> its column rows) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"links\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative alternative to subFrom: the sub-rows of a row (an operation's parameters) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subRowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative multiplicity of a row (e.g. a Value with multiplicity=true) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"multiplicityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative label of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabel\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative detail of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetail\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Expression\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A boolean expression (OCL/JS) evaluated against a domain object, e.g. language='OCL' body='self.abstract = true'. Mirrors uimodel.ecore Expression.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"language\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"body\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Badge\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An icon shown on a row when 'whenFeature' is truthy, e.g. icon='PK' whenFeature=Column.primaryKey.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- EStructuralFeature (typically EAttribute of EBoolean) evaluated for truthiness -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"whenFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Badge colour; default amber -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"EdgeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects domain objects into edges. fromPath navigates from the diagram root to the edge objects. sourcePath/targetPath navigate from the edge object to source/target node objects. All paths are ordered lists of EReferences.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Ordered path from diagram root to the objects that represent edges -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"fromPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the source node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourcePath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the target node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter for edge objects (e.g. only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional per-end decoration overriding the kind-derived marker:\n         NONE | OPEN_ARROW | TRIANGLE_HOLLOW | TRIANGLE_FILLED | DIAMOND_HOLLOW | DIAMOND_FILLED -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- SOLID | DASHED; default by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"lineStyle\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- The edge starts at the source node's row with this label among the rows showing the node's own\n         object (e.g. a reference name listed in the node) - instead of at the node -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceRow\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Colour of the line and its arrow (CSS colour), e.g. one per kind of reference; empty = by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Cardinality at the source end, computed (e.g. the multiplicity of an association end) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Cardinality at the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n      <!-- Declarative alternative to sourcePath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to targetPath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Text at the source end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Text at the target end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the source end, computed (aggregation literal mapped to DIAMOND_HOLLOW / DIAMOND_FILLED) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramStyle\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Visual style for nodes/edges.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"headerColor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"css\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Query\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A navigation from a start object: an ordered list of steps; every step maps each current object to zero or more objects.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"steps\" upperBound=\"-1\"\n        eType=\"#//Step\" containment=\"true\"/>\n      <!-- Further queries from the same start object; their results are added (partners via associations AND via generalizations) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"union\" upperBound=\"-1\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Step\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"One navigation step: follow 'feature' forward, or inverse (the objects whose 'feature' holds the current object, searched in the diagram's resource), or go to the container. 'filterClass' keeps only instances of that class or its subclasses.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"inverse\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"container\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"filterClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <!-- Keep only the objects of this step for which the condition holds -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"where\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Instead of a feature: the other objects in the same containment list as the current one (the other end of an association) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"siblings\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Keep only the n-th object of this step per current object (0-based; \"last\") -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"index\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Instead of a feature: an ancestor whose class is filterClass - \"nearest\" or \"outermost\" -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"ancestor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Condition\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A declarative condition on an object. kind: EXISTS (query not empty), EQUALS (feature at the query's end has the value or literal), SET (feature set), NOT / AND / OR (over operands), SWITCH (the diagram's switch has one of the values), EXPRESSION (escape hatch: 'expression').\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Value, literal or comma-separated switch values -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Switch name for kind SWITCH -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"operands\" upperBound=\"-1\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"expression\"\n        eType=\"#//Expression\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Value\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A text read from an object: follow 'query', read 'feature' (a referenced object gives its name), join several results with ', '; 'multiplicity' reads a CWM-style multiplicity range as lower..upper; prefix/suffix wrap a non-empty text; 'text' is a fixed text; 'fallback' stands in when nothing was read (an attribute without a multiplicity shows 1) - not when 'when' fails.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"prefix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"suffix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"multiplicity\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Shown when nothing was read; the condition still decides whether anything shows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"fallback\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Maps a literal to a text (pdk_in -> arrow) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"literalMap\" upperBound=\"-1\"\n        eType=\"#//LiteralText\" containment=\"true\"/>\n      <!-- Several values joined into one text (e.g. timing, event, orientation), with 'separator' (default a space) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"parts\" upperBound=\"-1\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"upperCase\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n      <!-- Empty text unless this holds (e.g. a switch: column types on) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LiteralText\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"literal\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"RowIcon\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A leading icon of a row: PRIMARY_KEY, FOREIGN_KEY or a free glyph in 'glyph', shown when 'when' holds for the row object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"glyph\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Switch\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A diagram setting: kind BOOLEAN (values true/false) or CHOICE (values e.g. HIDDEN, INLINE, OBJECT, BOTH).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"values\" upperBound=\"-1\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"defaultValue\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Preset\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"settings\" upperBound=\"-1\"\n        eType=\"#//Setting\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Setting\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Binding\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An object of exactly 'sourceClass' shows this diagram. 'root' leads from it to the diagram root (none: the object itself). 'focus' leads to the objects to show; without it everything under the root shows. With a focus only those objects and their containers become nodes, and only edges between shown objects are drawn. The object itself is the diagram's main object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"root\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"focus\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n</ecore:EPackage>\n";
+
+const ecoreClassDiagramXmi = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--\n  Maps an Ecore model (EPackage) to a UML-ish class diagram, mirroring daanse's\n  ecore-class showcase. Node types are discriminated by metaclass (sourceClass) +\n  OCL condition (abstract/interface). All feature refs point into the Ecore\n  metamodel (http://www.eclipse.org/emf/2002/Ecore).\n\n  Visual conventions copied from the showcase: light kind-tinted header with a\n  type icon + plain kind text + bold name (no «guillemets»); named compartment\n  sections (ATTRIBUTES / REFERENCES / OPERATIONS / LITERALS / INSTANCE CLASS /\n  DEFAULTS); flag badges (/ T V) right-aligned; iD key icon; reference end\n  markers (◆ containment / › navigable); datatypes & enums grouped into\n  DATATYPES / ENUMERATIONS buckets.\n-->\n<diagrammodel:DiagramModel xmi:version=\"2.0\"\n    xmlns:xmi=\"http://www.omg.org/XMI\"\n    xmlns:diagrammodel=\"http://diagrammodel/1.0\"\n    name=\"Ecore Class Diagram\">\n  <targetClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage\"/>\n  <layoutOptions key=\"elk.algorithm\" value=\"org.eclipse.elk.layered\"/>\n  <layoutOptions key=\"elk.direction\" value=\"DOWN\"/>\n  <layoutOptions key=\"elk.edgeRouting\" value=\"ORTHOGONAL\"/>\n  <layoutOptions key=\"elk.hierarchyHandling\" value=\"INCLUDE_CHILDREN\"/>\n  <layoutOptions key=\"elk.layered.spacing.nodeNodeBetweenLayers\" value=\"100\"/>\n  <layoutOptions key=\"elk.spacing.nodeNode\" value=\"80\"/>\n  <layoutOptions key=\"elk.spacing.edgeNode\" value=\"30\"/>\n  <layoutOptions key=\"elk.layered.spacing.edgeNodeBetweenLayers\" value=\"30\"/>\n  <layoutOptions key=\"elk.padding\" value=\"[top=50,left=20,bottom=20,right=20]\"/>\n\n  <styles xmi:id=\"pkgStyle\" headerColor=\"#7c3aed\"/>\n  <styles xmi:id=\"classStyle\" headerColor=\"#2563eb\"/>\n  <styles xmi:id=\"abstractStyle\" headerColor=\"#7c3aed\"/>\n  <styles xmi:id=\"interfaceStyle\" headerColor=\"#9333ea\"/>\n  <styles xmi:id=\"enumStyle\" headerColor=\"#be185d\"/>\n  <styles xmi:id=\"datatypeStyle\" headerColor=\"#0891b2\"/>\n\n  <!-- Root package container (no `from` → the EPackage root itself) -->\n  <nodes name=\"PackageNode\" stereotype=\"Package\" icon=\"▣\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n    <subtitleFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/nsURI\"/>\n    <style href=\"#pkgStyle\"/>\n\n    <!-- ===== classifier mappings (root) ===== -->\n    <children name=\"ConcreteClass\" stereotype=\"Class\" icon=\"▭\">\n      <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <condition language=\"OCL\" body=\"self.abstract = false\"/>\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <style href=\"#classStyle\"/>\n      <compartments separator=\"false\" title=\"ATTRIBUTES\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <keyFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute/iD\"/>\n        <badges icon=\"/\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/derived\"/></badges>\n        <badges icon=\"T\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/transient\"/></badges>\n        <badges icon=\"V\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/volatile\"/></badges>\n      </compartments>\n      <compartments separator=\"true\" title=\"REFERENCES\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n      </compartments>\n      <compartments separator=\"true\" title=\"OPERATIONS\">\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n        <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      </compartments>\n      <compartments separator=\"true\" title=\"DEFAULTS\">\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/defaultValueLiteral\"/>\n        <rowCondition language=\"JS\" body=\"!!self.defaultValueLiteral\"/>\n        <badges icon=\"D\"/>\n      </compartments>\n    </children>\n\n    <children name=\"AbstractClass\" stereotype=\"abstract Class\" icon=\"▭\">\n      <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <condition language=\"OCL\" body=\"self.abstract = true and self.interface &lt;&gt; true\"/>\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <style href=\"#abstractStyle\"/>\n      <compartments separator=\"false\" title=\"ATTRIBUTES\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <keyFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute/iD\"/>\n        <badges icon=\"/\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/derived\"/></badges>\n        <badges icon=\"T\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/transient\"/></badges>\n        <badges icon=\"V\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/volatile\"/></badges>\n      </compartments>\n      <compartments separator=\"true\" title=\"REFERENCES\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n      </compartments>\n      <compartments separator=\"true\" title=\"OPERATIONS\">\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n        <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      </compartments>\n    </children>\n\n    <children name=\"Interface\" stereotype=\"Interface\" icon=\"◯\">\n      <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <condition language=\"OCL\" body=\"self.interface = true\"/>\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <style href=\"#interfaceStyle\"/>\n      <compartments separator=\"true\" title=\"OPERATIONS\">\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n        <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n        <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n        <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      </compartments>\n    </children>\n\n    <!-- ===== grouped classifiers: datatypes & enumerations buckets ===== -->\n    <children name=\"DatatypesGroup\" group=\"true\" groupLabel=\"DATATYPES\">\n      <children name=\"Datatype\" stereotype=\"Datatype\" icon=\"◈\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EDataType\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <style href=\"#datatypeStyle\"/>\n        <compartments separator=\"false\" title=\"INSTANCE CLASS\">\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EClassifier/instanceClassName\"/>\n        </compartments>\n      </children>\n    </children>\n\n    <children name=\"EnumsGroup\" group=\"true\" groupLabel=\"ENUMERATIONS\">\n      <children name=\"Enumeration\" stereotype=\"Enumeration\" icon=\"☰\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <style href=\"#enumStyle\"/>\n        <compartments separator=\"false\" title=\"LITERALS\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum/eLiterals\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnumLiteral/value\"/>\n        </compartments>\n      </children>\n    </children>\n\n    <!-- ===== sub-package container (recursive, 3 levels deep) ===== -->\n    <children name=\"SubPackageNode\" stereotype=\"Package\" icon=\"▣\">\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <subtitleFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/nsURI\"/>\n      <style href=\"#pkgStyle\"/>\n\n      <children name=\"Sub1ConcreteClass\" stereotype=\"Class\" icon=\"▭\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n        <condition language=\"OCL\" body=\"self.abstract = false\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <style href=\"#classStyle\"/>\n        <compartments separator=\"false\" title=\"ATTRIBUTES\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n          <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n          <keyFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute/iD\"/>\n          <badges icon=\"/\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/derived\"/></badges>\n          <badges icon=\"T\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/transient\"/></badges>\n          <badges icon=\"V\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/volatile\"/></badges>\n        </compartments>\n        <compartments separator=\"true\" title=\"REFERENCES\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n          <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n          <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n        </compartments>\n        <compartments separator=\"true\" title=\"OPERATIONS\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n          <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        </compartments>\n        <compartments separator=\"true\" title=\"DEFAULTS\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/defaultValueLiteral\"/>\n          <rowCondition language=\"JS\" body=\"!!self.defaultValueLiteral\"/>\n          <badges icon=\"D\"/>\n        </compartments>\n      </children>\n\n      <children name=\"Sub1AbstractClass\" stereotype=\"abstract Class\" icon=\"▭\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n        <condition language=\"OCL\" body=\"self.abstract = true and self.interface &lt;&gt; true\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <style href=\"#abstractStyle\"/>\n        <compartments separator=\"false\" title=\"ATTRIBUTES\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n          <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n          <keyFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute/iD\"/>\n        </compartments>\n        <compartments separator=\"true\" title=\"REFERENCES\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n          <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n          <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n        </compartments>\n        <compartments separator=\"true\" title=\"OPERATIONS\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n          <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        </compartments>\n      </children>\n\n      <children name=\"Sub1Interface\" stereotype=\"Interface\" icon=\"◯\">\n        <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n        <condition language=\"OCL\" body=\"self.interface = true\"/>\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <style href=\"#interfaceStyle\"/>\n        <compartments separator=\"true\" title=\"OPERATIONS\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n          <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n        </compartments>\n      </children>\n\n      <children name=\"Sub1DatatypesGroup\" group=\"true\" groupLabel=\"DATATYPES\">\n        <children name=\"Sub1Datatype\" stereotype=\"Datatype\" icon=\"◈\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EDataType\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#datatypeStyle\"/>\n          <compartments separator=\"false\" title=\"INSTANCE CLASS\">\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EClassifier/instanceClassName\"/>\n          </compartments>\n        </children>\n      </children>\n\n      <children name=\"Sub1EnumsGroup\" group=\"true\" groupLabel=\"ENUMERATIONS\">\n        <children name=\"Sub1Enumeration\" stereotype=\"Enumeration\" icon=\"☰\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#enumStyle\"/>\n          <compartments separator=\"false\" title=\"LITERALS\">\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum/eLiterals\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnumLiteral/value\"/>\n          </compartments>\n        </children>\n      </children>\n\n      <!-- Sub-subpackage (level 2) -->\n      <children name=\"Sub2PackageNode\" stereotype=\"Package\" icon=\"▣\">\n        <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n        <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n        <subtitleFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/nsURI\"/>\n        <style href=\"#pkgStyle\"/>\n        <children name=\"Sub2ConcreteClass\" stereotype=\"Class\" icon=\"▭\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n          <condition language=\"OCL\" body=\"self.abstract = false\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#classStyle\"/>\n          <compartments separator=\"false\" title=\"ATTRIBUTES\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          </compartments>\n          <compartments separator=\"true\" title=\"REFERENCES\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n            <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n          </compartments>\n        </children>\n        <children name=\"Sub2AbstractClass\" stereotype=\"abstract Class\" icon=\"▭\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n          <condition language=\"OCL\" body=\"self.abstract = true and self.interface &lt;&gt; true\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#abstractStyle\"/>\n          <compartments separator=\"false\" title=\"ATTRIBUTES\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n          </compartments>\n          <compartments separator=\"true\" title=\"REFERENCES\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n            <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n          </compartments>\n        </children>\n        <children name=\"Sub2Enumeration\" stereotype=\"Enumeration\" icon=\"☰\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#enumStyle\"/>\n          <compartments separator=\"false\" title=\"LITERALS\">\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum/eLiterals\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnumLiteral/value\"/>\n          </compartments>\n        </children>\n        <children name=\"Sub2Datatype\" stereotype=\"Datatype\" icon=\"◈\">\n          <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EDataType\"/>\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#datatypeStyle\"/>\n        </children>\n\n        <!-- Sub-sub-subpackage (level 3) -->\n        <children name=\"Sub3PackageNode\" stereotype=\"Package\" icon=\"▣\">\n          <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n          <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n          <style href=\"#pkgStyle\"/>\n          <children name=\"Sub3ConcreteClass\" stereotype=\"Class\" icon=\"▭\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <style href=\"#classStyle\"/>\n            <compartments separator=\"false\" title=\"ATTRIBUTES\">\n              <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n              <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n              <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n              <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n            </compartments>\n            <compartments separator=\"true\" title=\"REFERENCES\">\n              <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n              <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n              <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n              <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n              <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n            </compartments>\n          </children>\n          <children name=\"Sub3Enumeration\" stereotype=\"Enumeration\" icon=\"☰\">\n            <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum\"/>\n            <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n            <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n            <style href=\"#enumStyle\"/>\n          </children>\n        </children>\n      </children>\n    </children>\n  </nodes>\n\n  <!-- Inheritance (root classifiers) -->\n  <edges name=\"Inheritance\" kind=\"INHERITANCE\">\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eSuperTypes\"/>\n  </edges>\n  <!-- Inheritance (subpackage level 1) -->\n  <edges name=\"InheritanceSub1\" kind=\"INHERITANCE\">\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eSuperTypes\"/>\n  </edges>\n  <!-- Inheritance (subpackage level 2) -->\n  <edges name=\"InheritanceSub2\" kind=\"INHERITANCE\">\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eSuperTypes\"/>\n  </edges>\n\n  <!-- Reference associations (root classifiers) -->\n  <edges name=\"References\" kind=\"ASSOCIATION\" targetDecoration=\"OPEN_ARROW\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n  </edges>\n  <!-- Reference associations (subpackage level 1) -->\n  <edges name=\"ReferencesSub1\" kind=\"ASSOCIATION\" targetDecoration=\"OPEN_ARROW\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n  </edges>\n  <!-- Reference associations (subpackage level 2) -->\n  <edges name=\"ReferencesSub2\" kind=\"ASSOCIATION\" targetDecoration=\"OPEN_ARROW\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eSubpackages\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EPackage/eClassifiers\"/>\n    <fromPath href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n    <targetPath href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n  </edges>\n  <!-- ===== Single-class root (no `from` → root IS the class) ===== -->\n  <nodes name=\"ClassRoot\" stereotype=\"Class\" icon=\"▭\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n    <style href=\"#classStyle\"/>\n    <compartments separator=\"false\" title=\"ATTRIBUTES\">\n      <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute\"/>\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n      <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n      <keyFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EAttribute/iD\"/>\n      <badges icon=\"/\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/derived\"/></badges>\n      <badges icon=\"T\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/transient\"/></badges>\n      <badges icon=\"V\"><whenFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature/volatile\"/></badges>\n    </compartments>\n    <compartments separator=\"true\" title=\"REFERENCES\">\n      <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eStructuralFeatures\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      <lowerBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/lowerBound\"/>\n      <upperBoundFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/upperBound\"/>\n      <markerFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EReference/containment\"/>\n    </compartments>\n    <compartments separator=\"true\" title=\"OPERATIONS\">\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EClass/eOperations\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n      <subFrom href=\"http://www.eclipse.org/emf/2002/Ecore#//EOperation/eParameters\"/>\n      <subLabelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <subDetailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ETypedElement/eType\"/>\n    </compartments>\n  </nodes>\n\n  <!-- Single enum root -->\n  <nodes name=\"EnumRoot\" stereotype=\"Enumeration\" icon=\"☰\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n    <style href=\"#enumStyle\"/>\n    <compartments separator=\"false\" title=\"LITERALS\">\n      <from href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnum/eLiterals\"/>\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n      <detailFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EEnumLiteral/value\"/>\n    </compartments>\n  </nodes>\n\n  <!-- Single datatype root -->\n  <nodes name=\"DatatypeRoot\" stereotype=\"Datatype\" icon=\"◈\">\n    <sourceClass href=\"http://www.eclipse.org/emf/2002/Ecore#//EDataType\"/>\n    <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//ENamedElement/name\"/>\n    <style href=\"#datatypeStyle\"/>\n    <compartments separator=\"false\" title=\"INSTANCE CLASS\">\n      <labelFeature href=\"http://www.eclipse.org/emf/2002/Ecore#//EClassifier/instanceClassName\"/>\n    </compartments>\n  </nodes>\n</diagrammodel:DiagramModel>\n";
+
+const _hoisted_1$9 = { class: "ecore-diagram-preview" };
+const _hoisted_2$9 = {
+  key: 0,
+  class: "diagram-error"
+};
+const _hoisted_3$8 = {
+  key: 1,
+  class: "diagram-loading"
+};
+const _hoisted_4$8 = {
+  key: 2,
+  class: "diagram-error",
+  role: "alert"
+};
+const _hoisted_5$8 = {
+  key: 3,
+  class: "diagram-empty"
+};
+const _sfc_main$a = /* @__PURE__ */ defineComponent({
+  __name: "EcoreDiagramPreview",
+  props: {
+    selectedObject: {},
+    mode: {},
+    rootPackage: {}
+  },
+  emits: ["navigate"],
+  setup(__props, { emit: __emit }) {
+    const props = __props;
+    const emit = __emit;
+    const diagramModel = shallowRef(null);
+    const rendererRef = ref(null);
+    const loading = ref(true);
+    const loadError = ref(null);
+    onMounted(async () => {
+      try {
+        const rs = new EResourceSetImpl();
+        rs.getPackageRegistry().set("http://www.eclipse.org/emf/2002/Ecore", getEcorePackage());
+        const metaRes = new XMIResource(new URI("diagrammodel.ecore"));
+        metaRes.setResourceSet(rs);
+        await metaRes.loadFromString(diagrammodelEcore);
+        const dmPkg = metaRes.getContents()[0];
+        if (dmPkg) {
+          const nsURI = dmPkg.eGet(dmPkg.eClass().getEStructuralFeature("nsURI"));
+          rs.getPackageRegistry().set(String(nsURI), dmPkg);
+        }
+        const diagRes = new XMIResource(new URI("ecore-class-diagram.xmi"));
+        diagRes.setResourceSet(rs);
+        await diagRes.loadFromString(ecoreClassDiagramXmi);
+        const contents = diagRes.getContents();
+        if (contents.length > 0) {
+          diagramModel.value = contents[0];
+        }
+      } catch (e) {
+        loadError.value = String(e);
+        console.error("[EcoreDiagramPreview] Failed to load diagram model:", e);
+      } finally {
+        loading.value = false;
+      }
+    });
+    const diagramRoot = computed(() => {
+      const sel = props.selectedObject;
+      if (!sel) return null;
+      if (props.mode === "instance") {
+        return props.rootPackage ?? null;
+      }
+      try {
+        const cn = sel.eClass().getName();
+        if (cn === "EPackage" || cn === "EClass" || cn === "EEnum" || cn === "EDataType") {
+          return sel;
+        }
+      } catch {
+      }
+      return null;
+    });
+    const highlightId = computed(() => null);
+    const modelRef = computed(() => diagramModel.value);
+    const rootRef = computed(() => diagramRoot.value);
+    const { laidOut, nodeIndex, edgeMeta, renderVersion, portNodeMap, layoutPending, layoutError } = useElkLayout(modelRef, rootRef);
+    watch(laidOut, async (g) => {
+      if (!g) return;
+      await nextTick();
+      const renderer = rendererRef.value;
+      if (!renderer) return;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      function walkBounds(parent, offX, offY) {
+        for (const c of parent.children ?? []) {
+          const x = offX + (c.x ?? 0);
+          const y = offY + (c.y ?? 0);
+          const w = c.width ?? 220;
+          const h = c.height ?? 34;
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x + w > maxX) maxX = x + w;
+          if (y + h > maxY) maxY = y + h;
+          walkBounds(c, x, y);
+        }
+      }
+      walkBounds(g, 0, 0);
+      if (minX < Infinity) {
+        const svgEl = renderer.$el;
+        const containerW = svgEl?.clientWidth ?? 400;
+        const containerH = svgEl?.clientHeight ?? 300;
+        renderer.fitToContent({ x: minX, y: minY, w: maxX - minX, h: maxY - minY }, containerW, containerH);
+      }
+    });
+    const hasDiagram = computed(() => !!diagramModel.value && !!diagramRoot.value);
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock("div", _hoisted_1$9, [
+        unref(loadError) ? (openBlock(), createElementBlock("div", _hoisted_2$9, [
+          _cache[1] || (_cache[1] = createElementVNode(
+            "span",
+            { class: "error-icon" },
+            "⚠",
+            -1
+            /* CACHED */
+          )),
+          createElementVNode(
+            "span",
+            null,
+            toDisplayString(unref(loadError)),
+            1
+            /* TEXT */
+          )
+        ])) : createCommentVNode("v-if", true),
+        unref(loading) || unref(layoutPending) ? (openBlock(), createElementBlock("div", _hoisted_3$8, [..._cache[2] || (_cache[2] = [
+          createElementVNode(
+            "div",
+            { class: "loading-bar" },
+            null,
+            -1
+            /* CACHED */
+          )
+        ])])) : unref(layoutError) ? (openBlock(), createElementBlock("div", _hoisted_4$8, [
+          _cache[3] || (_cache[3] = createElementVNode(
+            "span",
+            { class: "error-icon" },
+            "⚠",
+            -1
+            /* CACHED */
+          )),
+          createElementVNode(
+            "span",
+            null,
+            "Diagramm konnte nicht gezeichnet werden: " + toDisplayString(unref(layoutError)),
+            1
+            /* TEXT */
+          )
+        ])) : !unref(hasDiagram) ? (openBlock(), createElementBlock("div", _hoisted_5$8, [..._cache[4] || (_cache[4] = [
+          createElementVNode(
+            "span",
+            { class: "empty-text" },
+            "No diagram available",
+            -1
+            /* CACHED */
+          )
+        ])])) : (openBlock(), createBlock(DiagramRenderer, {
+          key: 4,
+          ref_key: "rendererRef",
+          ref: rendererRef,
+          laidOut: unref(laidOut),
+          nodeIndex: unref(nodeIndex),
+          edgeMeta: unref(edgeMeta),
+          renderVersion: unref(renderVersion),
+          portNodeMap: unref(portNodeMap),
+          highlightId: unref(highlightId),
+          onNavigate: _cache[0] || (_cache[0] = (obj) => emit("navigate", obj))
+        }, null, 8, ["laidOut", "nodeIndex", "edgeMeta", "renderVersion", "portNodeMap", "highlightId"]))
+      ]);
+    };
+  }
+});
+
+const EcoreDiagramPreview = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-18b5f730"]]);
+
+const ausDiensten = shallowRef([]);
+const angemeldet = shallowRef([]);
+const arten = computed(() => {
+  const nachId = /* @__PURE__ */ new Map();
+  for (const art of ausDiensten.value) nachId.set(art.id, art);
+  for (const art of angemeldet.value) nachId.set(art.id, art);
+  return [...nachId.values()];
+});
+function setEditorArtenAusDiensten(gefunden) {
+  ausDiensten.value = [...gefunden];
+}
+function editorArtenAusDiensten() {
+  return ausDiensten.value;
+}
+function registerEditorArt(art) {
+  const ohneAlte = angemeldet.value.filter((a) => a.id !== art.id);
+  angemeldet.value = [...ohneAlte, art];
+}
+function unregisterEditorArt(id) {
+  const vorher = angemeldet.value.length;
+  angemeldet.value = angemeldet.value.filter((a) => a.id !== id);
+  return angemeldet.value.length < vorher;
+}
+function alleEditorArten() {
+  return arten.value;
+}
+function abgeloestePerspektiven() {
+  return arten.value.map((a) => a.replacesPerspective).filter((id) => !!id);
+}
+let zuordnungen = [];
+let workspaceKind = null;
+function setWorkspaceKind(kind) {
+  workspaceKind = kind;
+}
+function fitsWorkspace(art) {
+  return !workspaceKind || !art.workspaceKind || art.workspaceKind === workspaceKind;
+}
+function setEditorZuordnungen(neue) {
+  zuordnungen = [...neue];
+}
+function endungVon(pfad) {
+  const name = pfad.split("/").pop() ?? pfad;
+  const punkt = name.lastIndexOf(".");
+  return punkt >= 0 ? name.slice(punkt).toLowerCase() : "";
+}
+function wurzelNsUri(inhalt) {
+  const anfang = inhalt.slice(0, 4e3);
+  const ecore = /\bnsURI="([^"]+)"/.exec(anfang);
+  if (ecore && /<ecore:EPackage/.test(anfang)) return ecore[1] ?? null;
+  const wurzel = /<([A-Za-z_][\w.-]*):([A-Za-z_][\w.-]*)[\s>]/.exec(
+    anfang.replace(/<\?xml[^>]*\?>/, "")
+  );
+  const praefix = wurzel?.[1];
+  if (praefix) {
+    const raum = new RegExp(`xmlns:${praefix}="([^"]+)"`).exec(anfang);
+    if (raum) return raum[1] ?? null;
+  }
+  return null;
+}
+function passtMuster(pattern, pfad) {
+  const regex = new RegExp(
+    "^" + pattern.split("*").map((t) => t.split("?").map(maskieren).join(".")).join(".*") + "$"
+  );
+  return regex.test(pfad);
+}
+function maskieren(text) {
+  return text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+}
+function kandidatenFuer(pfad, inhalt) {
+  const endung = endungVon(pfad);
+  const nsURI = inhalt ? wurzelNsUri(inhalt) : null;
+  const passend = arten.value.filter((art) => {
+    if (!fitsWorkspace(art)) return false;
+    const ueberNsUri = !!nsURI && !!art.nsURIs?.includes(nsURI);
+    const ueberEndung = art.extensions.some((e) => e.toLowerCase() === endung);
+    return ueberNsUri || ueberEndung;
+  });
+  return passend.sort((a, b) => rang(b, endung, nsURI) - rang(a, endung, nsURI));
+}
+function rang(art, endung, nsURI) {
+  const nsTreffer = nsURI && art.nsURIs?.includes(nsURI) ? 1e3 : 0;
+  const endungsTreffer = art.extensions.some((e) => e.toLowerCase() === endung) ? 100 : 0;
+  const artTreffer = workspaceKind && art.workspaceKind === workspaceKind ? 500 : 0;
+  return nsTreffer + endungsTreffer + artTreffer + (art.priority ?? 0);
+}
+function editorFuer(pfad, inhalt) {
+  const nsURI = inhalt ? wurzelNsUri(inhalt) : null;
+  const ueberPfad = zuordnungen.find((z) => z.pattern && passtMuster(z.pattern, pfad));
+  const ueberNsUri = nsURI ? zuordnungen.find((z) => !z.pattern && z.nsURI === nsURI) : void 0;
+  const regel = ueberPfad ?? ueberNsUri;
+  if (regel) {
+    const gewuenscht = arten.value.find((a) => a.id === regel.editorId);
+    if (gewuenscht && fitsWorkspace(gewuenscht)) return gewuenscht;
+  }
+  return kandidatenFuer(pfad, inhalt)[0] ?? null;
+}
+
+const _hoisted_1$8 = {
+  key: 0,
+  class: "rs-status__missing"
+};
+const _hoisted_2$8 = {
+  class: "rs-tabs",
+  role: "tablist"
+};
+const _hoisted_3$7 = ["aria-selected"];
+const _hoisted_4$7 = { class: "rs-tab__count" };
+const _hoisted_5$7 = ["aria-selected"];
+const _hoisted_6$7 = { class: "rs-tab__count" };
+const _hoisted_7$6 = {
+  key: 0,
+  class: "rs-pane",
+  "data-testid": "gene.ResourceSetDialog.Resources"
+};
+const _hoisted_8$6 = {
+  key: 0,
+  class: "rs-empty"
+};
+const _hoisted_9$6 = {
+  key: 1,
+  class: "rs-table"
+};
+const _hoisted_10$6 = { class: "rs-file" };
+const _hoisted_11$6 = {
+  key: 0,
+  class: "rs-sub"
+};
+const _hoisted_12$6 = {
+  key: 0,
+  class: "pi pi-link"
+};
+const _hoisted_13$6 = { class: "rs-muted" };
+const _hoisted_14$6 = { class: "rs-col-num" };
+const _hoisted_15$6 = {
+  key: 1,
+  class: "rs-muted"
+};
+const _hoisted_16$6 = { class: "rs-col-action" };
+const _hoisted_17$6 = ["onClick"];
+const _hoisted_18$6 = {
+  class: "rs-split",
+  "data-testid": "gene.ResourceSetDialog.Metamodels"
+};
+const _hoisted_19$5 = {
+  class: "rs-list",
+  role: "listbox",
+  "aria-label": "Metamodelle"
+};
+const _hoisted_20$4 = { class: "rs-group" };
+const _hoisted_21$4 = { class: "rs-group__count" };
+const _hoisted_22$4 = {
+  key: 0,
+  class: "rs-empty"
+};
+const _hoisted_23$4 = ["aria-selected", "data-testid", "onClick"];
+const _hoisted_24$3 = { class: "rs-item__name" };
+const _hoisted_25$2 = { class: "rs-item__ns" };
+const _hoisted_26$2 = {
+  key: 0,
+  class: "rs-item__origin"
+};
+const _hoisted_27$2 = {
+  class: "rs-group",
+  "data-testid": "gene.ResourceSetDialog.Catalog"
+};
+const _hoisted_28$1 = { class: "rs-group__count" };
+const _hoisted_29$1 = { class: "rs-group__sub" };
+const _hoisted_30$1 = ["aria-selected", "disabled", "data-testid", "onClick"];
+const _hoisted_31$1 = { class: "rs-item__name" };
+const _hoisted_32$1 = { class: "rs-item__ns" };
+const _hoisted_33$1 = { class: "rs-diagram" };
+const _hoisted_34$1 = {
+  key: 0,
+  class: "rs-placeholder"
+};
+const _hoisted_35 = { class: "rs-diagram__head" };
+const _hoisted_36 = { class: "rs-diagram__title" };
+const _hoisted_37 = { class: "rs-sub" };
+const _hoisted_38 = ["value"];
+const _hoisted_39 = ["value"];
+const _hoisted_40 = { class: "rs-diagram__body" };
+const _hoisted_41 = {
+  key: 0,
+  class: "rs-placeholder"
+};
+const _hoisted_42 = {
+  key: 1,
+  class: "rs-placeholder rs-placeholder--error"
+};
+const _hoisted_43 = {
+  key: 2,
+  class: "rs-placeholder"
+};
+const _sfc_main$9 = /* @__PURE__ */ defineComponent({
+  __name: "ResourceSetStatus",
+  setup(__props) {
+    const summary = computed(() => summaryOf(fileStates.value));
+    const visible = ref(false);
+    const tab = ref("files");
+    const files = computed(
+      () => [...fileStates.value.entries()].map(([path, status]) => ({ path, status })).sort((a, b) => a.path.localeCompare(b.path))
+    );
+    const STATE_LABEL = {
+      open: "Offen",
+      along: "Mitgeladen",
+      orphan: "Ohne Tab"
+    };
+    function stateLabel(status) {
+      return STATE_LABEL[status.state];
+    }
+    function fileName(path) {
+      return path.split("/").pop() || path;
+    }
+    function folderOf(path) {
+      const at = path.lastIndexOf("/");
+      return at > 0 ? path.slice(0, at) : "";
+    }
+    function details(status) {
+      if (status.state === "open") {
+        return status.openIn.map((id) => alleEditorArten().find((a) => a.id === id)?.name ?? id).join(", ");
+      }
+      if (status.state === "along") return `weil ${fileName(status.referrer ?? "")} darauf verweist`;
+      return "kein Tab hält sie mehr";
+    }
+    function showProblems$1() {
+      visible.value = false;
+      showProblems();
+    }
+    const loadedModels = ref([]);
+    const bundles = ref([]);
+    const modelCount = computed(
+      () => loadedModels.value.length + bundles.value.reduce((n, b) => n + b.models.length, 0)
+    );
+    function open() {
+      const rows = currentMetamodelRows();
+      loadedModels.value = rows.map((r) => ({ nsURI: r.nsURI, name: r.name, origin: r.origin, loaded: true, pkg: r.pkg }));
+      const loaded = new Set(rows.map((r) => r.nsURI));
+      bundles.value = [];
+      void readMetamodelCatalogs().then((found) => {
+        bundles.value = found.map((c) => ({
+          label: c.label,
+          version: c.version,
+          models: c.models.filter((m) => !loaded.has(m.nsURI)).map((m) => ({ nsURI: m.nsURI, name: m.name, origin: "", loaded: false, read: c.read ? () => c.read(m.nsURI) : void 0 })).sort((a, b) => a.name.localeCompare(b.name))
+        })).filter((b) => b.models.length > 0);
+      });
+      visible.value = true;
+    }
+    const selected = shallowRef(null);
+    const choices = shallowRef([]);
+    const current = shallowRef(null);
+    const diagramLoading = ref(false);
+    const diagramError = ref(null);
+    async function select(entry) {
+      selected.value = entry;
+      choices.value = [];
+      current.value = null;
+      diagramError.value = null;
+      diagramLoading.value = true;
+      try {
+        const pkg = entry.pkg ?? (entry.read ? await packageToLookAt(await entry.read(), entry.nsURI) : null);
+        if (selected.value !== entry) return;
+        if (!pkg) throw new Error("Das Metamodell ließ sich nicht lesen.");
+        choices.value = packageChoices(pkg);
+        current.value = firstDrawable(choices.value);
+      } catch (e) {
+        if (selected.value === entry) diagramError.value = e instanceof Error ? e.message : String(e);
+      } finally {
+        if (selected.value === entry) diagramLoading.value = false;
+      }
+    }
+    function choose(label) {
+      current.value = choices.value.find((c) => c.label === label) ?? current.value;
+    }
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock(
+        Fragment,
+        null,
+        [
+          createElementVNode(
+            "span",
+            {
+              class: "rs-status",
+              role: "button",
+              tabindex: "0",
+              "data-testid": "gene.StatusBar.ResourceSet",
+              onClick: open,
+              onKeydown: withKeys(open, ["enter"])
+            },
+            [
+              createTextVNode(
+                toDisplayString(unref(summary).text),
+                1
+                /* TEXT */
+              ),
+              unref(summary).notFound > 0 ? (openBlock(), createElementBlock(
+                "span",
+                _hoisted_1$8,
+                " · " + toDisplayString(unref(summary).notFound) + " nicht gefunden",
+                1
+                /* TEXT */
+              )) : createCommentVNode("v-if", true)
+            ],
+            32
+            /* NEED_HYDRATION */
+          ),
+          createVNode(unref(Dialog), {
+            visible: unref(visible),
+            "onUpdate:visible": _cache[3] || (_cache[3] = ($event) => isRef(visible) ? visible.value = $event : null),
+            header: "ResourceSet",
+            modal: true,
+            "dismissable-mask": true,
+            style: { width: "1120px", maxWidth: "95vw" },
+            "content-style": { padding: 0 },
+            "data-testid": "gene.ResourceSetDialog"
+          }, {
+            default: withCtx(() => [
+              createElementVNode("div", _hoisted_2$8, [
+                createElementVNode("button", {
+                  type: "button",
+                  role: "tab",
+                  class: normalizeClass(["rs-tab", { "is-active": unref(tab) === "files" }]),
+                  "aria-selected": unref(tab) === "files",
+                  "data-testid": "gene.ResourceSetDialog.Tab.Resources",
+                  onClick: _cache[0] || (_cache[0] = ($event) => tab.value = "files")
+                }, [
+                  _cache[4] || (_cache[4] = createTextVNode(
+                    "Ressourcen ",
+                    -1
+                    /* CACHED */
+                  )),
+                  createElementVNode(
+                    "span",
+                    _hoisted_4$7,
+                    toDisplayString(unref(files).length),
+                    1
+                    /* TEXT */
+                  )
+                ], 10, _hoisted_3$7),
+                createElementVNode("button", {
+                  type: "button",
+                  role: "tab",
+                  class: normalizeClass(["rs-tab", { "is-active": unref(tab) === "metamodels" }]),
+                  "aria-selected": unref(tab) === "metamodels",
+                  "data-testid": "gene.ResourceSetDialog.Tab.Metamodels",
+                  onClick: _cache[1] || (_cache[1] = ($event) => tab.value = "metamodels")
+                }, [
+                  _cache[5] || (_cache[5] = createTextVNode(
+                    "Metamodelle ",
+                    -1
+                    /* CACHED */
+                  )),
+                  createElementVNode(
+                    "span",
+                    _hoisted_6$7,
+                    toDisplayString(unref(modelCount)),
+                    1
+                    /* TEXT */
+                  )
+                ], 10, _hoisted_5$7)
+              ]),
+              createCommentVNode(" Resources "),
+              unref(tab) === "files" ? (openBlock(), createElementBlock("div", _hoisted_7$6, [
+                unref(files).length === 0 ? (openBlock(), createElementBlock("p", _hoisted_8$6, "Keine Ressource im ResourceSet.")) : (openBlock(), createElementBlock("table", _hoisted_9$6, [
+                  _cache[7] || (_cache[7] = createElementVNode(
+                    "thead",
+                    null,
+                    [
+                      createElementVNode("tr", null, [
+                        createElementVNode("th", null, "Ressource"),
+                        createElementVNode("th", { class: "rs-col-state" }, "Zustand"),
+                        createElementVNode("th", null, "Grund"),
+                        createElementVNode("th", { class: "rs-col-num" }, "Nicht aufgelöst"),
+                        createElementVNode("th", { class: "rs-col-action" })
+                      ])
+                    ],
+                    -1
+                    /* CACHED */
+                  )),
+                  createElementVNode("tbody", null, [
+                    (openBlock(true), createElementBlock(
+                      Fragment,
+                      null,
+                      renderList(unref(files), (row) => {
+                        return openBlock(), createElementBlock("tr", {
+                          key: row.path
+                        }, [
+                          createElementVNode("td", null, [
+                            createElementVNode(
+                              "div",
+                              _hoisted_10$6,
+                              toDisplayString(fileName(row.path)),
+                              1
+                              /* TEXT */
+                            ),
+                            folderOf(row.path) ? (openBlock(), createElementBlock(
+                              "div",
+                              _hoisted_11$6,
+                              toDisplayString(folderOf(row.path)),
+                              1
+                              /* TEXT */
+                            )) : createCommentVNode("v-if", true)
+                          ]),
+                          createElementVNode("td", null, [
+                            createElementVNode(
+                              "span",
+                              {
+                                class: normalizeClass(["rs-chip", `rs-chip--${row.status.state}`])
+                              },
+                              [
+                                row.status.state === "along" ? (openBlock(), createElementBlock("i", _hoisted_12$6)) : createCommentVNode("v-if", true),
+                                createTextVNode(
+                                  toDisplayString(stateLabel(row.status)),
+                                  1
+                                  /* TEXT */
+                                )
+                              ],
+                              2
+                              /* CLASS */
+                            )
+                          ]),
+                          createElementVNode(
+                            "td",
+                            _hoisted_13$6,
+                            toDisplayString(details(row.status)),
+                            1
+                            /* TEXT */
+                          ),
+                          createElementVNode("td", _hoisted_14$6, [
+                            row.status.unresolved > 0 ? (openBlock(), createElementBlock("button", {
+                              key: 0,
+                              type: "button",
+                              class: "rs-link rs-link--warn",
+                              onClick: showProblems$1
+                            }, [
+                              _cache[6] || (_cache[6] = createElementVNode(
+                                "i",
+                                { class: "pi pi-exclamation-triangle" },
+                                null,
+                                -1
+                                /* CACHED */
+                              )),
+                              createTextVNode(
+                                " " + toDisplayString(row.status.unresolved),
+                                1
+                                /* TEXT */
+                              )
+                            ])) : (openBlock(), createElementBlock("span", _hoisted_15$6, "–"))
+                          ]),
+                          createElementVNode("td", _hoisted_16$6, [
+                            row.status.state === "orphan" ? (openBlock(), createElementBlock("button", {
+                              key: 0,
+                              type: "button",
+                              class: "rs-link",
+                              "data-testid": "gene.ResourceSetDialog.Remove",
+                              onClick: ($event) => unref(removeFromResourceSet)(row.path)
+                            }, "Entfernen", 8, _hoisted_17$6)) : createCommentVNode("v-if", true)
+                          ])
+                        ]);
+                      }),
+                      128
+                      /* KEYED_FRAGMENT */
+                    ))
+                  ])
+                ]))
+              ])) : (openBlock(), createElementBlock(
+                Fragment,
+                { key: 1 },
+                [
+                  createCommentVNode(" Metamodels: list and class diagram "),
+                  createElementVNode("div", _hoisted_18$6, [
+                    createElementVNode("div", _hoisted_19$5, [
+                      createElementVNode("div", _hoisted_20$4, [
+                        _cache[8] || (_cache[8] = createTextVNode(
+                          "Geladen ",
+                          -1
+                          /* CACHED */
+                        )),
+                        createElementVNode(
+                          "span",
+                          _hoisted_21$4,
+                          toDisplayString(unref(loadedModels).length),
+                          1
+                          /* TEXT */
+                        )
+                      ]),
+                      unref(loadedModels).length === 0 ? (openBlock(), createElementBlock("p", _hoisted_22$4, "Kein Metamodell im ResourceSet.")) : createCommentVNode("v-if", true),
+                      (openBlock(true), createElementBlock(
+                        Fragment,
+                        null,
+                        renderList(unref(loadedModels), (m) => {
+                          return openBlock(), createElementBlock("button", {
+                            key: m.nsURI,
+                            type: "button",
+                            role: "option",
+                            class: normalizeClass(["rs-item", { "is-selected": unref(selected)?.nsURI === m.nsURI }]),
+                            "aria-selected": unref(selected)?.nsURI === m.nsURI,
+                            "data-testid": `gene.ResourceSetDialog.Model.${m.name}`,
+                            onClick: ($event) => select(m)
+                          }, [
+                            createElementVNode(
+                              "span",
+                              _hoisted_24$3,
+                              toDisplayString(m.name),
+                              1
+                              /* TEXT */
+                            ),
+                            createElementVNode(
+                              "span",
+                              _hoisted_25$2,
+                              toDisplayString(m.nsURI),
+                              1
+                              /* TEXT */
+                            ),
+                            m.origin ? (openBlock(), createElementBlock(
+                              "span",
+                              _hoisted_26$2,
+                              toDisplayString(m.origin),
+                              1
+                              /* TEXT */
+                            )) : createCommentVNode("v-if", true)
+                          ], 10, _hoisted_23$4);
+                        }),
+                        128
+                        /* KEYED_FRAGMENT */
+                      )),
+                      (openBlock(true), createElementBlock(
+                        Fragment,
+                        null,
+                        renderList(unref(bundles), (bundle) => {
+                          return openBlock(), createElementBlock(
+                            Fragment,
+                            {
+                              key: bundle.label
+                            },
+                            [
+                              createElementVNode("div", _hoisted_27$2, [
+                                createTextVNode(
+                                  toDisplayString(bundle.label) + " ",
+                                  1
+                                  /* TEXT */
+                                ),
+                                createElementVNode(
+                                  "span",
+                                  _hoisted_28$1,
+                                  toDisplayString(bundle.models.length),
+                                  1
+                                  /* TEXT */
+                                ),
+                                createElementVNode("div", _hoisted_29$1, [
+                                  _cache[9] || (_cache[9] = createTextVNode(
+                                    " nicht geladen, kommt bei Bedarf",
+                                    -1
+                                    /* CACHED */
+                                  )),
+                                  bundle.version ? (openBlock(), createElementBlock(
+                                    Fragment,
+                                    { key: 0 },
+                                    [
+                                      createTextVNode(
+                                        " · " + toDisplayString(bundle.version),
+                                        1
+                                        /* TEXT */
+                                      )
+                                    ],
+                                    64
+                                    /* STABLE_FRAGMENT */
+                                  )) : createCommentVNode("v-if", true)
+                                ])
+                              ]),
+                              (openBlock(true), createElementBlock(
+                                Fragment,
+                                null,
+                                renderList(bundle.models, (m) => {
+                                  return openBlock(), createElementBlock("button", {
+                                    key: m.nsURI,
+                                    type: "button",
+                                    role: "option",
+                                    class: normalizeClass(["rs-item rs-item--unloaded", { "is-selected": unref(selected)?.nsURI === m.nsURI }]),
+                                    "aria-selected": unref(selected)?.nsURI === m.nsURI,
+                                    disabled: !m.read,
+                                    "data-testid": `gene.ResourceSetDialog.Model.${m.name}`,
+                                    onClick: ($event) => select(m)
+                                  }, [
+                                    createElementVNode(
+                                      "span",
+                                      _hoisted_31$1,
+                                      toDisplayString(m.name),
+                                      1
+                                      /* TEXT */
+                                    ),
+                                    createElementVNode(
+                                      "span",
+                                      _hoisted_32$1,
+                                      toDisplayString(m.nsURI),
+                                      1
+                                      /* TEXT */
+                                    )
+                                  ], 10, _hoisted_30$1);
+                                }),
+                                128
+                                /* KEYED_FRAGMENT */
+                              ))
+                            ],
+                            64
+                            /* STABLE_FRAGMENT */
+                          );
+                        }),
+                        128
+                        /* KEYED_FRAGMENT */
+                      ))
+                    ]),
+                    createElementVNode("div", _hoisted_33$1, [
+                      !unref(selected) ? (openBlock(), createElementBlock("div", _hoisted_34$1, [..._cache[10] || (_cache[10] = [
+                        createElementVNode(
+                          "i",
+                          { class: "pi pi-sitemap" },
+                          null,
+                          -1
+                          /* CACHED */
+                        ),
+                        createElementVNode(
+                          "span",
+                          null,
+                          "Ein Metamodell wählen, um seine Klassen zu sehen.",
+                          -1
+                          /* CACHED */
+                        )
+                      ])])) : (openBlock(), createElementBlock(
+                        Fragment,
+                        { key: 1 },
+                        [
+                          createElementVNode("div", _hoisted_35, [
+                            createElementVNode("div", null, [
+                              createElementVNode(
+                                "div",
+                                _hoisted_36,
+                                toDisplayString(unref(selected).name),
+                                1
+                                /* TEXT */
+                              ),
+                              createElementVNode("div", _hoisted_37, [
+                                createTextVNode(
+                                  toDisplayString(unref(selected).nsURI),
+                                  1
+                                  /* TEXT */
+                                ),
+                                !unref(selected).loaded ? (openBlock(), createElementBlock(
+                                  Fragment,
+                                  { key: 0 },
+                                  [
+                                    createTextVNode(" · nur angesehen, nicht geladen")
+                                  ],
+                                  64
+                                  /* STABLE_FRAGMENT */
+                                )) : createCommentVNode("v-if", true)
+                              ])
+                            ]),
+                            unref(choices).length > 1 ? (openBlock(), createElementBlock("select", {
+                              key: 0,
+                              class: "rs-select",
+                              "aria-label": "Paket",
+                              "data-testid": "gene.ResourceSetDialog.Package",
+                              value: unref(current)?.label,
+                              onChange: _cache[2] || (_cache[2] = ($event) => choose($event.target.value))
+                            }, [
+                              (openBlock(true), createElementBlock(
+                                Fragment,
+                                null,
+                                renderList(unref(choices), (c) => {
+                                  return openBlock(), createElementBlock("option", {
+                                    key: c.label,
+                                    value: c.label
+                                  }, toDisplayString(c.label) + " (" + toDisplayString(c.classifiers) + ") ", 9, _hoisted_39);
+                                }),
+                                128
+                                /* KEYED_FRAGMENT */
+                              ))
+                            ], 40, _hoisted_38)) : createCommentVNode("v-if", true)
+                          ]),
+                          createElementVNode("div", _hoisted_40, [
+                            unref(diagramLoading) ? (openBlock(), createElementBlock("div", _hoisted_41, "Wird gelesen …")) : unref(diagramError) ? (openBlock(), createElementBlock(
+                              "div",
+                              _hoisted_42,
+                              toDisplayString(unref(diagramError)),
+                              1
+                              /* TEXT */
+                            )) : unref(current) && unref(current).classifiers === 0 ? (openBlock(), createElementBlock("div", _hoisted_43, " Dieses Paket hat keine eigenen Klassen. ")) : unref(current) ? (openBlock(), createBlock(unref(EcoreDiagramPreview), {
+                              key: unref(current).label + unref(selected).nsURI,
+                              "selected-object": unref(current).pkg,
+                              mode: "metamodel"
+                            }, null, 8, ["selected-object"])) : createCommentVNode("v-if", true)
+                          ])
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      ))
+                    ])
+                  ])
+                ],
+                2112
+                /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
+              ))
+            ]),
+            _: 1
+            /* STABLE */
+          }, 8, ["visible"])
+        ],
+        64
+        /* STABLE_FRAGMENT */
+      );
+    };
+  }
+});
+
+const ResourceSetStatus = /* @__PURE__ */ _export_sfc(_sfc_main$9, [["__scopeId", "data-v-68eb1973"]]);
+
+const instanceCommandsEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\" name=\"instancecommands\" nsURI=\"http://gene/commands/instance-tree/1.0.0\"\n    nsPrefix=\"instancecommands\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"InstanceCommands\"\n      eSuperTypes=\"command-model.ecore#//CommandInterface\">\n\n    <eOperations name=\"loadInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.loadInstance\"/>\n        <details key=\"label\" value=\"Load Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-download\"/>\n        <details key=\"when\" value=\"hasWorkspace\"/>\n      </eAnnotations>\n      <eParameters name=\"path\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n    </eOperations>\n\n    <eOperations name=\"saveInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.saveInstance\"/>\n        <details key=\"label\" value=\"Save Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"EDITOR\"/>\n        <details key=\"keybinding\" value=\"Ctrl+S\"/>\n        <details key=\"icon\" value=\"pi pi-save\"/>\n        <details key=\"when\" value=\"perspectiveId == 'model-editor' &amp;&amp; hasWorkspace\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"createInstance\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.createInstance\"/>\n        <details key=\"label\" value=\"Create Instance\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-plus\"/>\n      </eAnnotations>\n      <eParameters name=\"className\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"setIcon\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.setIcon\"/>\n        <details key=\"label\" value=\"Set Icon...\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"icon\" value=\"pi pi-palette\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n      <eParameters name=\"targetType\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"deleteSelected\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.deleteSelected\"/>\n        <details key=\"label\" value=\"Delete Selected\"/>\n        <details key=\"category\" value=\"EDIT\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"keybinding\" value=\"Delete\"/>\n        <details key=\"icon\" value=\"pi pi-trash\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"importXmi\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.importXmi\"/>\n        <details key=\"label\" value=\"Import XMI\"/>\n        <details key=\"category\" value=\"MODEL\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"icon\" value=\"pi pi-file-import\"/>\n      </eAnnotations>\n      <eParameters name=\"xmiContent\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\" lowerBound=\"1\"/>\n      <eParameters name=\"mode\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <eParameters name=\"targetResourceUri\" eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    </eOperations>\n\n    <eOperations name=\"duplicateSelected\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"instance.duplicateSelected\"/>\n        <details key=\"label\" value=\"Duplicate Selected\"/>\n        <details key=\"category\" value=\"EDIT\"/>\n        <details key=\"scope\" value=\"OBJECT\"/>\n        <details key=\"keybinding\" value=\"Ctrl+D\"/>\n        <details key=\"icon\" value=\"pi pi-copy\"/>\n        <details key=\"when\" value=\"hasSelection\"/>\n      </eAnnotations>\n    </eOperations>\n\n  </eClassifiers>\n</ecore:EPackage>\n";
+
+function createMetamodelContext(metamodeler) {
+  const allPackages = computed(() => {
+    return metamodeler.allImportedPackages.value.map((pkg) => ({
+      nsURI: pkg.nsURI,
+      name: pkg.name,
+      nsPrefix: pkg.nsPrefix,
+      ePackage: pkg.ePackage,
+      sourceFile: pkg.sourceFile,
+      isBuiltIn: pkg.isBuiltIn
+    }));
+  });
+  function getConcreteClasses(pkg) {
+    const classifiers = pkg.ePackage.getEClassifiers?.() || [];
+    const result = [];
+    for (const classifier of classifiers) {
+      if ("isAbstract" in classifier && "isInterface" in classifier) {
+        const eClass = classifier;
+        if (!eClass.isAbstract() && !eClass.isInterface()) {
+          result.push({
+            qualifiedName: `${pkg.nsPrefix}:${eClass.getName()}`,
+            name: eClass.getName(),
+            eClass,
+            packageInfo: pkg,
+            isAbstract: false,
+            isInterface: false
+          });
+        }
+      }
+    }
+    return result;
+  }
+  function getContainmentReferences(eClass) {
+    const refs = [];
+    const allFeatures = eClass.getEAllStructuralFeatures?.() || [];
+    for (const feature of allFeatures) {
+      if ("isContainment" in feature && feature.isContainment()) {
+        refs.push(feature);
+      }
+    }
+    return refs;
+  }
+  const selectedNode = ref(null);
+  const selectedKeys = ref({});
+  return {
+    mode: "metamodel",
+    // Tree state - metamodeler uses selectedElement, adapt to selectedObject
+    treeNodes: metamodeler.treeNodes,
+    selectedObject: metamodeler.selectedElement,
+    selectedNode,
+    selectedKeys,
+    expandedKeys: metamodeler.expandedKeys,
+    // Selection
+    selectObject: (obj) => metamodeler.selectElement(obj),
+    selectNode: (node) => {
+      selectedNode.value = node;
+      if (node?.key) {
+        selectedKeys.value = { [node.key]: true };
+      }
+      if (node?.data) {
+        metamodeler.selectElement(node.data);
+      }
+    },
+    // Tree operations - context-aware
+    createChildInSelected: (eClass, ref2) => {
+      const parent = metamodeler.selectedElement.value;
+      if (!parent) return null;
+      return metamodeler.createChild(parent, ref2, eClass);
+    },
+    deleteSelected: () => {
+      const obj = metamodeler.selectedElement.value;
+      if (!obj) return false;
+      metamodeler.deleteElement(obj);
+      return true;
+    },
+    // Tree operations - explicit parent
+    createChild: (parent, ref2, eClass) => metamodeler.createChild(parent, ref2, eClass),
+    deleteObject: (obj) => metamodeler.deleteElement(obj),
+    // Get available operations for selected object
+    getAvailableContainmentRefs: () => metamodeler.getAvailableContainmentRefs(),
+    getValidChildClasses: (ref2) => metamodeler.getValidChildClasses(ref2),
+    getContainmentReferences,
+    // Model Browser - shows Ecore.ecore + imported packages
+    allPackages,
+    getConcreteClasses,
+    findClass: (qualifiedName) => {
+      for (const pkg of allPackages.value) {
+        const classes = getConcreteClasses(pkg);
+        const found = classes.find((c) => c.qualifiedName === qualifiedName);
+        if (found) return found;
+      }
+      return null;
+    },
+    // Model Browser tree nodes - from metamodeler's imported packages
+    modelTreeNodes: metamodeler.modelTreeNodes || computed(() => []),
+    // Package management - for metamodeler, this removes imported packages
+    unregisterPackage: (nsURI) => {
+      if (metamodeler.unimportPackage) {
+        return metamodeler.unimportPackage(nsURI);
+      }
+      return false;
+    },
+    // Root object management
+    addRootObject: (obj) => {
+      if (metamodeler.addRootObject) {
+        metamodeler.addRootObject(obj);
+      }
+    },
+    // Root package (the package being edited in metamodeler)
+    rootPackage: metamodeler.rootPackage,
+    // Model version (bumped by the metamodeler's EMF content adapter on every
+    // change) — lets the properties panel re-read containment children, etc.
+    version: metamodeler.version,
+    // Dirty state
+    dirty: metamodeler.dirty,
+    // Mark as dirty (called when properties are edited)
+    markDirty: () => {
+      metamodeler.dirty.value = true;
+    },
+    // Trigger update
+    triggerUpdate: () => metamodeler.triggerUpdate()
+  };
+}
+
+function getEditorContextService() {
+  return {
+    createMetamodelContext,
+    registerEditorArt,
+    unregisterEditorArt,
+    alleEditorArten,
+    abgeloestePerspektiven,
+    setEditorZuordnungen,
+    setWorkspaceKind,
+    kandidatenFuer,
+    editorFuer,
+    wurzelNsUri
+  };
+}
+const EDITOR_CONTEXT_KEY = /* @__PURE__ */ Symbol.for("gene:editorContext");
+function provideEditorContext(context) {
+  provide(EDITOR_CONTEXT_KEY, context);
+}
+function useEditorContext() {
+  return inject(EDITOR_CONTEXT_KEY, null);
+}
+
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __decorateClass = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc(target, key) : target;
+  for (var i = decorators.length - 1, decorator; i >= 0; i--)
+    if (decorator = decorators[i])
+      result = (kind ? decorator(target, key, result) : decorator(result)) || result;
+  if (kind && result) __defProp(target, key, result);
+  return result;
+};
+let EditorArtCollector = class {
+  get arts() {
+    return editorArtenAusDiensten();
+  }
+  set arts(found) {
+    setEditorArtenAusDiensten(found);
+  }
+  start() {
+  }
+  stop() {
+    setEditorArtenAusDiensten([]);
+  }
+};
+__decorateClass([
+  injectAll(EDITOR_ART)
+], EditorArtCollector.prototype, "arts", 1);
+__decorateClass([
+  activate$1()
+], EditorArtCollector.prototype, "start", 1);
+__decorateClass([
+  deactivate$1()
+], EditorArtCollector.prototype, "stop", 1);
+EditorArtCollector = __decorateClass([
+  component()
+], EditorArtCollector);
 
 let _tsmContext = null;
 const _registryVersion = ref(0);
@@ -2896,122 +8156,6 @@ function createInstanceContext(baum) {
     // Trigger update
     triggerUpdate: () => instanceTree.triggerUpdate()
   };
-}
-
-const dokumente = /* @__PURE__ */ new Map();
-let watcher = null;
-const followed = /* @__PURE__ */ new Map();
-const holders = /* @__PURE__ */ new Map();
-function hold(resource) {
-  const n = holders.get(resource) ?? 0;
-  holders.set(resource, n + 1);
-  if (n === 0) watcher?.attach(resource);
-}
-function release(resource) {
-  const n = holders.get(resource) ?? 0;
-  if (n <= 1) {
-    holders.delete(resource);
-    watcher?.detach(resource);
-  } else holders.set(resource, n - 1);
-}
-function follow(tabId, dokument) {
-  if (followed.has(tabId)) return;
-  const resources = /* @__PURE__ */ new Set();
-  const stop = watch(
-    () => [...dokument.resources.value],
-    (now) => {
-      const raw = now.map((r) => toRaw(r));
-      for (const resource of raw) {
-        if (!resources.has(resource)) {
-          resources.add(resource);
-          hold(resource);
-        }
-      }
-      for (const resource of [...resources]) {
-        if (!raw.includes(resource)) {
-          resources.delete(resource);
-          release(resource);
-        }
-      }
-    },
-    { immediate: true, flush: "sync" }
-  );
-  followed.set(tabId, { resources, stop });
-}
-function unfollow(tabId) {
-  const entry = followed.get(tabId);
-  if (!entry) return;
-  entry.stop();
-  followed.delete(tabId);
-  for (const resource of entry.resources) release(resource);
-}
-function setDocumentResourceWatcher(next) {
-  for (const tabId of [...followed.keys()]) unfollow(tabId);
-  watcher = next;
-  for (const [tabId, dokument] of dokumente) follow(tabId, dokument);
-}
-function instanzTabIdFuer(filePath) {
-  return `instance:${filePath}`;
-}
-function viewScopeOf(tabId) {
-  const colon = tabId.indexOf(":");
-  return colon > 0 ? tabId.slice(0, colon) : DEFAULT_VIEW_SCOPE;
-}
-function instanzTabDokument(tabId) {
-  let dokument = dokumente.get(tabId);
-  if (!dokument) {
-    const resources = ref([]);
-    const activeResource = ref(null);
-    dokument = {
-      resources,
-      activeResource,
-      instance: useInstanceTree(resources, activeResource, viewScopeOf(tabId)),
-      isLoading: ref(false),
-      loadingName: ref("")
-    };
-    dokumente.set(tabId, dokument);
-    follow(tabId, dokument);
-  }
-  return dokument;
-}
-function sharesModel(tabId) {
-  const editor = viewScopeOf(tabId);
-  return editor === "cwm" || editor.startsWith("cwm-");
-}
-function pathOf(tabId) {
-  return tabId.slice(tabId.indexOf(":") + 1);
-}
-function geteiltesModellUebernehmen(tabId) {
-  if (!sharesModel(tabId)) return false;
-  const own = dokumente.get(tabId);
-  if (own?.resources.value.length) return true;
-  const path = pathOf(tabId);
-  for (const [id, other] of dokumente) {
-    if (id === tabId || !sharesModel(id) || pathOf(id) !== path || !other.resources.value.length) continue;
-    const dokument = instanzTabDokument(tabId);
-    dokument.instance.setResources(other.resources.value.map((r) => toRaw(r)));
-    const active = other.activeResource.value;
-    if (active) dokument.instance.setActiveResource(toRaw(active));
-    dokument.instance.triggerUpdate();
-    return true;
-  }
-  return false;
-}
-setResourceHeldElsewhere((resource, owner) => {
-  for (const d of dokumente.values()) {
-    if (d.resources !== owner && d.resources.value.some((r) => toRaw(r) === resource)) return true;
-  }
-  return false;
-});
-function instanzTabIstGeladen(tabId) {
-  return (dokumente.get(tabId)?.resources.value.length ?? 0) > 0;
-}
-function instanzTabGeschlossen(tabId) {
-  unfollow(tabId);
-  dokumente.delete(tabId);
-}
-function offeneInstanzTabIds() {
-  return [...dokumente.keys()];
 }
 
 const PRIME_ICONS = [
@@ -3701,14 +8845,6 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-
-const _export_sfc = (sfc, props) => {
-  const target = sfc.__vccOpts || sfc;
-  for (const [key, val] of props) {
-    target[key] = val;
-  }
-  return target;
-};
 
 const AddChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-46f7928b"]]);
 
@@ -5133,6 +10269,11 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
   }
 });
 
+function originTooltip(referrer) {
+  const file = referrer.split(/[\\/]/).pop() || referrer;
+  return `Mitgeladen, weil ${file} darauf verweist`;
+}
+
 const _hoisted_1$4 = {
   key: 0,
   class: "empty-state"
@@ -5144,59 +10285,60 @@ const _hoisted_4$3 = {
   class: "no-match"
 };
 const _hoisted_5$3 = ["data-node-key", "data-testid", "data-depth", "aria-current", "onContextmenu"];
-const _hoisted_6$3 = ["title"];
-const _hoisted_7$2 = {
+const _hoisted_6$3 = ["data-testid"];
+const _hoisted_7$2 = ["title"];
+const _hoisted_8$2 = {
   key: 0,
   class: "resource-dirty",
   title: "Ungespeicherte Änderungen"
 };
-const _hoisted_8$2 = ["src"];
-const _hoisted_9$2 = ["title"];
-const _hoisted_10$2 = {
+const _hoisted_9$2 = ["src"];
+const _hoisted_10$2 = ["title"];
+const _hoisted_11$2 = {
   key: 0,
   class: "node-type-tag"
 };
-const _hoisted_11$2 = ["title"];
-const _hoisted_12$2 = ["onClick"];
-const _hoisted_13$2 = {
+const _hoisted_12$2 = ["title"];
+const _hoisted_13$2 = ["onClick"];
+const _hoisted_14$2 = {
   key: 0,
   class: "drop-message"
 };
-const _hoisted_14$2 = {
+const _hoisted_15$2 = {
   key: 3,
   class: "drag-overlay"
 };
-const _hoisted_15$2 = { class: "menue-eintrag__label" };
-const _hoisted_16$2 = {
+const _hoisted_16$2 = { class: "menue-eintrag__label" };
+const _hoisted_17$2 = {
   key: 1,
   class: "menue-eintrag__paket"
 };
-const _hoisted_17$2 = {
+const _hoisted_18$2 = {
   key: 2,
   class: "pi pi-angle-right menue-eintrag__pfeil"
 };
-const _hoisted_18$2 = { class: "field" };
-const _hoisted_19$1 = { class: "class-option" };
-const _hoisted_20$1 = { class: "class-name" };
-const _hoisted_21$1 = { class: "class-uri" };
-const _hoisted_22$1 = {
+const _hoisted_19$1 = { class: "field" };
+const _hoisted_20$1 = { class: "class-option" };
+const _hoisted_21$1 = { class: "class-name" };
+const _hoisted_22$1 = { class: "class-uri" };
+const _hoisted_23$1 = {
   key: 0,
   class: "class-option"
 };
-const _hoisted_23$1 = { class: "class-name" };
-const _hoisted_24$1 = { class: "class-uri" };
-const _hoisted_25 = { key: 1 };
-const _hoisted_26 = { class: "into-options" };
-const _hoisted_27 = ["onClick"];
-const _hoisted_28 = { class: "into-ref" };
-const _hoisted_29 = {
+const _hoisted_24$1 = { class: "class-name" };
+const _hoisted_25 = { class: "class-uri" };
+const _hoisted_26 = { key: 1 };
+const _hoisted_27 = { class: "into-options" };
+const _hoisted_28 = ["onClick"];
+const _hoisted_29 = { class: "into-ref" };
+const _hoisted_30 = {
   key: 0,
   class: "into-type"
 };
-const _hoisted_30 = { class: "dialog-content" };
-const _hoisted_31 = { class: "field" };
+const _hoisted_31 = { class: "dialog-content" };
 const _hoisted_32 = { class: "field" };
-const _hoisted_33 = { class: "new-resource-preview" };
+const _hoisted_33 = { class: "field" };
+const _hoisted_34 = { class: "new-resource-preview" };
 const MAX_CLASSES_IN_MENU = 25;
 const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "InstanceTree",
@@ -6370,18 +11512,16 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                           Fragment,
                           { key: 0 },
                           [
-                            _cache[25] || (_cache[25] = createElementVNode(
-                              "i",
-                              { class: "node-icon node-icon--resource pi pi-box" },
-                              null,
-                              -1
-                              /* CACHED */
-                            )),
+                            createElementVNode("i", {
+                              class: normalizeClass(["node-icon node-icon--resource pi", node.loadedBecauseOf ? "pi-link" : "pi-box"]),
+                              "data-testid": node.loadedBecauseOf ? "gene.InstanceTree.resource.LoadedAlong" : void 0
+                            }, null, 10, _hoisted_6$3),
                             createElementVNode("span", {
-                              class: "node-label node-label--resource",
-                              title: node.uri
-                            }, toDisplayString(node.label), 9, _hoisted_6$3),
-                            node.dirty ? (openBlock(), createElementBlock("span", _hoisted_7$2, "●")) : createCommentVNode("v-if", true)
+                              class: normalizeClass(["node-label node-label--resource", { "node-label--loaded-along": !!node.loadedBecauseOf }]),
+                              title: node.loadedBecauseOf ? `${unref(originTooltip)(node.loadedBecauseOf)}
+${node.uri}` : node.uri
+                            }, toDisplayString(node.label), 11, _hoisted_7$2),
+                            node.dirty ? (openBlock(), createElementBlock("span", _hoisted_8$2, "●")) : createCommentVNode("v-if", true)
                           ],
                           64
                           /* STABLE_FRAGMENT */
@@ -6394,7 +11534,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                               src: node.iconDataUrl,
                               class: "node-icon node-icon--img",
                               alt: ""
-                            }, null, 8, _hoisted_8$2)) : node.iconClass ? (openBlock(), createElementBlock(
+                            }, null, 8, _hoisted_9$2)) : node.iconClass ? (openBlock(), createElementBlock(
                               "i",
                               {
                                 key: 1,
@@ -6411,10 +11551,10 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                                 createElementVNode("span", {
                                   class: "node-label node-label--tagged",
                                   title: node.xmiId ? `XMI-ID: ${node.xmiId}` : void 0
-                                }, toDisplayString(nameOf(node)), 9, _hoisted_9$2),
+                                }, toDisplayString(nameOf(node)), 9, _hoisted_10$2),
                                 !__props.hideTypeTag || !__props.hideTypeTag(node.data) ? (openBlock(), createElementBlock(
                                   "span",
-                                  _hoisted_10$2,
+                                  _hoisted_11$2,
                                   toDisplayString(typeOf(node)),
                                   1
                                   /* TEXT */
@@ -6426,7 +11566,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                               key: 3,
                               class: "node-label",
                               title: node.xmiId ? `XMI-ID: ${node.xmiId}` : void 0
-                            }, toDisplayString(node.label), 9, _hoisted_11$2))
+                            }, toDisplayString(node.label), 9, _hoisted_12$2))
                           ],
                           64
                           /* STABLE_FRAGMENT */
@@ -6448,7 +11588,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                               class: "node-action",
                               title: "Mehr",
                               onClick: ($event) => onNodeContextMenu(node, $event)
-                            }, [..._cache[26] || (_cache[26] = [
+                            }, [..._cache[25] || (_cache[25] = [
                               createElementVNode(
                                 "i",
                                 { class: "pi pi-ellipsis-h" },
@@ -6456,7 +11596,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                                 -1
                                 /* CACHED */
                               )
-                            ])], 8, _hoisted_12$2)
+                            ])], 8, _hoisted_13$2)
                           ],
                           32
                           /* NEED_HYDRATION */
@@ -6469,8 +11609,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                   createCommentVNode(" Transient feedback when a drop was rejected "),
                   createVNode(Transition, { name: "drop-msg" }, {
                     default: withCtx(() => [
-                      unref(dropMessage) ? (openBlock(), createElementBlock("div", _hoisted_13$2, [
-                        _cache[27] || (_cache[27] = createElementVNode(
+                      unref(dropMessage) ? (openBlock(), createElementBlock("div", _hoisted_14$2, [
+                        _cache[26] || (_cache[26] = createElementVNode(
                           "i",
                           { class: "pi pi-ban" },
                           null,
@@ -6498,7 +11638,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
             /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */
           )),
           createCommentVNode(" Drag overlay "),
-          unref(isDragOver) ? (openBlock(), createElementBlock("div", _hoisted_14$2, [..._cache[28] || (_cache[28] = [
+          unref(isDragOver) ? (openBlock(), createElementBlock("div", _hoisted_15$2, [..._cache[27] || (_cache[27] = [
             createElementVNode(
               "i",
               { class: "pi pi-download" },
@@ -6537,19 +11677,19 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                   )) : createCommentVNode("v-if", true),
                   createElementVNode(
                     "span",
-                    _hoisted_15$2,
+                    _hoisted_16$2,
                     toDisplayString(item.label),
                     1
                     /* TEXT */
                   ),
                   item.paketPfad ? (openBlock(), createElementBlock(
                     "span",
-                    _hoisted_16$2,
+                    _hoisted_17$2,
                     toDisplayString(item.paketPfad),
                     1
                     /* TEXT */
                   )) : createCommentVNode("v-if", true),
-                  item.items ? (openBlock(), createElementBlock("span", _hoisted_17$2)) : createCommentVNode("v-if", true)
+                  item.items ? (openBlock(), createElementBlock("span", _hoisted_18$2)) : createCommentVNode("v-if", true)
                 ],
                 16
                 /* FULL_PROPS */
@@ -6603,8 +11743,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                   onKeydownCapture: withKeys(createOnEnter, ["enter"])
                 },
                 [
-                  createElementVNode("div", _hoisted_18$2, [
-                    _cache[29] || (_cache[29] = createElementVNode(
+                  createElementVNode("div", _hoisted_19$1, [
+                    _cache[28] || (_cache[28] = createElementVNode(
                       "label",
                       null,
                       "Select Class",
@@ -6627,17 +11767,17 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                       onHide: _cache[11] || (_cache[11] = ($event) => classDropdownOpen.value = false)
                     }, {
                       option: withCtx(({ option }) => [
-                        createElementVNode("div", _hoisted_19$1, [
+                        createElementVNode("div", _hoisted_20$1, [
                           createElementVNode(
                             "span",
-                            _hoisted_20$1,
+                            _hoisted_21$1,
                             toDisplayString(option.name),
                             1
                             /* TEXT */
                           ),
                           createElementVNode(
                             "span",
-                            _hoisted_21$1,
+                            _hoisted_22$1,
                             toDisplayString(option.packageInfo?.nsURI),
                             1
                             /* TEXT */
@@ -6645,22 +11785,22 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                         ])
                       ]),
                       value: withCtx(({ value }) => [
-                        value ? (openBlock(), createElementBlock("div", _hoisted_22$1, [
+                        value ? (openBlock(), createElementBlock("div", _hoisted_23$1, [
                           createElementVNode(
                             "span",
-                            _hoisted_23$1,
+                            _hoisted_24$1,
                             toDisplayString(value.name),
                             1
                             /* TEXT */
                           ),
                           createElementVNode(
                             "span",
-                            _hoisted_24$1,
+                            _hoisted_25,
                             toDisplayString(value.packageInfo?.nsURI),
                             1
                             /* TEXT */
                           )
-                        ])) : (openBlock(), createElementBlock("span", _hoisted_25, "Select a class"))
+                        ])) : (openBlock(), createElementBlock("span", _hoisted_26, "Select a class"))
                       ]),
                       _: 1
                       /* STABLE */
@@ -6691,7 +11831,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
               })
             ]),
             default: withCtx(() => [
-              createElementVNode("div", _hoisted_26, [
+              createElementVNode("div", _hoisted_27, [
                 (openBlock(true), createElementBlock(
                   Fragment,
                   null,
@@ -6702,7 +11842,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                       class: "into-option",
                       onClick: ($event) => chooseIntoRef(r)
                     }, [
-                      _cache[30] || (_cache[30] = createElementVNode(
+                      _cache[29] || (_cache[29] = createElementVNode(
                         "i",
                         { class: "pi pi-sitemap" },
                         null,
@@ -6711,19 +11851,19 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                       )),
                       createElementVNode(
                         "span",
-                        _hoisted_28,
+                        _hoisted_29,
                         toDisplayString(refLabel(r)),
                         1
                         /* TEXT */
                       ),
                       refTypeLabel(r) ? (openBlock(), createElementBlock(
                         "span",
-                        _hoisted_29,
+                        _hoisted_30,
                         toDisplayString(refTypeLabel(r)),
                         1
                         /* TEXT */
                       )) : createCommentVNode("v-if", true)
-                    ], 8, _hoisted_27);
+                    ], 8, _hoisted_28);
                   }),
                   128
                   /* KEYED_FRAGMENT */
@@ -6755,9 +11895,9 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
               }, null, 8, ["disabled"])
             ]),
             default: withCtx(() => [
-              createElementVNode("div", _hoisted_30, [
-                createElementVNode("div", _hoisted_31, [
-                  _cache[31] || (_cache[31] = createElementVNode(
+              createElementVNode("div", _hoisted_31, [
+                createElementVNode("div", _hoisted_32, [
+                  _cache[30] || (_cache[30] = createElementVNode(
                     "label",
                     null,
                     "Name",
@@ -6772,8 +11912,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                     onKeyup: withKeys(confirmNewResource, ["enter"])
                   }, null, 8, ["modelValue"])
                 ]),
-                createElementVNode("div", _hoisted_32, [
-                  _cache[32] || (_cache[32] = createElementVNode(
+                createElementVNode("div", _hoisted_33, [
+                  _cache[31] || (_cache[31] = createElementVNode(
                     "label",
                     null,
                     "Path (folder, relative to workspace)",
@@ -6791,8 +11931,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                     class: "w-full"
                   }, null, 8, ["modelValue", "options"])
                 ]),
-                createElementVNode("p", _hoisted_33, [
-                  _cache[33] || (_cache[33] = createElementVNode(
+                createElementVNode("p", _hoisted_34, [
+                  _cache[32] || (_cache[32] = createElementVNode(
                     "i",
                     { class: "pi pi-box" },
                     null,
@@ -6826,7 +11966,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-87de439d"]]);
+const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-d8d8aea9"]]);
 
 const _hoisted_1$3 = {
   key: 1,
@@ -8312,6 +13452,7 @@ async function activate(context) {
     instanzTabDokument: instanzTabDokument,
     instanzTabIstGeladen: instanzTabIstGeladen,
     instanzTabGeschlossen: instanzTabGeschlossen,
+    instanzTabUngesichertReferenziert: instanzTabUngesichertReferenziert,
     offeneInstanzTabIds: offeneInstanzTabIds,
     geteiltesModellUebernehmen: geteiltesModellUebernehmen,
     createInstanceContext: createInstanceContext,
@@ -8330,6 +13471,36 @@ async function activate(context) {
     assignXmiIdsRecursive: assignXmiIdsRecursive
   });
   context.services.register("gene.resourceset", getSharedResourceSet());
+  setMetamodelOriginLookup((nsURI) => {
+    const registry = context.services.get("ui.model-browser.composables")?.useSharedModelRegistry?.();
+    const info = (registry?.userPackages?.value ?? []).find((p) => p.nsURI === nsURI);
+    const location = info?.sourceFile ?? "";
+    if (!location) return info?.isBuiltIn ? "eingebaut" : "";
+    const sources = context.services.get(METAMODEL_SOURCES)?.items.value ?? [];
+    for (const source of sources) {
+      const described = source.describeLocation?.(location);
+      if (described) return described;
+    }
+    return location;
+  });
+  setMetamodelCatalogReader(async () => {
+    const sources = context.services.get(METAMODEL_SOURCES)?.items.value ?? [];
+    const catalogs = await Promise.all(sources.map((s) => s.catalog?.().catch(() => null) ?? Promise.resolve(null)));
+    return catalogs.filter((c) => !!c);
+  });
+  void context.services.whenAvailable("gene.layout.state").then((layoutState) => {
+    setProblemsOpener(() => {
+      if (!layoutState.state?.visibility?.panelArea) layoutState.togglePanelArea?.();
+      layoutState.selectPanelTab?.("ocl-problems");
+    });
+    layoutState?.registerStatusBarItem?.({
+      id: "resourceset-summary",
+      content: markRaw(ResourceSetStatus),
+      alignment: "left",
+      priority: 50,
+      tooltip: "Was im ResourceSet liegt – Klick zeigt die Ressourcen"
+    });
+  });
   context.services.register("gene.icons.classRegistry", getIconRegistryService());
   context.services.register("ui.instance-tree.iconRegistry", iconRegistry);
   setTsmContext(context);
@@ -8617,6 +13788,10 @@ async function deactivate(context) {
     validateRequestHandler = null;
   }
   setPerspectiveManager(null);
+  setMetamodelOriginLookup(null);
+  setMetamodelCatalogReader(null);
+  setProblemsOpener(null);
+  context.services.get("gene.layout.state")?.unregisterStatusBarItem?.("resourceset-summary");
   context.services.unregister("gene.editor.context");
   context.services.unregister("gene.views");
   context.services.unregister("ui.instance-tree.components");
@@ -8627,5 +13802,5 @@ async function deactivate(context) {
   context.log.info("Instance Tree module deactivated");
 }
 
-export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getXmiId, geteiltesModellUebernehmen, hasXmiId, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews };
+export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getXmiId, geteiltesModellUebernehmen, hasXmiId, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, instanzTabUngesichertReferenziert, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews };
 //# sourceMappingURL=index.js.map

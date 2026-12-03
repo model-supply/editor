@@ -15,6 +15,38 @@ function isOclAnnotationSource(source) {
   return !!source && OCL_ANNOTATION_SOURCES.includes(source);
 }
 
+function fileOf$1(uri) {
+  const hash = uri.indexOf("#");
+  return hash < 0 ? uri : uri.slice(0, hash);
+}
+function hasScheme(path) {
+  return /^[a-z][a-z0-9+.-]*:/i.test(path);
+}
+function resolveAgainst(path, ownerFile) {
+  if (!ownerFile || hasScheme(path) || path.startsWith("/")) return normalize(path);
+  const folder = ownerFile.includes("/") ? ownerFile.slice(0, ownerFile.lastIndexOf("/") + 1) : "";
+  return normalize(folder + path);
+}
+function normalize(path) {
+  const out = [];
+  for (const part of path.split("/")) {
+    if (part === ".") continue;
+    if (part === ".." && out.length > 0 && out[out.length - 1] !== "..") out.pop();
+    else out.push(part);
+  }
+  return out.join("/");
+}
+const MODEL_FILE = /\.(xmi|xml)$/i;
+function classifyProxy(proxyURI, ownerFile, loaded) {
+  const file = fileOf$1(proxyURI);
+  if (!file) return "internal";
+  const target = resolveAgainst(file, ownerFile);
+  if (ownerFile && target === normalize(ownerFile)) return "internal";
+  if (loaded.some((uri) => normalize(uri) === target)) return "internal";
+  if (MODEL_FILE.test(file)) return "missing-file";
+  return "other";
+}
+
 let oclEngine = null;
 let oclLangium = null;
 let oclEvaluator = null;
@@ -994,6 +1026,23 @@ function useProblemsService(options = {}) {
       }
     }
   }
+  function ownerFileOf(owner) {
+    const uri = owner.eResource?.()?.getURI?.();
+    return uri ? String(uri) : null;
+  }
+  function proxyKind(proxyURI, owner) {
+    const resource = owner.eResource?.();
+    const set = resource?.getResourceSet?.();
+    const loaded = [];
+    try {
+      for (const r of set?.getResources?.() ?? []) {
+        const uri = r?.getURI?.();
+        if (uri) loaded.push(String(uri));
+      }
+    } catch {
+    }
+    return classifyProxy(proxyURI, ownerFileOf(owner), loaded);
+  }
   function isUnresolvedExternalProxy(target, owner) {
     if (!target) return false;
     if (!target.eIsProxy?.()) return false;
@@ -1001,9 +1050,7 @@ function useProblemsService(options = {}) {
       const proxyURI = target.eProxyURI?.();
       if (!proxyURI) return false;
       const proxyURIStr = String(proxyURI);
-      if (proxyURIStr.startsWith("#") || proxyURIStr.includes(".xmi#/")) {
-        return false;
-      }
+      if (proxyKind(proxyURIStr, owner) === "internal") return false;
       if (proxyURIStr.includes("#//")) {
         return true;
       }
@@ -1015,9 +1062,11 @@ function useProblemsService(options = {}) {
   function createProxyIssue(owner, featureName, proxy, index) {
     const proxyURI = proxy.eProxyURI?.() || "unknown";
     const indexSuffix = index !== void 0 ? `[${index}]` : "";
+    const ownerFile = ownerFileOf(owner);
+    const missing = proxyKind(String(proxyURI), owner) === "missing-file" ? resolveAgainst(fileOf$1(String(proxyURI)), ownerFile) : null;
     return {
       severity: "error",
-      message: `Unresolved reference in '${featureName}${indexSuffix}': ${proxyURI}`,
+      message: missing ? `Datei nicht gefunden: ${missing} (verwiesen von ${ownerFile ?? "unbekannt"}, '${featureName}${indexSuffix}')` : `Unresolved reference in '${featureName}${indexSuffix}': ${proxyURI}`,
       object: owner,
       objectLabel: getObjectLabel(owner),
       eClassName: owner.eClass().getName() || "Unknown",

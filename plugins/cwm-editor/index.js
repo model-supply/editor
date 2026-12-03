@@ -1,7 +1,8 @@
-const { toRaw, shallowRef, ref: ref$1, onBeforeUnmount, shallowReactive, watch, reactive, inject: inject$1, computed, onMounted, nextTick, provide, markRaw } = __tsm__.require('vue');
+const { toRaw, shallowRef, ref: ref$1, onBeforeUnmount, shallowReactive, watch, reactive, inject: inject$1, computed, onMounted, nextTick, provide, markRaw, defineComponent: defineComponent$1, h: h$1 } = __tsm__.require('vue');
 const { defineComponent, openBlock, createElementBlock, createElementVNode, unref, createCommentVNode, Fragment, renderList, toDisplayString, createBlock, isRef, withCtx, createVNode, withKeys, withModifiers, normalizeClass, createTextVNode, normalizeStyle, createStaticVNode, withDirectives, vModelSelect, vShow, Teleport, vModelText, vModelRadio, vModelCheckbox, renderSlot, resolveDynamicComponent, createSlots } = __tsm__.require('vue');
 const { BasicResourceSet, XMIResource, URI: URI$1, EPackageRegistry, EResourceSetImpl, EcoreUtil, NotificationType, EContentAdapter, getEcorePackage } = __tsm__.require('@emfts/core');
-const { Dialog, Dropdown, InputText, Button, ProgressBar, Checkbox, ContextMenu, Textarea } = __tsm__.require('primevue');
+const { Dialog, Dropdown, InputText, Button, ProgressBar, Checkbox, ContextMenu, Textarea, Menu } = __tsm__.require('primevue');
+const { serviceId } = __tsm__.require('@eclipse-daanse/tsm');
 
 const BUSINESS_INFORMATION = "businessinformation";
 const RELATIONAL$2 = "resource/relational";
@@ -2415,7 +2416,7 @@ const _hoisted_21$g = {
 const _hoisted_22$e = ["checked", "onChange"];
 const _hoisted_23$c = { class: "col-desc" };
 const _hoisted_24$b = ["value", "onChange"];
-const _sfc_main$B = /* @__PURE__ */ defineComponent({
+const _sfc_main$C = /* @__PURE__ */ defineComponent({
   __name: "AttributesTable",
   props: {
     object: {},
@@ -2646,7 +2647,7 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-const AttributesTable = /* @__PURE__ */ _export_sfc(_sfc_main$B, [["__scopeId", "data-v-7240e069"]]);
+const AttributesTable = /* @__PURE__ */ _export_sfc(_sfc_main$C, [["__scopeId", "data-v-7240e069"]]);
 
 const REFERENCE_CLASSES = ["Description", "Document", "ResponsibleParty", "Measurement", "ChangeRequest"];
 function crumbsOf(o) {
@@ -2919,7 +2920,7 @@ const _hoisted_13$l = {
   class: "empty"
 };
 const _hoisted_14$j = { class: "counter" };
-const _sfc_main$A = /* @__PURE__ */ defineComponent({
+const _sfc_main$B = /* @__PURE__ */ defineComponent({
   __name: "CreateChildDialog",
   props: {
     parent: {},
@@ -3198,7 +3199,7 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CreateChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$A, [["__scopeId", "data-v-767543c7"]]);
+const CreateChildDialog = /* @__PURE__ */ _export_sfc(_sfc_main$B, [["__scopeId", "data-v-767543c7"]]);
 
 const actions = reactive([]);
 const actionRegistry = {
@@ -3353,7 +3354,7 @@ const _hoisted_18$h = ["value"];
 const _hoisted_19$g = { class: "col-desc" };
 const _hoisted_20$f = ["value", "onChange"];
 const _hoisted_21$f = ["data-testid"];
-const _sfc_main$z = /* @__PURE__ */ defineComponent({
+const _sfc_main$A = /* @__PURE__ */ defineComponent({
   __name: "ColumnsTable",
   props: {
     table: {},
@@ -3546,7 +3547,7 @@ const _sfc_main$z = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ColumnsTable = /* @__PURE__ */ _export_sfc(_sfc_main$z, [["__scopeId", "data-v-f8b773dd"]]);
+const ColumnsTable = /* @__PURE__ */ _export_sfc(_sfc_main$A, [["__scopeId", "data-v-f8b773dd"]]);
 
 function sf(o, name) {
   const f = o.eClass().getEStructuralFeature(name);
@@ -6079,7 +6080,7 @@ const ARROW_LENGTH = 16;
 const TSROUTER_LIMIT = 50;
 const NOTE_COLS = 36;
 const NOTE_LINES = 8;
-const _sfc_main$y = /* @__PURE__ */ defineComponent({
+const _sfc_main$z = /* @__PURE__ */ defineComponent({
   __name: "DiagramRenderer",
   props: {
     laidOut: {},
@@ -7701,7 +7702,7 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
   }
 });
 
-const DiagramRenderer = /* @__PURE__ */ _export_sfc(_sfc_main$y, [["__scopeId", "data-v-1db52597"]]);
+const DiagramRenderer = /* @__PURE__ */ _export_sfc(_sfc_main$z, [["__scopeId", "data-v-1db52597"]]);
 
 const diagrammodelEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--\n  Declarative diagram projection model — the model-driven analog of uimodel.ecore.\n  A DiagramModel maps a domain model (any EMF model) to an ELK graph: which\n  EClass becomes a node, which feature provides the label/rows, which reference\n  pair becomes an edge. A generic interpreter executes this against a domain\n  EObject at runtime (see src/diagram/interpret.ts) — no per-domain code.\n\n  All *feature* references (labelFeature, detailFeature, from, sourcePath,\n  targetPath, whenFeature, fromPath) are typed EReferences pointing into\n  http://www.eclipse.org/emf/2002/Ecore — following the same pattern as\n  uimodel.ecore (WidgetComponent.feature → EStructuralFeature, etc.).\n  Ordered multi-valued references (upperBound=\"-1\") represent traversal paths,\n  e.g. fromPath = [Database.tables, Table.foreignKeys].\n-->\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\"\n    xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\"\n    name=\"diagrammodel\" nsURI=\"http://diagrammodel/1.0\" nsPrefix=\"diagrammodel\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramModel\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Typed reference to the root EClass of the domain model being visualised -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\"\n        upperBound=\"-1\" eType=\"#//LayoutOption\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"nodes\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"edges\"\n        upperBound=\"-1\" eType=\"#//EdgeMapping\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"styles\"\n        upperBound=\"-1\" eType=\"#//DiagramStyle\" containment=\"true\"/>\n      <!-- Settings of the diagram, like the feature records of daanse: what is shown and how -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"switches\" upperBound=\"-1\"\n        eType=\"#//Switch\" containment=\"true\"/>\n    <!-- Named settings combinations (minimal, full, ...); the first is the default -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"presets\" upperBound=\"-1\"\n        eType=\"#//Preset\" containment=\"true\"/>\n      <!-- Which objects show this diagram, from which root, focused on which objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"bindings\" upperBound=\"-1\"\n        eType=\"#//Binding\" containment=\"true\"/>\n      <!-- The note of an element (a UML note, shown while the element is hovered): a text read from\n           a node's or an edge's object, e.g. the body of a Description of type remark about it -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"noteValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LayoutOption\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An ELK layout option, e.g. key='elk.algorithm' value='layered'.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"key\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"NodeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects each domain object reached by 'from' into a diagram node. 'from' is an ordered list of EReferences forming a path from the diagram root (e.g. [Database.tables]).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional stereotype/kind label shown above the node title, e.g. «Class» -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"stereotype\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional small type-icon glyph rendered in the header next to the kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional feature rendered as a small subtitle under the title (e.g. EPackage.nsURI) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subtitleFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- A \"group\" node has no domain object of its own: it is a synthetic visual\n         bucket (e.g. DATATYPES) whose `children` are built from the PARENT object.\n         groupLabel is the fixed header text. -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"group\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"groupLabel\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter: only objects whose eClass is exactly this\n         EClass become nodes (discriminate e.g. EClass vs EEnum vs EDataType). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <!-- Optional filter: only domain objects for which this OCL/JS expression is\n         true become nodes (enables type discrimination, e.g. self.abstract). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"condition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Ordered path of EReferences from the diagram root to the node instances -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Feature whose value is rendered as the node header label -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"style\"\n        eType=\"#//DiagramStyle\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"compartments\"\n        upperBound=\"-1\" eType=\"#//Compartment\" containment=\"true\"/>\n    <!-- Nested node mappings rendered as children inside this (container) node;\n         their 'from' path is relative to THIS node's domain object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"children\"\n        upperBound=\"-1\" eType=\"#//NodeMapping\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Declarative alternative to from: a query from the parent object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Badges in the node header (TMP, SYS, abstract) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"headerBadges\" upperBound=\"-1\"\n        eType=\"#//Badge\" containment=\"true\"/>\n    <!-- Title in italics when this holds (abstract classes) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"italicWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n      <!-- ELK options for this node's own content when it is a container (direction, aspect ratio, spacing) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"layoutOptions\" upperBound=\"-1\"\n        eType=\"#//LayoutOption\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Compartment\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A group of rows inside a node. 'from' is an ordered path of EReferences from the owning node object.\"/>\n    </eAnnotations>\n    <!-- Ordered path of EReferences from the node object to the row items -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"from\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Optional uppercase section header drawn above the rows (e.g. ATTRIBUTES) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"title\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Optional per-row filter: only row objects for which this expression is\n         true are shown (e.g. only features that declare a default value). -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowCondition\"\n        eType=\"#//Expression\" containment=\"true\"/>\n    <!-- Optional boolean feature → leading key icon on the row (e.g. EAttribute.iD) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"keyFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional boolean feature → trailing edge marker: true = containment\n         diamond (◆), false = navigable arrow (›). E.g. EReference.containment. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"markerFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional 3rd column: multiplicity rendered as \"lower..upper\" (-1 = *) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"lowerBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"upperBoundFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional nested rows (e.g. operation parameters): subFrom is a path from\n         the row object, subLabel/subDetail are read off each sub-row object. -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subFrom\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetailFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Optional metaclass filter for rows (e.g. only EAttribute, only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"badges\"\n        upperBound=\"-1\" eType=\"#//Badge\" containment=\"true\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Section colour: tints the title band and the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Declarative alternative to from: a query from the node object to the rows -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to labelFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"label\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative alternative to detailFeature -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"detail\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative row filter -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"rowWhen\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Leading icons of a row, each with its condition (PK, FK, parameter direction) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"icons\" upperBound=\"-1\"\n        eType=\"#//RowIcon\" containment=\"true\"/>\n      <!-- Connectors inside the node: from each row to the rows of the objects this query leads to (index row -> its column rows) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"links\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative alternative to subFrom: the sub-rows of a row (an operation's parameters) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subRowsFrom\"\n        eType=\"#//Query\" containment=\"true\"/>\n      <!-- Declarative multiplicity of a row (e.g. a Value with multiplicity=true) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"multiplicityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative label of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subLabel\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Declarative detail of a sub-row -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"subDetail\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Expression\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A boolean expression (OCL/JS) evaluated against a domain object, e.g. language='OCL' body='self.abstract = true'. Mirrors uimodel.ecore Expression.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"language\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"body\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Badge\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An icon shown on a row when 'whenFeature' is truthy, e.g. icon='PK' whenFeature=Column.primaryKey.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"icon\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- EStructuralFeature (typically EAttribute of EBoolean) evaluated for truthiness -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"whenFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Badge colour; default amber -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"EdgeMapping\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Projects domain objects into edges. fromPath navigates from the diagram root to the edge objects. sourcePath/targetPath navigate from the edge object to source/target node objects. All paths are ordered lists of EReferences.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Ordered path from diagram root to the objects that represent edges -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"fromPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the source node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourcePath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <!-- Ordered path from the edge object to the target node objects -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetPath\"\n        upperBound=\"-1\" ordered=\"true\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EReference\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"labelFeature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional metaclass filter for edge objects (e.g. only EReference) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetCardinality\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Optional per-end decoration overriding the kind-derived marker:\n         NONE | OPEN_ARROW | TRIANGLE_HOLLOW | TRIANGLE_FILLED | DIAMOND_HOLLOW | DIAMOND_FILLED -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"targetDecoration\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Only when this condition holds - typically a switch of the diagram -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- SOLID | DASHED; default by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"lineStyle\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- The edge starts at the source node's row with this label among the rows showing the node's own\n         object (e.g. a reference name listed in the node) - instead of at the node -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"sourceRow\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Colour of the line and its arrow (CSS colour), e.g. one per kind of reference; empty = by kind -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Cardinality at the source end, computed (e.g. the multiplicity of an association end) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Cardinality at the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetCardinalityValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n      <!-- Declarative alternative to sourcePath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Declarative alternative to targetPath, from the edge object -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetQuery\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <!-- Text at the source end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Text at the target end (role name) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetLabelValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the source end, computed (aggregation literal mapped to DIAMOND_HOLLOW / DIAMOND_FILLED) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <!-- Decoration of the target end, computed -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"targetDecorationValue\"\n        eType=\"#//Value\" containment=\"true\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"DiagramStyle\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"Visual style for nodes/edges.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"headerColor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"css\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Query\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A navigation from a start object: an ordered list of steps; every step maps each current object to zero or more objects.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"steps\" upperBound=\"-1\"\n        eType=\"#//Step\" containment=\"true\"/>\n      <!-- Further queries from the same start object; their results are added (partners via associations AND via generalizations) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"union\" upperBound=\"-1\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Step\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"One navigation step: follow 'feature' forward, or inverse (the objects whose 'feature' holds the current object, searched in the diagram's resource), or go to the container. 'filterClass' keeps only instances of that class or its subclasses.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"inverse\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"container\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"filterClass\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n      <!-- Keep only the objects of this step for which the condition holds -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"where\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <!-- Instead of a feature: the other objects in the same containment list as the current one (the other end of an association) -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"siblings\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Keep only the n-th object of this step per current object (0-based; \"last\") -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"index\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n      <!-- Instead of a feature: an ancestor whose class is filterClass - \"nearest\" or \"outermost\" -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"ancestor\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Condition\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A declarative condition on an object. kind: EXISTS (query not empty), EQUALS (feature at the query's end has the value or literal), SET (feature set), NOT / AND / OR (over operands), SWITCH (the diagram's switch has one of the values), EXPRESSION (escape hatch: 'expression').\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <!-- Value, literal or comma-separated switch values -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Switch name for kind SWITCH -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"operands\" upperBound=\"-1\"\n        eType=\"#//Condition\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"expression\"\n        eType=\"#//Expression\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Value\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A text read from an object: follow 'query', read 'feature' (a referenced object gives its name), join several results with ', '; 'multiplicity' reads a CWM-style multiplicity range as lower..upper; prefix/suffix wrap a non-empty text; 'text' is a fixed text; 'fallback' stands in when nothing was read (an attribute without a multiplicity shows 1) - not when 'when' fails.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"query\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"feature\"\n        eType=\"http://www.eclipse.org/emf/2002/Ecore#//EStructuralFeature\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"prefix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"suffix\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"multiplicity\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n    <!-- Shown when nothing was read; the condition still decides whether anything shows -->\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"fallback\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <!-- Maps a literal to a text (pdk_in -> arrow) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"literalMap\" upperBound=\"-1\"\n        eType=\"#//LiteralText\" containment=\"true\"/>\n      <!-- Several values joined into one text (e.g. timing, event, orientation), with 'separator' (default a space) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"parts\" upperBound=\"-1\"\n        eType=\"#//Value\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"separator\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"upperCase\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean\"/>\n      <!-- Empty text unless this holds (e.g. a switch: column types on) -->\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"LiteralText\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"literal\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"text\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"RowIcon\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A leading icon of a row: PRIMARY_KEY, FOREIGN_KEY or a free glyph in 'glyph', shown when 'when' holds for the row object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"glyph\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"color\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"when\"\n        eType=\"#//Condition\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Switch\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"A diagram setting: kind BOOLEAN (values true/false) or CHOICE (values e.g. HIDDEN, INLINE, OBJECT, BOTH).\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"kind\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"values\" upperBound=\"-1\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"defaultValue\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Preset\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"name\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"label\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"settings\" upperBound=\"-1\"\n        eType=\"#//Setting\" containment=\"true\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Setting\">\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"switch\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EAttribute\" name=\"value\"\n        eType=\"ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString\"/>\n  </eClassifiers>\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"Binding\">\n    <eAnnotations source=\"documentation\">\n      <details key=\"documentation\" value=\"An object of exactly 'sourceClass' shows this diagram. 'root' leads from it to the diagram root (none: the object itself). 'focus' leads to the objects to show; without it everything under the root shows. With a focus only those objects and their containers become nodes, and only edges between shown objects are drawn. The object itself is the diagram's main object.\"/>\n    </eAnnotations>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"sourceClass\"\n        eType=\"ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EClass\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"root\"\n        eType=\"#//Query\" containment=\"true\"/>\n    <eStructuralFeatures xsi:type=\"ecore:EReference\" name=\"focus\"\n        eType=\"#//Query\" containment=\"true\"/>\n  </eClassifiers>\n</ecore:EPackage>\n";
 
@@ -7785,7 +7786,7 @@ const _hoisted_4$t = {
   role: "alert",
   "data-testid": "cwm.Editor.Diagram.Error"
 };
-const _sfc_main$x = /* @__PURE__ */ defineComponent({
+const _sfc_main$y = /* @__PURE__ */ defineComponent({
   __name: "CwmDiagram",
   props: {
     object: {},
@@ -7953,7 +7954,7 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmDiagram = /* @__PURE__ */ _export_sfc(_sfc_main$x, [["__scopeId", "data-v-e4d874c4"]]);
+const CwmDiagram = /* @__PURE__ */ _export_sfc(_sfc_main$y, [["__scopeId", "data-v-e4d874c4"]]);
 
 const _hoisted_1$u = ["data-testid"];
 const _hoisted_2$u = {
@@ -7968,7 +7969,7 @@ const _hoisted_6$q = {
   class: "canvas"
 };
 const _hoisted_7$p = ["data-testid", "aria-pressed", "title"];
-const _sfc_main$w = /* @__PURE__ */ defineComponent({
+const _sfc_main$x = /* @__PURE__ */ defineComponent({
   __name: "DiagramArea",
   props: {
     title: {},
@@ -8066,7 +8067,7 @@ const _sfc_main$w = /* @__PURE__ */ defineComponent({
   }
 });
 
-const DiagramArea = /* @__PURE__ */ _export_sfc(_sfc_main$w, [["__scopeId", "data-v-3839959b"]]);
+const DiagramArea = /* @__PURE__ */ _export_sfc(_sfc_main$x, [["__scopeId", "data-v-3839959b"]]);
 
 const _hoisted_1$t = ["data-testid"];
 const _hoisted_2$t = {
@@ -8113,7 +8114,7 @@ const _hoisted_23$a = {
   class: "none"
 };
 const _hoisted_24$9 = ["data-testid"];
-const _sfc_main$v = /* @__PURE__ */ defineComponent({
+const _sfc_main$w = /* @__PURE__ */ defineComponent({
   __name: "RowContactCard",
   props: {
     object: {},
@@ -8430,7 +8431,7 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowContactCard = /* @__PURE__ */ _export_sfc(_sfc_main$v, [["__scopeId", "data-v-e37e036e"]]);
+const RowContactCard = /* @__PURE__ */ _export_sfc(_sfc_main$w, [["__scopeId", "data-v-e37e036e"]]);
 
 const RELATIONAL$1 = "cwm/1.1/resource/relational";
 const BUSINESSINFO$1 = "cwm/1.1/foundation/businessinformation";
@@ -8829,7 +8830,7 @@ const _hoisted_21$c = {
 };
 const _hoisted_22$b = ["disabled"];
 const CARD_WIDTH = 560;
-const _sfc_main$u = /* @__PURE__ */ defineComponent({
+const _sfc_main$v = /* @__PURE__ */ defineComponent({
   __name: "ReferencesTable",
   props: {
     object: {},
@@ -9145,7 +9146,7 @@ const _sfc_main$u = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ReferencesTable = /* @__PURE__ */ _export_sfc(_sfc_main$u, [["__scopeId", "data-v-b2e09162"]]);
+const ReferencesTable = /* @__PURE__ */ _export_sfc(_sfc_main$v, [["__scopeId", "data-v-b2e09162"]]);
 
 const _hoisted_1$r = ["data-testid"];
 const _hoisted_2$r = { class: "block-head" };
@@ -9190,7 +9191,7 @@ const _hoisted_24$8 = ["id", "type", "value", "placeholder", "title", "list", "o
 const _hoisted_25$7 = ["id"];
 const _hoisted_26$6 = ["value"];
 const _hoisted_27$6 = { class: "col-type" };
-const _sfc_main$t = /* @__PURE__ */ defineComponent({
+const _sfc_main$u = /* @__PURE__ */ defineComponent({
   __name: "RowFields",
   props: {
     object: {},
@@ -9495,7 +9496,7 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowFields = /* @__PURE__ */ _export_sfc(_sfc_main$t, [["__scopeId", "data-v-20e997d6"]]);
+const RowFields = /* @__PURE__ */ _export_sfc(_sfc_main$u, [["__scopeId", "data-v-20e997d6"]]);
 
 let fileSystem = null;
 function setDocumentFileSystem(fs) {
@@ -9608,7 +9609,7 @@ const _hoisted_18$c = {
   key: 4,
   class: "where"
 };
-const _sfc_main$s = /* @__PURE__ */ defineComponent({
+const _sfc_main$t = /* @__PURE__ */ defineComponent({
   __name: "RowDocumentView",
   props: {
     object: {},
@@ -9833,7 +9834,7 @@ const _sfc_main$s = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowDocumentView = /* @__PURE__ */ _export_sfc(_sfc_main$s, [["__scopeId", "data-v-817fbd00"]]);
+const RowDocumentView = /* @__PURE__ */ _export_sfc(_sfc_main$t, [["__scopeId", "data-v-817fbd00"]]);
 
 const _hoisted_1$p = ["aria-label"];
 const _hoisted_2$p = {
@@ -9869,7 +9870,7 @@ const _hoisted_16$b = {
 const _hoisted_17$b = { class: "access-row" };
 const _hoisted_18$b = ["value"];
 const _hoisted_19$b = ["disabled"];
-const _sfc_main$r = /* @__PURE__ */ defineComponent({
+const _sfc_main$s = /* @__PURE__ */ defineComponent({
   __name: "GrantDialog",
   props: {
     party: {},
@@ -10148,7 +10149,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
   }
 });
 
-const GrantDialog = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["__scopeId", "data-v-e30d21a4"]]);
+const GrantDialog = /* @__PURE__ */ _export_sfc(_sfc_main$s, [["__scopeId", "data-v-e30d21a4"]]);
 
 const _hoisted_1$o = ["data-testid"];
 const _hoisted_2$o = {
@@ -10167,7 +10168,7 @@ const _hoisted_11$f = ["data-testid", "onClick"];
 const _hoisted_12$f = { class: "footer" };
 const _hoisted_13$d = ["data-testid"];
 const _hoisted_14$b = ["data-testid"];
-const _sfc_main$q = /* @__PURE__ */ defineComponent({
+const _sfc_main$r = /* @__PURE__ */ defineComponent({
   __name: "RowGrants",
   props: {
     object: {},
@@ -10349,7 +10350,7 @@ const _sfc_main$q = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowGrants = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["__scopeId", "data-v-be3ab042"]]);
+const RowGrants = /* @__PURE__ */ _export_sfc(_sfc_main$r, [["__scopeId", "data-v-be3ab042"]]);
 
 const _hoisted_1$n = {
   class: "dialog",
@@ -10393,7 +10394,7 @@ const _hoisted_19$a = {
 };
 const _hoisted_20$a = { class: "count" };
 const _hoisted_21$a = ["disabled"];
-const _sfc_main$p = /* @__PURE__ */ defineComponent({
+const _sfc_main$q = /* @__PURE__ */ defineComponent({
   __name: "PrivilegeDialog",
   props: {
     target: {}
@@ -10764,7 +10765,7 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
   }
 });
 
-const PrivilegeDialog = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["__scopeId", "data-v-73c39cf6"]]);
+const PrivilegeDialog = /* @__PURE__ */ _export_sfc(_sfc_main$q, [["__scopeId", "data-v-73c39cf6"]]);
 
 const _hoisted_1$m = ["data-testid"];
 const _hoisted_2$m = { key: 0 };
@@ -10804,7 +10805,7 @@ const _hoisted_21$9 = {
 };
 const _hoisted_22$9 = ["data-testid"];
 const _hoisted_23$8 = ["data-testid"];
-const _sfc_main$o = /* @__PURE__ */ defineComponent({
+const _sfc_main$p = /* @__PURE__ */ defineComponent({
   __name: "RowPrivileges",
   props: {
     object: {},
@@ -11069,7 +11070,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowPrivileges = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9693b3ce"]]);
+const RowPrivileges = /* @__PURE__ */ _export_sfc(_sfc_main$p, [["__scopeId", "data-v-9693b3ce"]]);
 
 const dragged = shallowRef(null);
 function startDrag(object, event) {
@@ -11196,7 +11197,7 @@ const _hoisted_66$2 = {
 const _hoisted_67$2 = { class: "counter" };
 const LIMIT = 8;
 const INLINE = 3;
-const _sfc_main$n = /* @__PURE__ */ defineComponent({
+const _sfc_main$o = /* @__PURE__ */ defineComponent({
   __name: "RowReferenceFields",
   props: {
     object: {},
@@ -11978,7 +11979,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowReferenceFields = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-b4f1611e"]]);
+const RowReferenceFields = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-b4f1611e"]]);
 
 const _hoisted_1$k = ["data-testid"];
 const _hoisted_2$k = ["data-testid", "title", "aria-label", "onClick"];
@@ -12000,7 +12001,7 @@ const _hoisted_10$c = ["data-rail-menu"];
 const _hoisted_11$b = ["data-action", "disabled", "onClick"];
 const _hoisted_12$b = ["aria-checked", "data-testid", "onClick"];
 const _hoisted_13$9 = ["aria-checked", "data-testid", "onClick"];
-const _sfc_main$m = /* @__PURE__ */ defineComponent({
+const _sfc_main$n = /* @__PURE__ */ defineComponent({
   __name: "RowRightRail",
   props: {
     object: {},
@@ -12354,7 +12355,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowRightRail = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da102ac8"]]);
+const RowRightRail = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-da102ac8"]]);
 
 /**
  * marked v16.4.2 - a markdown parser
@@ -15028,7 +15029,7 @@ const _hoisted_10$b = {
 const _hoisted_11$a = ["value"];
 const _hoisted_12$a = { class: "text-area" };
 const _hoisted_13$8 = ["title", "aria-label"];
-const _sfc_main$l = /* @__PURE__ */ defineComponent({
+const _sfc_main$m = /* @__PURE__ */ defineComponent({
   __name: "RowTextView",
   props: {
     object: {},
@@ -15303,7 +15304,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowTextView = /* @__PURE__ */ _export_sfc(_sfc_main$l, [["__scopeId", "data-v-d11ec7a1"]]);
+const RowTextView = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-d11ec7a1"]]);
 
 const chosen = shallowReactive(/* @__PURE__ */ new WeakMap());
 function focusOf(entityMappings) {
@@ -15484,7 +15485,7 @@ const _hoisted_105$1 = { class: "popover-label" };
 const FOCUS_FROM = 7;
 const ENTITY_COLOR = "#475569";
 const LANES = 6;
-const _sfc_main$k = /* @__PURE__ */ defineComponent({
+const _sfc_main$l = /* @__PURE__ */ defineComponent({
   __name: "RowMapping",
   props: {
     object: {},
@@ -17243,7 +17244,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowMapping = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-66d2ff15"]]);
+const RowMapping = /* @__PURE__ */ _export_sfc(_sfc_main$l, [["__scopeId", "data-v-66d2ff15"]]);
 
 const _hoisted_1$h = ["data-testid", "data-row-key", "data-depth"];
 const _hoisted_2$h = ["data-testid"];
@@ -17276,7 +17277,7 @@ const END_STEP = 7;
 const CORNER = 15;
 const SOFT = 10;
 const KIND_ACCENT = true;
-const _sfc_main$j = /* @__PURE__ */ defineComponent({
+const _sfc_main$k = /* @__PURE__ */ defineComponent({
   __name: "ContextObjectRow",
   props: {
     row: {},
@@ -17951,7 +17952,7 @@ const _sfc_main$j = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ContextObjectRow = /* @__PURE__ */ _export_sfc(_sfc_main$j, [["__scopeId", "data-v-bfd75df8"]]);
+const ContextObjectRow = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-bfd75df8"]]);
 
 const _hoisted_1$g = ["data-testid"];
 const _hoisted_2$g = ["data-testid"];
@@ -17971,7 +17972,7 @@ const _hoisted_9$8 = ["disabled", "title"];
 const _hoisted_10$8 = ["disabled", "title"];
 const _hoisted_11$7 = ["disabled", "title"];
 const _hoisted_12$7 = ["data-testid", "disabled"];
-const _sfc_main$i = /* @__PURE__ */ defineComponent({
+const _sfc_main$j = /* @__PURE__ */ defineComponent({
   __name: "ContextHeader",
   props: {
     contextObject: {},
@@ -18098,7 +18099,7 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ContextHeader = /* @__PURE__ */ _export_sfc(_sfc_main$i, [["__scopeId", "data-v-484205f1"]]);
+const ContextHeader = /* @__PURE__ */ _export_sfc(_sfc_main$j, [["__scopeId", "data-v-484205f1"]]);
 
 const _hoisted_1$f = {
   class: "skeleton-row",
@@ -18106,7 +18107,7 @@ const _hoisted_1$f = {
 };
 const _hoisted_2$f = { class: "body" };
 const SLOT = 20;
-const _sfc_main$h = /* @__PURE__ */ defineComponent({
+const _sfc_main$i = /* @__PURE__ */ defineComponent({
   __name: "RowSkeleton",
   props: {
     depth: {},
@@ -18165,7 +18166,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
   }
 });
 
-const RowSkeleton = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["__scopeId", "data-v-3fd0503c"]]);
+const RowSkeleton = /* @__PURE__ */ _export_sfc(_sfc_main$i, [["__scopeId", "data-v-3fd0503c"]]);
 
 const _hoisted_1$e = {
   key: 0,
@@ -18229,7 +18230,7 @@ const _hoisted_31$3 = {
   class: "status"
 };
 const WORKSPACE = "";
-const _sfc_main$g = /* @__PURE__ */ defineComponent({
+const _sfc_main$h = /* @__PURE__ */ defineComponent({
   __name: "FieldRulesDialog",
   props: {
     classes: {},
@@ -18820,9 +18821,9 @@ const _sfc_main$g = /* @__PURE__ */ defineComponent({
   }
 });
 
-const FieldRulesDialog = /* @__PURE__ */ _export_sfc(_sfc_main$g, [["__scopeId", "data-v-32516da7"]]);
+const FieldRulesDialog = /* @__PURE__ */ _export_sfc(_sfc_main$h, [["__scopeId", "data-v-32516da7"]]);
 
-const _sfc_main$f = /* @__PURE__ */ defineComponent({
+const _sfc_main$g = /* @__PURE__ */ defineComponent({
   __name: "FieldRulesHost",
   props: {
     classes: { type: Function }
@@ -19099,7 +19100,7 @@ const _hoisted_2$d = {
 const BIG_CONTEXT = 60;
 const ESTIMATED_ROW_HEIGHT = 120;
 const OVERSCAN_PX = 800;
-const _sfc_main$e = /* @__PURE__ */ defineComponent({
+const _sfc_main$f = /* @__PURE__ */ defineComponent({
   __name: "CwmContextView",
   props: {
     context: {},
@@ -19517,7 +19518,7 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
             _: 3
             /* FORWARDED */
           }, 8, ["context-object", "selected", "visited"]),
-          createVNode(_sfc_main$f, {
+          createVNode(_sfc_main$g, {
             ref_key: "fieldRulesHost",
             ref: fieldRulesHost,
             classes: () => unref(modelClasses)
@@ -19637,7 +19638,7 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmContextView = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["__scopeId", "data-v-ef79c5cd"]]);
+const CwmContextView = /* @__PURE__ */ _export_sfc(_sfc_main$f, [["__scopeId", "data-v-ef79c5cd"]]);
 
 const NOT_A_COLUMN = /* @__PURE__ */ new Set(["body"]);
 function columnKey(feature) {
@@ -19860,7 +19861,7 @@ const _hoisted_64$2 = { class: "n" };
 const _hoisted_65$1 = ["value", "placeholder", "aria-label"];
 const PREVIEW_WIDTH = 560;
 const PREVIEW_HEIGHT = 380;
-const _sfc_main$d = /* @__PURE__ */ defineComponent({
+const _sfc_main$e = /* @__PURE__ */ defineComponent({
   __name: "GlossaryView",
   props: {
     objects: {},
@@ -21297,7 +21298,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
   }
 });
 
-const GlossaryView = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-ed996ab8"]]);
+const GlossaryView = /* @__PURE__ */ _export_sfc(_sfc_main$e, [["__scopeId", "data-v-ed996ab8"]]);
 
 function useSplitPane(storageKey, defaults = {}) {
   let saved = {};
@@ -21347,7 +21348,7 @@ const _hoisted_4$b = {
   class: "missing"
 };
 const GLOSSARY_OPEN_KEY = "cwm.editor.glossary.open";
-const _sfc_main$c = /* @__PURE__ */ defineComponent({
+const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __name: "CwmEditorTab",
   props: {
     tabId: {}
@@ -21524,9 +21525,9 @@ const _sfc_main$c = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmEditorTab = /* @__PURE__ */ _export_sfc(_sfc_main$c, [["__scopeId", "data-v-ea6d0e32"]]);
+const CwmEditorTab = /* @__PURE__ */ _export_sfc(_sfc_main$d, [["__scopeId", "data-v-ea6d0e32"]]);
 
-const _sfc_main$b = /* @__PURE__ */ defineComponent({
+const _sfc_main$c = /* @__PURE__ */ defineComponent({
   __name: "CwmViewFilter",
   setup(__props) {
     const tsm = inject$1("tsm");
@@ -22030,7 +22031,7 @@ const _hoisted_22$3 = {
   class: "hint",
   "data-testid": "cwm.Modeling.Hint"
 };
-const _sfc_main$a = /* @__PURE__ */ defineComponent({
+const _sfc_main$b = /* @__PURE__ */ defineComponent({
   __name: "ModelingCanvas",
   props: {
     context: {},
@@ -22650,7 +22651,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ModelingCanvas = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-ff52fbce"]]);
+const ModelingCanvas = /* @__PURE__ */ _export_sfc(_sfc_main$b, [["__scopeId", "data-v-ff52fbce"]]);
 
 const _hoisted_1$9 = {
   key: 0,
@@ -22669,7 +22670,7 @@ const _hoisted_4$9 = {
   key: 1,
   class: "missing"
 };
-const _sfc_main$9 = /* @__PURE__ */ defineComponent({
+const _sfc_main$a = /* @__PURE__ */ defineComponent({
   __name: "CwmModelingTab",
   props: {
     tabId: {}
@@ -22750,7 +22751,7 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmModelingTab = /* @__PURE__ */ _export_sfc(_sfc_main$9, [["__scopeId", "data-v-fbc89bc2"]]);
+const CwmModelingTab = /* @__PURE__ */ _export_sfc(_sfc_main$a, [["__scopeId", "data-v-fbc89bc2"]]);
 
 const _hoisted_1$8 = ["data-key", "data-testid", "aria-expanded", "onClick", "onDblclick", "onContextmenu"];
 const _hoisted_2$8 = ["aria-label", "onClick"];
@@ -22776,7 +22777,7 @@ const _hoisted_12$3 = {
   key: 0,
   class: "empty"
 };
-const _sfc_main$8 = /* @__PURE__ */ defineComponent({
+const _sfc_main$9 = /* @__PURE__ */ defineComponent({
   __name: "ModelTree",
   props: {
     resource: {},
@@ -23097,7 +23098,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const ModelTree = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-2f91cfe0"]]);
+const ModelTree = /* @__PURE__ */ _export_sfc(_sfc_main$9, [["__scopeId", "data-v-2f91cfe0"]]);
 
 const _hoisted_1$7 = { class: "list" };
 const _hoisted_2$7 = ["data-testid", "onClick"];
@@ -23109,7 +23110,7 @@ const _hoisted_6$7 = {
   class: "empty"
 };
 const _hoisted_7$6 = { class: "count" };
-const _sfc_main$7 = /* @__PURE__ */ defineComponent({
+const _sfc_main$8 = /* @__PURE__ */ defineComponent({
   __name: "PickObjectDialog",
   props: {
     title: {},
@@ -23209,7 +23210,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const PickObjectDialog = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-a013625b"]]);
+const PickObjectDialog = /* @__PURE__ */ _export_sfc(_sfc_main$8, [["__scopeId", "data-v-a013625b"]]);
 
 const BUSINESSINFO_NS = "http://www.omg.org/spec/CWM/1.1/foundation/businessinformation";
 const DATATYPES_NS = "http://www.omg.org/spec/CWM/1.1/foundation/datatypes";
@@ -23491,7 +23492,7 @@ const _hoisted_7$5 = {
   key: 1,
   class: "missing"
 };
-const _sfc_main$6 = /* @__PURE__ */ defineComponent({
+const _sfc_main$7 = /* @__PURE__ */ defineComponent({
   __name: "CwmModelTab",
   props: {
     tabId: {}
@@ -23733,7 +23734,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
           parent: unref(creating),
           onClose: _cache[1] || (_cache[1] = ($event) => creating.value = null)
         }, null, 8, ["parent"])) : createCommentVNode("v-if", true),
-        createVNode(_sfc_main$f, {
+        createVNode(_sfc_main$g, {
           ref_key: "fieldRulesHost",
           ref: fieldRulesHost,
           classes: () => unref(modelClasses)
@@ -23743,7 +23744,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmModelTab = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["__scopeId", "data-v-fe04fac0"]]);
+const CwmModelTab = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-fe04fac0"]]);
 
 const TAG_STATIONS = "gene.map.stations";
 const OVERVIEW_EDITOR = "cwm";
@@ -24352,7 +24353,7 @@ const _hoisted_8$4 = {
 };
 const _hoisted_9$3 = { class: "row" };
 const _hoisted_10$3 = { class: "row" };
-const _sfc_main$5 = /* @__PURE__ */ defineComponent({
+const _sfc_main$6 = /* @__PURE__ */ defineComponent({
   __name: "StartAssistant",
   props: {
     model: {}
@@ -24622,7 +24623,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const StartAssistant = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-02dbc787"]]);
+const StartAssistant = /* @__PURE__ */ _export_sfc(_sfc_main$6, [["__scopeId", "data-v-02dbc787"]]);
 
 const tabs = shallowReactive(/* @__PURE__ */ new Map());
 function registerMapTools(tabId, tools) {
@@ -24776,7 +24777,7 @@ const _hoisted_64$1 = {
 };
 const RING_R = 26;
 const GAPS_SHOWN = 20;
-const _sfc_main$4 = /* @__PURE__ */ defineComponent({
+const _sfc_main$5 = /* @__PURE__ */ defineComponent({
   __name: "CwmMapTab",
   props: {
     tabId: {}
@@ -25765,12 +25766,12 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
           onFinish: assistantDone,
           onClose: _cache[3] || (_cache[3] = ($event) => assistant.value = false)
         }, null, 8, ["model"])) : createCommentVNode("v-if", true)
-      ])) : (openBlock(), createElementBlock("div", _hoisted_64$1, "CWM-Landkarte nicht verfügbar — Instanzbaum fehlt."));
+      ])) : (openBlock(), createElementBlock("div", _hoisted_64$1, "CWM-Editor nicht verfügbar — Instanzbaum fehlt."));
     };
   }
 });
 
-const CwmMapTab = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-6f50e799"]]);
+const CwmMapTab = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-b5e1da65"]]);
 
 const _hoisted_1$3 = ["data-testid"];
 const _hoisted_2$3 = ["data-testid"];
@@ -25781,7 +25782,7 @@ const _hoisted_6$3 = {
   key: 1,
   class: "hint"
 };
-const _sfc_main$3 = /* @__PURE__ */ defineComponent({
+const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "MappingBoards",
   props: {
     context: {},
@@ -25883,7 +25884,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const MappingBoards = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["__scopeId", "data-v-c76487ef"]]);
+const MappingBoards = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-c76487ef"]]);
 
 const NS = "analysis/transformation";
 function nsOf$1(o) {
@@ -26096,7 +26097,7 @@ const _hoisted_5$2 = ["data-testid"];
 const _hoisted_6$2 = ["x", "width"];
 const _hoisted_7$2 = ["x"];
 const _hoisted_8$2 = ["cx", "data-testid"];
-const _sfc_main$2 = /* @__PURE__ */ defineComponent({
+const _sfc_main$3 = /* @__PURE__ */ defineComponent({
   __name: "FlowMarks",
   props: {
     object: {},
@@ -26245,7 +26246,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const FlowMarks = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["__scopeId", "data-v-5768471c"]]);
+const FlowMarks = /* @__PURE__ */ _export_sfc(_sfc_main$3, [["__scopeId", "data-v-5768471c"]]);
 
 const GENERIC = /* @__PURE__ */ new Set(["ModelElement", "Element", "EObject"]);
 function fieldFor(container, eClass, preferred) {
@@ -26698,7 +26699,7 @@ const EVENT_W = 180, EVENT_H = 46;
 const SLOT_ROW = 50;
 const DEP_W = 220;
 const ROW_H = 28, HEAD = 46, TOP = 60, BOX_W = 260, SX = 30, TXM = 640;
-const _sfc_main$1 = /* @__PURE__ */ defineComponent({
+const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   __name: "TransformationFlows",
   props: {
     context: {},
@@ -29257,7 +29258,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const TransformationFlows = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-92d744ee"]]);
+const TransformationFlows = /* @__PURE__ */ _export_sfc(_sfc_main$2, [["__scopeId", "data-v-92d744ee"]]);
 
 const _hoisted_1 = ["data-testid"];
 const _hoisted_2 = ["data-testid"];
@@ -29295,7 +29296,7 @@ const _hoisted_24 = {
   key: 1,
   class: "missing"
 };
-const _sfc_main = /* @__PURE__ */ defineComponent({
+const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   __name: "CwmAspectTab",
   props: {
     tabId: {},
@@ -29926,13 +29927,198 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   }
 });
 
-const CwmAspectTab = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-515faa3b"]]);
+const CwmAspectTab = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-515faa3b"]]);
 
+serviceId("gene.editor.art");
+
+const METAMODEL_SOURCES = serviceId("gene.metamodel.sources");
+serviceId("gene.workspace.sections");
+serviceId("gene.resolver.kinds");
+serviceId("gene.filesystem.providers");
+const INSTANCE_TEMPLATES = serviceId("gene.workspace.instanceTemplates");
+
+function corePackage(resourceSet) {
+  return resourceSet?.getPackageRegistry?.()?.getEPackage?.(CORE_NS) ?? EPackageRegistry.INSTANCE.getEPackage(CORE_NS) ?? null;
+}
+async function emptyCwmModel(name, path, deps) {
+  try {
+    await deps.ensureMetamodels?.([CORE_NS]);
+  } catch (e) {
+    console.warn("[CWM] Loading the bundled core metamodel failed:", e);
+  }
+  const model = corePackage(deps.resourceSet())?.getEClassifier?.("Model");
+  const root = model ? newObject(model) : null;
+  if (!root) {
+    throw new Error("Das CWM-Metamodell ließ sich nicht laden. Die mitgelieferten CWM-Metamodelle fehlen oder sind nicht erreichbar.");
+  }
+  setByName(root, "name", name);
+  const resource = new XMIResource(URI$1.createURI(path));
+  resource.getContents().add(root);
+  deps.assignXmiId(root);
+  return resource.saveToString();
+}
+function createCwmModelTemplate(deps) {
+  return {
+    id: "cwm-model",
+    label: "Neues CWM-Modell",
+    icon: "pi pi-map",
+    workspaceKinds: ["cwm"],
+    openWith: "cwm-map",
+    create: (name, path) => emptyCwmModel(name, path, deps)
+  };
+}
+
+function closure$1(index, nsURIs) {
+  const byNs = /* @__PURE__ */ new Map();
+  for (const m of index.models) for (const ns of [m.nsURI, ...m.subNsURIs ?? []]) byNs.set(ns, m);
+  const needed = /* @__PURE__ */ new Set();
+  const add = (ns) => {
+    const model = byNs.get(ns);
+    if (!model || needed.has(model.nsURI)) return;
+    needed.add(model.nsURI);
+    for (const dep of model.dependsOn) add(dep);
+  };
+  for (const ns of nsURIs) add(ns);
+  return index.models.filter((m) => needed.has(m.nsURI));
+}
+const BUNDLED_SOURCE_LABEL = "Mitgelieferte CWM-Metamodelle";
+function createBundledMetamodelSource(deps) {
+  let index = null;
+  let commit = null;
+  const loadIndex = () => {
+    index ??= deps.fetchText("index.json").then((text) => {
+      const parsed = JSON.parse(text);
+      commit = parsed.sources?.[0]?.commit ?? null;
+      return parsed;
+    }).catch((e) => {
+      index = null;
+      throw e;
+    });
+    return index;
+  };
+  async function texts(nsURIs) {
+    const found = /* @__PURE__ */ new Map();
+    for (const model of closure$1(await loadIndex(), nsURIs)) found.set(model.nsURI, await deps.fetchText(model.file));
+    return found;
+  }
+  return {
+    id: "cwm",
+    async fetch(nsURIs) {
+      if (!deps.active()) return { found: /* @__PURE__ */ new Map(), searched: [] };
+      return { found: await texts(nsURIs), searched: [BUNDLED_SOURCE_LABEL] };
+    },
+    async catalog() {
+      if (!deps.active()) return null;
+      const { models } = await loadIndex();
+      return {
+        label: BUNDLED_SOURCE_LABEL,
+        ...commit ? { version: `cwm ${commit.slice(0, 7)}` } : {},
+        models: models.map(({ name, nsURI, subNsURIs, file }) => ({ name, nsURI, ...subNsURIs ? { subNsURIs } : {}, file })),
+        read: async (nsURI) => {
+          const model = models.find((m) => m.nsURI === nsURI);
+          if (!model) throw new Error(`Nicht im Bundle: ${nsURI}`);
+          return deps.fetchText(model.file);
+        }
+      };
+    },
+    describeLocation(location) {
+      if (!location.startsWith("cwm:")) return void 0;
+      return commit ? `mitgeliefert · cwm ${commit.slice(0, 7)}` : "mitgeliefert";
+    },
+    texts
+  };
+}
+
+const _sfc_main = /* @__PURE__ */ defineComponent({
+  __name: "CwmHelpMenu",
+  props: {
+    visible: { type: Function }
+  },
+  setup(__props) {
+    const link = (label, icon, url) => ({ label, icon, url, target: "_blank" });
+    const items = [
+      {
+        label: "CWM 1.1 (OMG)",
+        items: [
+          link("Spezifikation (PDF)", "pi pi-file-pdf", "https://www.omg.org/spec/CWM/1.1/PDF"),
+          link("Übersicht der Spezifikation", "pi pi-external-link", "https://www.omg.org/spec/CWM/1.1/About-CWM")
+        ]
+      }
+    ];
+    const menu = ref$1(null);
+    return (_ctx, _cache) => {
+      return openBlock(), createElementBlock(
+        Fragment,
+        null,
+        [
+          __props.visible() ? (openBlock(), createElementBlock(
+            "span",
+            {
+              key: 0,
+              class: "cwm-help",
+              role: "button",
+              tabindex: "0",
+              "aria-haspopup": "true",
+              "data-testid": "gene.StatusBar.CwmHelp",
+              onClick: _cache[0] || (_cache[0] = ($event) => unref(menu)?.toggle($event)),
+              onKeydown: _cache[1] || (_cache[1] = withKeys(($event) => unref(menu)?.toggle($event), ["enter"]))
+            },
+            [..._cache[2] || (_cache[2] = [
+              createElementVNode(
+                "i",
+                { class: "pi pi-question-circle" },
+                null,
+                -1
+                /* CACHED */
+              ),
+              createTextVNode(
+                " Hilfe",
+                -1
+                /* CACHED */
+              )
+            ])],
+            32
+            /* NEED_HYDRATION */
+          )) : createCommentVNode("v-if", true),
+          createVNode(
+            unref(Menu),
+            {
+              ref_key: "menu",
+              ref: menu,
+              model: items,
+              popup: true,
+              "data-testid": "gene.StatusBar.CwmHelp.Menu"
+            },
+            null,
+            512
+            /* NEED_PATCH */
+          )
+        ],
+        64
+        /* STABLE_FRAGMENT */
+      );
+    };
+  }
+});
+
+const CwmHelpMenu = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-882c5c8b"]]);
+
+const BUNDLE_URL = `${"./"}cwm-models/`;
 const WORKSPACE_LOADED = "gene:workspace-loaded";
 const onWorkspaceLoaded = () => {
   void reloadWorkspaceFieldDefaults();
 };
 let dropConstraintActions = [];
+const contributed = [];
+let deactivated = false;
+function contribute(context, id, item) {
+  void context.services.whenAvailable(id).then((registry) => {
+    if (!deactivated) contributed.push(registry.register(item));
+  });
+}
+function registered(nsURI) {
+  return typeof EPackageRegistry.INSTANCE.get(nsURI)?.getEClassifiers === "function";
+}
 async function activate(context) {
   context.log.info("Activating CWM Editor plugin...");
   context.services.register("ui.cwm-editor.components", { CwmEditorTab, CwmContextView, CwmModelingTab, CwmModelTab, CwmMapTab, CwmAspectTab });
@@ -29952,7 +30138,7 @@ async function activate(context) {
     () => context.services.get("gene.editor.front")?.frontTabId?.(),
     (event, payload) => eventBus?.emit(event, payload),
     {
-      popover: markRaw(_sfc_main$b),
+      popover: markRaw(_sfc_main$c),
       // The CWM scope of the views, looked up late: the instance tree may activate after this plugin
       active: () => !!context.services.get("ui.instance-tree.views")?.useSharedViews?.(CWM_VIEW_SCOPE)?.activeViewId?.value
     }
@@ -29969,9 +30155,45 @@ async function activate(context) {
     () => context.services.get("gene.editor.front")?.frontTabId?.(),
     (event, payload) => eventBus?.emit(event, payload)
   ));
+  deactivated = false;
+  const inCwmWorkspace = () => /\.cws$/i.test(String(context.services.get("gene.editor.config")?.workspaceFilePath?.value ?? ""));
+  void context.services.whenAvailable("gene.layout.state").then((layoutState) => {
+    if (deactivated) return;
+    layoutState?.registerStatusBarItem?.({
+      id: "cwm-help",
+      content: markRaw(defineComponent$1({ setup: () => () => h$1(CwmHelpMenu, { visible: inCwmWorkspace }) })),
+      alignment: "right",
+      priority: 60,
+      tooltip: "Hilfe zu CWM"
+    });
+  });
+  const bundled = createBundledMetamodelSource({
+    fetchText: async (file) => {
+      const response = await fetch(`${BUNDLE_URL}${file}`);
+      if (!response.ok) throw new Error(`${BUNDLE_URL}${file}: ${response.status}`);
+      return response.text();
+    },
+    active: inCwmWorkspace
+  });
+  contribute(context, METAMODEL_SOURCES, bundled);
+  contribute(context, INSTANCE_TEMPLATES, createCwmModelTemplate({
+    resourceSet: () => context.services.get("gene.resourceset"),
+    assignXmiId: (o) => context.services.get("ui.instance-tree.composables")?.assignXmiId?.(o),
+    ensureMetamodels: async (nsURIs) => {
+      const missing = nsURIs.filter((ns) => !registered(ns));
+      if (missing.length === 0) return;
+      const browser = context.services.get("ui.model-browser.composables");
+      for (const [ns, text] of await bundled.texts(missing)) {
+        if (!registered(ns)) await browser?.loadEcoreFile?.(text, `cwm:${ns}`);
+      }
+    }
+  }));
   context.log.info("CWM Editor plugin activated");
 }
 async function deactivate(context) {
+  deactivated = true;
+  context.services.get("gene.layout.state")?.unregisterStatusBarItem?.("cwm-help");
+  for (const undo of contributed.splice(0)) undo();
   setEditorConfigForFieldRules(null);
   context.services.unregister("ui.cwm-editor.components");
   context.services.unregister("ui.cwm-editor.diagrams");
