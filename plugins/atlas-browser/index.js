@@ -14,6 +14,9 @@ const WORKSPACE_SECTIONS = serviceId("gene.workspace.sections");
 const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
 const FILE_SOURCE_PROVIDERS = serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
+serviceId("gene.workspace.panels");
+serviceId("gene.workspace.fileTags");
+serviceId("gene.workspace.newResource");
 
 serviceId("gene.workspace.metamodels");
 

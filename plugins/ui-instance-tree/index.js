@@ -11,6 +11,9 @@ serviceId("gene.workspace.sections");
 serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
+serviceId("gene.workspace.panels");
+serviceId("gene.workspace.fileTags");
+serviceId("gene.workspace.newResource");
 
 const PROJECT_METAMODELS = serviceId("gene.workspace.metamodels");
 
@@ -2581,6 +2584,44 @@ function instanzTabDokument(tabId) {
   }
   return dokument;
 }
+const WORKSPACE_DOCUMENT_ID = "workspace";
+function workspaceDokument() {
+  return instanzTabDokument(WORKSPACE_DOCUMENT_ID);
+}
+let workspaceFile = null;
+function setWorkspaceFile(path) {
+  workspaceFile = path;
+}
+function getWorkspaceFile() {
+  return workspaceFile;
+}
+const mirrors = /* @__PURE__ */ new Map();
+function mirrorWorkspace(tabId) {
+  const ws = workspaceDokument();
+  const dokument = instanzTabDokument(tabId);
+  if (!mirrors.has(tabId)) {
+    mirrors.set(tabId, watch(
+      () => [...ws.resources.value],
+      (list) => {
+        dokument.instance.setResources(list.map((r) => toRaw(r)));
+        dokument.instance.triggerUpdate();
+      },
+      { immediate: true, flush: "sync" }
+    ));
+  }
+  return true;
+}
+function isWorkspaceView(tabId) {
+  return !!workspaceFile && tabId !== WORKSPACE_DOCUMENT_ID && pathOf$1(tabId) === workspaceFile;
+}
+const uriOf$1 = (r) => String(toRaw(r).getURI?.()?.toString?.() ?? "");
+function heldResource(filePath) {
+  for (const d of dokumente.values()) {
+    const found = d.resources.value.find((r) => uriOf$1(r) === filePath);
+    if (found) return toRaw(found);
+  }
+  return null;
+}
 function sharesModel(tabId) {
   const editor = viewScopeOf(tabId);
   return editor === "cwm" || editor.startsWith("cwm-");
@@ -2589,10 +2630,11 @@ function pathOf$1(tabId) {
   return tabId.slice(tabId.indexOf(":") + 1);
 }
 function geteiltesModellUebernehmen(tabId) {
-  if (!sharesModel(tabId)) return false;
+  if (isWorkspaceView(tabId)) return mirrorWorkspace(tabId);
+  const path = pathOf$1(tabId);
+  if (!sharesModel(tabId)) return takeFromWorkspace(tabId, path);
   const own = dokumente.get(tabId);
   if (own?.resources.value.length) return true;
-  const path = pathOf$1(tabId);
   for (const [id, other] of dokumente) {
     if (id === tabId || !sharesModel(id) || pathOf$1(id) !== path || !other.resources.value.length) continue;
     const dokument = instanzTabDokument(tabId);
@@ -2603,7 +2645,19 @@ function geteiltesModellUebernehmen(tabId) {
     dokument.instance.triggerUpdate();
     return true;
   }
-  return false;
+  return takeFromWorkspace(tabId, path);
+}
+function takeFromWorkspace(tabId, path) {
+  if (tabId === WORKSPACE_DOCUMENT_ID) return false;
+  const own = dokumente.get(tabId);
+  if (own?.resources.value.length) return false;
+  const found = dokumente.get(WORKSPACE_DOCUMENT_ID)?.resources.value.find((r) => uriOf$1(r) === path);
+  if (!found) return false;
+  const dokument = instanzTabDokument(tabId);
+  dokument.instance.setResources([toRaw(found)]);
+  dokument.instance.setActiveResource(toRaw(found));
+  dokument.instance.triggerUpdate();
+  return true;
 }
 setResourceHeldElsewhere((resource, owner) => {
   for (const d of dokumente.values()) {
@@ -2615,6 +2669,8 @@ function instanzTabIstGeladen(tabId) {
   return (dokumente.get(tabId)?.resources.value.length ?? 0) > 0;
 }
 function instanzTabGeschlossen(tabId) {
+  mirrors.get(tabId)?.();
+  mirrors.delete(tabId);
   unfollow(tabId);
   dokumente.get(tabId)?.instance.clearResources();
   if (dokumente.delete(tabId)) dokumenteVersion.value++;
@@ -10369,6 +10425,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     typeAsTag: { type: Boolean },
     hideTypeTag: { type: Function },
     nodeDimmed: { type: Function },
+    resourceDimmed: { type: Function },
     preferredClass: { type: Function }
   },
   emits: ["object-select", "object-create", "object-delete"],
@@ -11523,7 +11580,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                           "tree-node--resource": node.kind === "resource",
                           "tree-node--invalid-drop": node.key === unref(invalidDropKey),
                           "tree-node--current": node.key === unref(currentKey),
-                          "tree-node--dimmed": node.kind !== "resource" && !!__props.nodeDimmed && __props.nodeDimmed(node.data)
+                          "tree-node--dimmed": node.kind === "resource" ? !!__props.resourceDimmed && __props.resourceDimmed(node.resource) : !!__props.nodeDimmed && __props.nodeDimmed(node.data)
                         }]),
                         "data-node-key": node.key,
                         "data-testid": node.kind !== "resource" && __props.nodeTestId ? __props.nodeTestId(node.data) : void 0,
@@ -11900,7 +11957,7 @@ ${node.uri}` : node.uri
   }
 });
 
-const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7bc9589"]]);
+const InstanceTree = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-1b39d02b"]]);
 
 const _hoisted_1$3 = {
   key: 1,
@@ -13389,6 +13446,13 @@ async function activate(context) {
     instanzTabUngesichertReferenziert: instanzTabUngesichertReferenziert,
     offeneInstanzTabIds: offeneInstanzTabIds,
     geteiltesModellUebernehmen: geteiltesModellUebernehmen,
+    // The document of a CWM workspace: all its instance files
+    workspaceDokument: workspaceDokument,
+    heldResource: heldResource,
+    setWorkspaceFile: setWorkspaceFile,
+    getWorkspaceFile: getWorkspaceFile,
+    isWorkspaceView: isWorkspaceView,
+    WORKSPACE_DOCUMENT_ID: WORKSPACE_DOCUMENT_ID,
     createInstanceContext: createInstanceContext,
     getSharedResourceSet: getSharedResourceSet,
     getObjectSourcePath: getObjectSourcePath,
@@ -13736,5 +13800,5 @@ async function deactivate(context) {
   context.log.info("Instance Tree module deactivated");
 }
 
-export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassIconInfo, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getXmiId, geteiltesModellUebernehmen, hasXmiId, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, instanzTabUngesichertReferenziert, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews };
+export { CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, EDITOR_CONTEXT_KEY, EditorArtCollector, IconLibrary, IconPicker, InstanceTree, MappingScope, PrimeIconsProvider, ViewsPanel, WORKSPACE_DOCUMENT_ID, activate, assignXmiId, assignXmiIdsRecursive, clearCustomMappings, clearEditorConfigMappings, createIconMapping, createInstanceContext, createMetamodelContext, deactivate, generateMissingXmiIds, generateXmiId, getAllMappings, getClassIconInfo, getClassName, getEditorContextService, getElementUri, getIconForClass, getIconProviderRegistry, getInstanceLoadingState, getObjectByXmiId, getObjectIcon, getObjectIconInfo, getObjectId, getObjectLabel, getObjectSourcePath, getPerspectiveManager, getSharedResource, getSharedResourceSet, getSharedResources, getSharedViews, getTypeUri, getWorkspaceFile, getXmiId, geteiltesModellUebernehmen, hasXmiId, heldResource, iconProviderRegistry, instanzTabDokument, instanzTabGeschlossen, instanzTabIdFuer, instanzTabIstGeladen, instanzTabUngesichertReferenziert, isWorkspaceView, loadFromEditorConfig, loadInstancesFromXMI, loadResourceStandalone, offeneInstanzTabIds, onIconsChanged, provideEditorContext, registerIconMapping, registerIconMappings, resolveCustomIconDataUrl, resolveIconClass, setCanonicalPackageRegistry, setInstanceFileReader, setObjectSourcePath, setPackageURIConverter, setPerspectiveManager, setSharedResource, setWorkspaceFile, setXmiId, updateXmiIdFromAttribute, useEditorContext, useInstanceTree, useSharedInstanceTree, useSharedViews, useViews, workspaceDokument };
 //# sourceMappingURL=index.js.map

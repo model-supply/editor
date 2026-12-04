@@ -5625,6 +5625,11 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       emit("perspective-change", perspectiveId);
     }
     function handleSaveInstancesRequest() {
+      const saveAll = tsm?.getService("gene.instances.saveAll");
+      if (saveAll?.handles?.()) {
+        void saveAll.save();
+        return;
+      }
       showSaveInstances.value = true;
     }
     onMounted(() => {
@@ -5812,7 +5817,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   }
 });
 
-const GeneLayout = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-7200a48f"]]);
+const GeneLayout = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-33c0c0a4"]]);
 
 const _hoisted_1 = { class: "pane-header" };
 const _hoisted_2 = {
@@ -6240,6 +6245,9 @@ serviceId("gene.workspace.sections");
 const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
+serviceId("gene.workspace.panels");
+serviceId("gene.workspace.fileTags");
+serviceId("gene.workspace.newResource");
 
 serviceId("gene.workspace.metamodels");
 

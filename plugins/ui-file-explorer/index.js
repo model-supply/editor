@@ -523,7 +523,7 @@ function useFileSystem() {
   async function createWorkspace(sourceId, parentPath, fileName, workspaceName) {
     const source = getSource(sourceId);
     if (!source) throw new Error("Source not found");
-    const xmiContent = generateWorkspaceXMI(workspaceName);
+    const xmiContent = generateWorkspaceXMI(workspaceName, fileName);
     switch (source.type) {
       case "local": {
         const rootHandle2 = source.data.handle;
@@ -543,16 +543,17 @@ function useFileSystem() {
         throw new Error("Unknown source type");
     }
   }
-  function generateWorkspaceXMI(name) {
+  function generateWorkspaceXMI(name, fileName = "") {
+    const root = /\.cws$/i.test(fileName) ? "fennecui:CwmWorkspaceConfig" : "fennecui:EditorConfig";
     return `<?xml version="1.0" encoding="UTF-8"?>
-<fennecui:EditorConfig
+<${root}
     xmlns:xmi="http://www.omg.org/XMI"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:fennecui="https://eclipse.org/fennec/ts/generic/ui"
     xmi:version="2.0"
     name="${escapeXml(name)}"
     enabled="true">
-</fennecui:EditorConfig>
+</${root}>
 `;
   }
   function escapeXml(str) {
@@ -2376,7 +2377,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       return tsm?.getService("gene.workspace.actions");
     }
     const props = __props;
-    const selectedFile = computed(() => props.selectedFile ?? fileSystem.selectedFile.value);
+    const selectedFile = computed(() => props.selectedFile !== void 0 ? props.selectedFile : fileSystem.selectedFile.value);
     watch(selectedFile, () => {
       if (!XmiViewer.value) {
         XmiViewer.value = tsm?.getService("ui.xmi-viewer.component") ?? null;
@@ -3102,7 +3103,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   }
 });
 
-const WorkspacePreview = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-ad3252cb"]]);
+const WorkspacePreview = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-52610103"]]);
 
 const components = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
   __proto__: null,
@@ -3225,6 +3226,9 @@ serviceId("gene.workspace.sections");
 serviceId("gene.resolver.kinds");
 const FILE_SOURCE_PROVIDERS = serviceId("gene.filesystem.providers");
 serviceId("gene.workspace.instanceTemplates");
+serviceId("gene.workspace.panels");
+serviceId("gene.workspace.fileTags");
+serviceId("gene.workspace.newResource");
 
 serviceId("gene.workspace.metamodels");
 

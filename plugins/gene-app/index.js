@@ -1,5 +1,5 @@
-const { computed: computed$1, ref: ref$1, nextTick, shallowRef: shallowRef$1, inject, markRaw, onMounted, watchEffect, watch, defineComponent: defineComponent$1, h, createApp } = __tsm__.require('vue');
-const { shallowRef, ref, computed, toRaw, triggerRef, defineComponent, openBlock, createElementBlock, createElementVNode, toDisplayString, createCommentVNode, normalizeClass, Fragment, renderList, unref, withModifiers, withDirectives, withKeys, isRef, vModelText, createTextVNode, createBlock, resolveDynamicComponent, withCtx, createVNode } = __tsm__.require('vue');
+const { computed: computed$1, ref: ref$1, nextTick, shallowRef: shallowRef$1, inject, markRaw, onMounted, watchEffect, watch, defineComponent: defineComponent$1, h, toRaw: toRaw$1, createApp } = __tsm__.require('vue');
+const { shallowRef, ref, computed, toRaw, triggerRef, defineComponent, openBlock, createElementBlock, createElementVNode, toDisplayString, createCommentVNode, normalizeClass, unref, Fragment, renderList, withModifiers, withDirectives, withKeys, isRef, vModelText, createTextVNode, createBlock, resolveDynamicComponent, withCtx, mergeProps, createVNode } = __tsm__.require('vue');
 const { Dialog, InputText, Dropdown, Button, PrimeVue, Aura, Tooltip } = __tsm__.require('primevue');
 const { BasicEObject, createBasicEList, createContainmentEList, BasicEFactory, BasicEPackage, EPackageRegistry, BasicEClass, BasicEAttribute, BasicEReference, BasicEEnum, BasicEEnumLiteral, BasicEAnnotation, getEcorePackage, BasicResourceSet, XMIResource, URI } = __tsm__.require('@emfts/core');
 import { iconProviderRegistry, CUSTOM_ICONS_PROVIDER_ID, CustomIconProvider, loadFromEditorConfig, getSharedViews } from 'ui-instance-tree';
@@ -802,6 +802,79 @@ class EditorConfigImpl extends BasicEObject {
         return;
       case EditorConfigImpl.FIELD_RULES:
         if (this._fieldRules) this._fieldRules.clear();
+        return;
+      default:
+        super.eUnset(feature);
+    }
+  }
+}
+
+class CwmWorkspaceConfigImpl extends EditorConfigImpl {
+  // Feature ID Constants (eLiterals)
+  static ASPECTS = 31;
+  // Private fields
+  _aspects;
+  /**
+   * Returns the EClass of this object
+   */
+  eClass() {
+    return FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG;
+  }
+  // Getters and Setters
+  get aspects() {
+    if (!this._aspects) {
+      this._aspects = createBasicEList(this, this.eClass().getEStructuralFeature("aspects"));
+    }
+    return this._aspects;
+  }
+  // Reflective API
+  /**
+   * Returns the value of the given feature
+   */
+  eGet(feature) {
+    const featureID = this.eClass().getFeatureID(feature);
+    switch (featureID) {
+      case CwmWorkspaceConfigImpl.ASPECTS:
+        return this.aspects;
+      default:
+        return super.eGet(feature);
+    }
+  }
+  /**
+   * Sets the value of the given feature
+   */
+  eSet(feature, newValue) {
+    const featureID = this.eClass().getFeatureID(feature);
+    switch (featureID) {
+      case CwmWorkspaceConfigImpl.ASPECTS:
+        this.aspects.clear();
+        this.aspects.addAll(newValue);
+        super.eSet(feature, newValue);
+        break;
+      default:
+        super.eSet(feature, newValue);
+    }
+  }
+  /**
+   * Returns whether the feature has been set
+   */
+  eIsSet(feature) {
+    const featureID = this.eClass().getFeatureID(feature);
+    switch (featureID) {
+      case CwmWorkspaceConfigImpl.ASPECTS:
+        return this._aspects !== void 0 && !this._aspects.isEmpty();
+      default:
+        return super.eIsSet(feature);
+    }
+  }
+  /**
+   * Unsets the given feature
+   */
+  eUnset(feature) {
+    const featureID = this.eClass().getFeatureID(feature);
+    switch (featureID) {
+      case CwmWorkspaceConfigImpl.ASPECTS:
+        if (this._aspects) this._aspects.clear();
         return;
       default:
         super.eUnset(feature);
@@ -14070,6 +14143,12 @@ class FennecuiFactory extends BasicEFactory {
     return new EditorConfigImpl();
   }
   /**
+   * Create a new CwmWorkspaceConfig instance
+   */
+  createCwmWorkspaceConfig() {
+    return new CwmWorkspaceConfigImpl();
+  }
+  /**
    * Create a new FieldRule instance
    */
   createFieldRule() {
@@ -14388,6 +14467,8 @@ class FennecuiFactory extends BasicEFactory {
     switch (eClass.getName()) {
       case "EditorConfig":
         return this.createEditorConfig();
+      case "CwmWorkspaceConfig":
+        return this.createCwmWorkspaceConfig();
       case "FieldRule":
         return this.createFieldRule();
       case "ModelSource":
@@ -14547,6 +14628,8 @@ class FennecuiPackage extends BasicEPackage {
     EDITOR_CONFIG__ATLAS_CONNECTIONS: null,
     EDITOR_CONFIG__CUSTOM_ICON_LIBRARIES: null,
     EDITOR_CONFIG__FIELD_RULES: null,
+    CWM_WORKSPACE_CONFIG: null,
+    CWM_WORKSPACE_CONFIG__ASPECTS: null,
     FIELD_RULE: null,
     FIELD_RULE__CLASS_NS_URI: null,
     FIELD_RULE__CLASS_NAME: null,
@@ -15152,6 +15235,19 @@ class FennecuiPackage extends BasicEPackage {
     editorConfig_fieldRules.setUpperBound(-1);
     editorConfigClass.getEStructuralFeatures().push(editorConfig_fieldRules);
     FennecuiPackage.Literals.EDITOR_CONFIG__FIELD_RULES = editorConfig_fieldRules;
+    const cwmWorkspaceConfigClass = new BasicEClass();
+    cwmWorkspaceConfigClass.setName("CwmWorkspaceConfig");
+    cwmWorkspaceConfigClass.setAbstract(false);
+    cwmWorkspaceConfigClass.setInterface(false);
+    this.getEClassifiers().push(cwmWorkspaceConfigClass);
+    cwmWorkspaceConfigClass.setEPackage(this);
+    FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG = cwmWorkspaceConfigClass;
+    const cwmWorkspaceConfig_aspects = new BasicEAttribute();
+    cwmWorkspaceConfig_aspects.setName("aspects");
+    cwmWorkspaceConfig_aspects.setLowerBound(0);
+    cwmWorkspaceConfig_aspects.setUpperBound(-1);
+    cwmWorkspaceConfigClass.getEStructuralFeatures().push(cwmWorkspaceConfig_aspects);
+    FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG__ASPECTS = cwmWorkspaceConfig_aspects;
     const fieldRuleClass = new BasicEClass();
     fieldRuleClass.setName("FieldRule");
     fieldRuleClass.setAbstract(false);
@@ -18540,6 +18636,7 @@ class FennecuiPackage extends BasicEPackage {
     }
     FennecuiPackage.Literals.PACKAGE_RESOLVER_KIND = packageResolverKindEnumType;
     this.getEClassifiers().push(packageResolverKindEnumType);
+    FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG.getESuperTypes().push(FennecuiPackage.Literals.EDITOR_CONFIG);
     FennecuiPackage.Literals.UTF8_ICON.getESuperTypes().push(FennecuiPackage.Literals.ICON_SPEC);
     FennecuiPackage.Literals.LIBRARY_ICON.getESuperTypes().push(FennecuiPackage.Literals.ICON_SPEC);
     FennecuiPackage.Literals.QUICK_ACTION.getESuperTypes().push(FennecuiPackage.Literals.ABSTRACT_ACTION);
@@ -18579,6 +18676,7 @@ class FennecuiPackage extends BasicEPackage {
     FennecuiPackage.Literals.EDITOR_CONFIG__ATLAS_CONNECTIONS.setEType(FennecuiPackage.Literals.ATLAS_CONNECTION);
     FennecuiPackage.Literals.EDITOR_CONFIG__CUSTOM_ICON_LIBRARIES.setEType(FennecuiPackage.Literals.CUSTOM_ICON_DEFINITION);
     FennecuiPackage.Literals.EDITOR_CONFIG__FIELD_RULES.setEType(FennecuiPackage.Literals.FIELD_RULE);
+    FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG__ASPECTS.setEType(getEcorePackage().getEClassifier("EString"));
     FennecuiPackage.Literals.FIELD_RULE__CLASS_NS_URI.setEType(getEcorePackage().getEClassifier("EString"));
     FennecuiPackage.Literals.FIELD_RULE__CLASS_NAME.setEType(getEcorePackage().getEClassifier("EString"));
     FennecuiPackage.Literals.FIELD_RULE__ATTRIBUTE_NAME.setEType(getEcorePackage().getEClassifier("EString"));
@@ -18886,6 +18984,7 @@ function useEditorConfig() {
   const initialized = ref(false);
   const loading = ref(false);
   const dirty = ref(false);
+  const aspectsVersion = ref(0);
   const workspaceFilePath = ref(null);
   const workspaceRepository = ref(null);
   const workspaceFileEntry = ref(null);
@@ -19102,7 +19201,7 @@ function useEditorConfig() {
       resource.value = res;
       const contents = res.getContents();
       if (contents.length > 0) {
-        editorConfig.value = contents.get(0);
+        editorConfig.value = isCwmWorkspacePath(filePath) ? asCwmWorkspaceConfig(res, contents.get(0)) : contents.get(0);
         console.log("[EditorConfig] Loaded from file:", filePath, "iconMappings:", editorConfig.value.iconMappings?.length || 0);
       } else {
         createNewConfig(filePath);
@@ -19164,7 +19263,7 @@ function useEditorConfig() {
     const res = new XMIResource(uri);
     resourceSet.getResources().push(res);
     res.setResourceSet(resourceSet);
-    const config = factory.createEditorConfig();
+    const config = isCwmWorkspacePath(filePath) ? factory.createCwmWorkspaceConfig() : factory.createEditorConfig();
     config.name = "Workspace Configuration";
     config.enabled = true;
     res.getContents().push(config);
@@ -19449,6 +19548,45 @@ function useEditorConfig() {
       }
     }
     return void 0;
+  }
+  function isCwmWorkspacePath(path) {
+    return /\.cws$/i.test(path ?? "");
+  }
+  function asCwmWorkspaceConfig(res, root) {
+    const old = toRaw(root);
+    const cwmClass = FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG;
+    if (!old?.eClass || old.eClass() === cwmClass || old.eClass() !== FennecuiPackage.Literals.EDITOR_CONFIG) return root;
+    const config = factory.createCwmWorkspaceConfig();
+    for (const feature of old.eClass().getEAllStructuralFeatures()) {
+      if (feature.isDerived?.() || feature.isTransient?.() || !feature.isChangeable?.() || !old.eIsSet(feature)) continue;
+      const value = old.eGet(feature);
+      if (feature.isMany()) {
+        const items = [...value?.toArray?.() ?? value ?? []];
+        if (typeof value?.clear === "function") value.clear();
+        const target = config.eGet(feature);
+        for (const item of items) target.add(item);
+      } else {
+        config.eSet(feature, value);
+      }
+    }
+    const contents = res.getContents();
+    contents.set?.(0, config) ?? (contents.removeAt?.(0), contents.add?.(0, config));
+    return config;
+  }
+  function projectAspects() {
+    const config = toRaw(editorConfig.value);
+    if (!config || config.eClass?.() !== FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG) return null;
+    return [...config.aspects?.toArray?.() ?? config.aspects ?? []].map(String);
+  }
+  function setProjectAspects(ids) {
+    const config = toRaw(editorConfig.value);
+    if (!config || config.eClass?.() !== FennecuiPackage.Literals.CWM_WORKSPACE_CONFIG) return false;
+    const list = config.aspects;
+    list.clear();
+    for (const id of ids) list.add(id);
+    dirty.value = true;
+    aspectsVersion.value++;
+    return true;
   }
   function merkeEditorWahl(zuordnung) {
     if (!editorConfig.value || !zuordnung.editorId) return false;
@@ -20098,6 +20236,9 @@ function useEditorConfig() {
     setFileEntry,
     markDirty,
     reset,
+    projectAspects,
+    setProjectAspects,
+    aspectsVersion,
     // Icon mapping methods
     addIconMapping,
     removeIconMapping,
@@ -20413,64 +20554,71 @@ const _hoisted_23$1 = ["title"];
 const _hoisted_24$1 = { class: "ws-row-text" };
 const _hoisted_25$1 = { class: "ws-row-label" };
 const _hoisted_26$1 = { class: "ws-row-sub" };
-const _hoisted_27$1 = ["disabled", "onClick"];
-const _hoisted_28$1 = ["onClick"];
-const _hoisted_29$1 = {
+const _hoisted_27$1 = ["data-testid"];
+const _hoisted_28$1 = ["disabled", "onClick"];
+const _hoisted_29$1 = ["onClick"];
+const _hoisted_30$1 = {
   key: 2,
   class: "ws-empty"
 };
-const _hoisted_30$1 = {
+const _hoisted_31 = {
+  key: 0,
   class: "ws-section",
   "data-testid": "gene.WorkspaceEditor.constraints"
 };
-const _hoisted_31 = { class: "ws-section-head" };
-const _hoisted_32 = { class: "ws-count" };
-const _hoisted_33 = {
+const _hoisted_32 = { class: "ws-section-head" };
+const _hoisted_33 = { class: "ws-count" };
+const _hoisted_34 = {
   key: 0,
   class: "ws-list"
 };
-const _hoisted_34 = { class: "ws-row-text" };
-const _hoisted_35 = { class: "ws-row-label" };
-const _hoisted_36 = { class: "ws-row-sub" };
-const _hoisted_37 = ["onClick"];
-const _hoisted_38 = {
+const _hoisted_35 = { class: "ws-row-text" };
+const _hoisted_36 = { class: "ws-row-label" };
+const _hoisted_37 = { class: "ws-row-sub" };
+const _hoisted_38 = ["onClick"];
+const _hoisted_39 = {
   key: 1,
   class: "ws-empty"
 };
-const _hoisted_39 = ["data-testid"];
-const _hoisted_40 = { class: "ws-section-head" };
-const _hoisted_41 = { class: "ws-section-title" };
-const _hoisted_42 = { class: "ws-count" };
-const _hoisted_43 = {
+const _hoisted_40 = ["data-testid"];
+const _hoisted_41 = { class: "ws-section-head" };
+const _hoisted_42 = { class: "ws-section-title" };
+const _hoisted_43 = { class: "ws-count" };
+const _hoisted_44 = {
   key: 0,
   class: "ws-list"
 };
-const _hoisted_44 = { class: "ws-row-text" };
-const _hoisted_45 = { class: "ws-row-label" };
-const _hoisted_46 = { class: "ws-row-sub" };
-const _hoisted_47 = ["title", "disabled", "data-testid", "onClick"];
-const _hoisted_48 = {
-  key: 1,
-  class: "ws-empty"
-};
+const _hoisted_45 = { class: "ws-row-text" };
+const _hoisted_46 = { class: "ws-row-label" };
+const _hoisted_47 = { class: "ws-row-sub" };
+const _hoisted_48 = ["title", "disabled", "data-testid", "onClick"];
 const _hoisted_49 = {
-  key: 0,
+  key: 1,
+  class: "ws-empty"
+};
+const _hoisted_50 = {
+  key: 1,
   class: "ws-section",
   "data-testid": "gene.WorkspaceEditor.resolvers"
 };
-const _hoisted_50 = { class: "ws-section-head" };
-const _hoisted_51 = { class: "ws-count" };
-const _hoisted_52 = {
+const _hoisted_51 = { class: "ws-section-head" };
+const _hoisted_52 = { class: "ws-count" };
+const _hoisted_53 = {
   key: 0,
   class: "ws-list"
 };
-const _hoisted_53 = { class: "ws-row-text" };
-const _hoisted_54 = { class: "ws-row-label" };
-const _hoisted_55 = { class: "ws-row-sub" };
-const _hoisted_56 = {
+const _hoisted_54 = { class: "ws-row-text" };
+const _hoisted_55 = { class: "ws-row-label" };
+const _hoisted_56 = { class: "ws-row-sub" };
+const _hoisted_57 = {
   key: 1,
   class: "ws-empty"
 };
+const _hoisted_58 = {
+  key: 0,
+  class: "ws-panels"
+};
+const _hoisted_59 = ["data-testid"];
 const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   __name: "WorkspaceEditor",
   props: {
@@ -20482,7 +20630,9 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     addableInstances: {},
     readonly: { type: Boolean },
     templates: {},
-    notice: {}
+    notice: {},
+    panels: {},
+    fileTags: { type: Function }
   },
   emits: ["save", "open", "remove", "add", "action", "settings", "openWorkspace", "close", "create"],
   setup(__props, { emit: __emit }) {
@@ -20499,9 +20649,11 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       error: "Fehler"
     };
     const isCwm = computed$1(() => /\.cws$/i.test(props.path));
+    const splitView = computed$1(() => !!props.panels?.length);
     const fileSections = computed$1(() => [
       ...isCwm.value ? [] : [{ kind: "model", title: "Modelle", icon: "pi pi-sitemap", entries: props.overview.models, empty: "Keine Modelle eingetragen." }],
-      { kind: "instance", title: "Instanzen", icon: "pi pi-file", entries: props.overview.instances, empty: "Keine Instanzdateien eingetragen." }
+      // In a CWM workspace its files are the resources
+      isCwm.value ? { kind: "instance", title: "Ressourcen", icon: "pi pi-file", entries: props.overview.instances, empty: "Keine Ressourcen eingetragen." } : { kind: "instance", title: "Instanzen", icon: "pi pi-file", entries: props.overview.instances, empty: "Keine Instanzdateien eingetragen." }
     ]);
     const adding = ref$1(null);
     function toggleAdding(kind) {
@@ -20672,214 +20824,377 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
             /* TEXT */
           )
         ])) : createCommentVNode("v-if", true),
-        createElementVNode("div", _hoisted_9$1, [
-          createCommentVNode(" Models (EMF only) and instances: declared in the workspace file, can be added and removed "),
-          (openBlock(true), createElementBlock(
-            Fragment,
-            null,
-            renderList(unref(fileSections), (section) => {
-              return openBlock(), createElementBlock("section", {
-                key: section.kind,
-                class: "ws-section",
-                "data-testid": `gene.WorkspaceEditor.${section.kind}`
-              }, [
-                createElementVNode("div", _hoisted_11$1, [
-                  createElementVNode(
-                    "i",
-                    {
-                      class: normalizeClass(section.icon)
-                    },
-                    null,
-                    2
-                    /* CLASS */
-                  ),
-                  createElementVNode(
-                    "span",
-                    _hoisted_12$1,
-                    toDisplayString(section.title),
-                    1
-                    /* TEXT */
-                  ),
-                  createElementVNode(
-                    "span",
-                    _hoisted_13$1,
-                    toDisplayString(section.entries.length),
-                    1
-                    /* TEXT */
-                  ),
-                  !__props.readonly ? (openBlock(), createElementBlock("button", {
-                    key: 0,
-                    class: "ws-icon-btn ws-section-add",
-                    title: `${section.title} hinzufügen`,
-                    "data-testid": `gene.WorkspaceEditor.${section.kind}.Add`,
-                    onClick: ($event) => toggleAdding(section.kind)
-                  }, [..._cache[13] || (_cache[13] = [
-                    createElementVNode(
-                      "i",
-                      { class: "pi pi-plus" },
-                      null,
-                      -1
-                      /* CACHED */
-                    )
-                  ])], 8, _hoisted_14$1)) : createCommentVNode("v-if", true)
-                ]),
-                unref(adding) === section.kind ? (openBlock(), createElementBlock("div", _hoisted_15$1, [
-                  section.kind === "instance" ? (openBlock(), createElementBlock(
-                    Fragment,
-                    { key: 0 },
-                    [
+        createElementVNode(
+          "div",
+          {
+            class: normalizeClass(["ws-body", { "ws-body--split": unref(splitView) }])
+          },
+          [
+            createElementVNode("div", _hoisted_9$1, [
+              createCommentVNode(" Models (EMF only) and instances: declared in the workspace file, can be added and removed "),
+              (openBlock(true), createElementBlock(
+                Fragment,
+                null,
+                renderList(unref(fileSections), (section) => {
+                  return openBlock(), createElementBlock("section", {
+                    key: section.kind,
+                    class: "ws-section",
+                    "data-testid": `gene.WorkspaceEditor.${section.kind}`
+                  }, [
+                    createElementVNode("div", _hoisted_11$1, [
+                      createElementVNode(
+                        "i",
+                        {
+                          class: normalizeClass(section.icon)
+                        },
+                        null,
+                        2
+                        /* CLASS */
+                      ),
+                      createElementVNode(
+                        "span",
+                        _hoisted_12$1,
+                        toDisplayString(section.title),
+                        1
+                        /* TEXT */
+                      ),
+                      createElementVNode(
+                        "span",
+                        _hoisted_13$1,
+                        toDisplayString(section.entries.length),
+                        1
+                        /* TEXT */
+                      ),
+                      !__props.readonly ? (openBlock(), createElementBlock("button", {
+                        key: 0,
+                        class: "ws-icon-btn ws-section-add",
+                        title: `${section.title} hinzufügen`,
+                        "data-testid": `gene.WorkspaceEditor.${section.kind}.Add`,
+                        onClick: ($event) => toggleAdding(section.kind)
+                      }, [..._cache[13] || (_cache[13] = [
+                        createElementVNode(
+                          "i",
+                          { class: "pi pi-plus" },
+                          null,
+                          -1
+                          /* CACHED */
+                        )
+                      ])], 8, _hoisted_14$1)) : createCommentVNode("v-if", true)
+                    ]),
+                    unref(adding) === section.kind ? (openBlock(), createElementBlock("div", _hoisted_15$1, [
+                      section.kind === "instance" ? (openBlock(), createElementBlock(
+                        Fragment,
+                        { key: 0 },
+                        [
+                          (openBlock(true), createElementBlock(
+                            Fragment,
+                            null,
+                            renderList(__props.templates ?? [], (template) => {
+                              return openBlock(), createElementBlock(
+                                Fragment,
+                                {
+                                  key: template.id
+                                },
+                                [
+                                  unref(creating) !== template.id ? (openBlock(), createElementBlock("button", {
+                                    key: 0,
+                                    class: "ws-adding-item ws-adding-new",
+                                    "data-testid": `gene.WorkspaceEditor.instance.New.${template.id}`,
+                                    onClick: ($event) => startCreating(template.id)
+                                  }, [
+                                    createElementVNode(
+                                      "i",
+                                      {
+                                        class: normalizeClass(template.icon)
+                                      },
+                                      null,
+                                      2
+                                      /* CLASS */
+                                    ),
+                                    createElementVNode(
+                                      "span",
+                                      null,
+                                      toDisplayString(template.label) + " …",
+                                      1
+                                      /* TEXT */
+                                    )
+                                  ], 8, _hoisted_16$1)) : (openBlock(), createElementBlock(
+                                    "form",
+                                    {
+                                      key: 1,
+                                      class: "ws-new-form",
+                                      onSubmit: withModifiers(create, ["prevent"])
+                                    },
+                                    [
+                                      createElementVNode(
+                                        "i",
+                                        {
+                                          class: normalizeClass(template.icon)
+                                        },
+                                        null,
+                                        2
+                                        /* CLASS */
+                                      ),
+                                      withDirectives(createElementVNode("input", {
+                                        "onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => isRef(newName) ? newName.value = $event : null),
+                                        class: "ws-new-input",
+                                        placeholder: `Name für ${template.label}`,
+                                        "data-testid": `gene.WorkspaceEditor.instance.New.${template.id}.Name`,
+                                        autofocus: "",
+                                        onKeydown: _cache[5] || (_cache[5] = withKeys(($event) => creating.value = null, ["esc"]))
+                                      }, null, 40, _hoisted_17$1), [
+                                        [vModelText, unref(newName)]
+                                      ]),
+                                      createElementVNode("button", {
+                                        type: "submit",
+                                        class: "ws-btn ws-btn--primary",
+                                        disabled: !unref(newName).trim()
+                                      }, "Anlegen", 8, _hoisted_18$1)
+                                    ],
+                                    32
+                                    /* NEED_HYDRATION */
+                                  ))
+                                ],
+                                64
+                                /* STABLE_FRAGMENT */
+                              );
+                            }),
+                            128
+                            /* KEYED_FRAGMENT */
+                          )),
+                          __props.templates?.length ? (openBlock(), createElementBlock("hr", _hoisted_19$1)) : createCommentVNode("v-if", true)
+                        ],
+                        64
+                        /* STABLE_FRAGMENT */
+                      )) : createCommentVNode("v-if", true),
                       (openBlock(true), createElementBlock(
                         Fragment,
                         null,
-                        renderList(__props.templates ?? [], (template) => {
-                          return openBlock(), createElementBlock(
-                            Fragment,
-                            {
-                              key: template.id
-                            },
-                            [
-                              unref(creating) !== template.id ? (openBlock(), createElementBlock("button", {
-                                key: 0,
-                                class: "ws-adding-item ws-adding-new",
-                                "data-testid": `gene.WorkspaceEditor.instance.New.${template.id}`,
-                                onClick: ($event) => startCreating(template.id)
-                              }, [
-                                createElementVNode(
-                                  "i",
-                                  {
-                                    class: normalizeClass(template.icon)
-                                  },
-                                  null,
-                                  2
-                                  /* CLASS */
-                                ),
-                                createElementVNode(
-                                  "span",
-                                  null,
-                                  toDisplayString(template.label) + " …",
-                                  1
-                                  /* TEXT */
-                                )
-                              ], 8, _hoisted_16$1)) : (openBlock(), createElementBlock(
-                                "form",
-                                {
-                                  key: 1,
-                                  class: "ws-new-form",
-                                  onSubmit: withModifiers(create, ["prevent"])
-                                },
-                                [
-                                  createElementVNode(
-                                    "i",
-                                    {
-                                      class: normalizeClass(template.icon)
-                                    },
-                                    null,
-                                    2
-                                    /* CLASS */
-                                  ),
-                                  withDirectives(createElementVNode("input", {
-                                    "onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => isRef(newName) ? newName.value = $event : null),
-                                    class: "ws-new-input",
-                                    placeholder: `Name für ${template.label}`,
-                                    "data-testid": `gene.WorkspaceEditor.instance.New.${template.id}.Name`,
-                                    autofocus: "",
-                                    onKeydown: _cache[5] || (_cache[5] = withKeys(($event) => creating.value = null, ["esc"]))
-                                  }, null, 40, _hoisted_17$1), [
-                                    [vModelText, unref(newName)]
-                                  ]),
-                                  createElementVNode("button", {
-                                    type: "submit",
-                                    class: "ws-btn ws-btn--primary",
-                                    disabled: !unref(newName).trim()
-                                  }, "Anlegen", 8, _hoisted_18$1)
-                                ],
-                                32
-                                /* NEED_HYDRATION */
-                              ))
-                            ],
-                            64
-                            /* STABLE_FRAGMENT */
-                          );
+                        renderList(addable(section.kind), (file) => {
+                          return openBlock(), createElementBlock("button", {
+                            key: file.path,
+                            class: "ws-adding-item",
+                            onClick: ($event) => add(section.kind, file)
+                          }, [
+                            _cache[14] || (_cache[14] = createElementVNode(
+                              "i",
+                              { class: "pi pi-plus-circle" },
+                              null,
+                              -1
+                              /* CACHED */
+                            )),
+                            createElementVNode(
+                              "span",
+                              null,
+                              toDisplayString(file.path),
+                              1
+                              /* TEXT */
+                            )
+                          ], 8, _hoisted_20$1);
                         }),
                         128
                         /* KEYED_FRAGMENT */
                       )),
-                      __props.templates?.length ? (openBlock(), createElementBlock("hr", _hoisted_19$1)) : createCommentVNode("v-if", true)
-                    ],
-                    64
-                    /* STABLE_FRAGMENT */
-                  )) : createCommentVNode("v-if", true),
-                  (openBlock(true), createElementBlock(
-                    Fragment,
+                      addable(section.kind).length === 0 ? (openBlock(), createElementBlock("p", _hoisted_21$1, " Keine weiteren passenden Dateien in dieser Quelle. ")) : createCommentVNode("v-if", true)
+                    ])) : createCommentVNode("v-if", true),
+                    section.entries.length ? (openBlock(), createElementBlock("ul", _hoisted_22$1, [
+                      (openBlock(true), createElementBlock(
+                        Fragment,
+                        null,
+                        renderList(section.entries, (entry) => {
+                          return openBlock(), createElementBlock("li", {
+                            key: entry.key,
+                            class: "ws-row"
+                          }, [
+                            createElementVNode("span", {
+                              class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`]),
+                              title: STATUS_LABEL[entry.status]
+                            }, null, 10, _hoisted_23$1),
+                            createElementVNode("div", _hoisted_24$1, [
+                              createElementVNode(
+                                "span",
+                                _hoisted_25$1,
+                                toDisplayString(entry.label),
+                                1
+                                /* TEXT */
+                              ),
+                              createElementVNode("span", _hoisted_26$1, [
+                                createTextVNode(
+                                  toDisplayString(entry.location),
+                                  1
+                                  /* TEXT */
+                                ),
+                                entry.detail ? (openBlock(), createElementBlock(
+                                  Fragment,
+                                  { key: 0 },
+                                  [
+                                    createTextVNode(
+                                      " · " + toDisplayString(entry.detail),
+                                      1
+                                      /* TEXT */
+                                    )
+                                  ],
+                                  64
+                                  /* STABLE_FRAGMENT */
+                                )) : createCommentVNode("v-if", true)
+                              ]),
+                              __props.fileTags?.(section.kind, entry).length ? (openBlock(), createElementBlock("span", {
+                                key: 0,
+                                class: "ws-tags",
+                                "data-testid": `gene.WorkspaceEditor.${section.kind}.Tags@${entry.label}`
+                              }, [
+                                (openBlock(true), createElementBlock(
+                                  Fragment,
+                                  null,
+                                  renderList(__props.fileTags(section.kind, entry), (tag) => {
+                                    return openBlock(), createBlock(resolveDynamicComponent(tag.open ? "button" : "span"), {
+                                      key: tag.label,
+                                      type: tag.open ? "button" : void 0,
+                                      class: normalizeClass(["ws-tag", { "ws-tag--action": !!tag.open }]),
+                                      title: tag.title,
+                                      "data-testid": `gene.WorkspaceEditor.Tag@${tag.label}`,
+                                      onClick: ($event) => tag.open?.()
+                                    }, {
+                                      default: withCtx(() => [
+                                        tag.icon ? (openBlock(), createElementBlock(
+                                          "i",
+                                          {
+                                            key: 0,
+                                            class: normalizeClass(tag.icon)
+                                          },
+                                          null,
+                                          2
+                                          /* CLASS */
+                                        )) : createCommentVNode("v-if", true),
+                                        createTextVNode(
+                                          toDisplayString(tag.label),
+                                          1
+                                          /* TEXT */
+                                        )
+                                      ]),
+                                      _: 2
+                                      /* DYNAMIC */
+                                    }, 1032, ["type", "class", "title", "data-testid", "onClick"]);
+                                  }),
+                                  128
+                                  /* KEYED_FRAGMENT */
+                                ))
+                              ], 8, _hoisted_27$1)) : createCommentVNode("v-if", true)
+                            ]),
+                            showsStatus(entry.status) ? (openBlock(), createElementBlock(
+                              "span",
+                              {
+                                key: 0,
+                                class: normalizeClass(["ws-status", `ws-status--${tone(entry.status)}`])
+                              },
+                              toDisplayString(STATUS_LABEL[entry.status]),
+                              3
+                              /* TEXT, CLASS */
+                            )) : createCommentVNode("v-if", true),
+                            !__props.readonly ? (openBlock(), createElementBlock("button", {
+                              key: 1,
+                              class: "ws-icon-btn",
+                              title: "Öffnen",
+                              disabled: entry.status === "missing" || isRemote(entry.location),
+                              onClick: ($event) => emit("open", section.kind, entry)
+                            }, [..._cache[15] || (_cache[15] = [
+                              createElementVNode(
+                                "i",
+                                { class: "pi pi-external-link" },
+                                null,
+                                -1
+                                /* CACHED */
+                              )
+                            ])], 8, _hoisted_28$1)) : createCommentVNode("v-if", true),
+                            !__props.readonly ? (openBlock(), createElementBlock("button", {
+                              key: 2,
+                              class: "ws-icon-btn ws-icon-btn--danger",
+                              title: "Aus dem Workspace entfernen",
+                              onClick: ($event) => emit("remove", section.kind, entry)
+                            }, [..._cache[16] || (_cache[16] = [
+                              createElementVNode(
+                                "i",
+                                { class: "pi pi-trash" },
+                                null,
+                                -1
+                                /* CACHED */
+                              )
+                            ])], 8, _hoisted_29$1)) : createCommentVNode("v-if", true)
+                          ]);
+                        }),
+                        128
+                        /* KEYED_FRAGMENT */
+                      ))
+                    ])) : (openBlock(), createElementBlock(
+                      "p",
+                      _hoisted_30$1,
+                      toDisplayString(section.empty),
+                      1
+                      /* TEXT */
+                    ))
+                  ], 8, _hoisted_10$1);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              )),
+              createCommentVNode(" Constraint files: those beside the .wsp - a CWM workspace has none "),
+              !unref(isCwm) ? (openBlock(), createElementBlock("section", _hoisted_31, [
+                createElementVNode("div", _hoisted_32, [
+                  _cache[17] || (_cache[17] = createElementVNode(
+                    "i",
+                    { class: "pi pi-check-square" },
                     null,
-                    renderList(addable(section.kind), (file) => {
-                      return openBlock(), createElementBlock("button", {
-                        key: file.path,
-                        class: "ws-adding-item",
-                        onClick: ($event) => add(section.kind, file)
-                      }, [
-                        _cache[14] || (_cache[14] = createElementVNode(
-                          "i",
-                          { class: "pi pi-plus-circle" },
-                          null,
-                          -1
-                          /* CACHED */
-                        )),
-                        createElementVNode(
-                          "span",
-                          null,
-                          toDisplayString(file.path),
-                          1
-                          /* TEXT */
-                        )
-                      ], 8, _hoisted_20$1);
-                    }),
-                    128
-                    /* KEYED_FRAGMENT */
+                    -1
+                    /* CACHED */
                   )),
-                  addable(section.kind).length === 0 ? (openBlock(), createElementBlock("p", _hoisted_21$1, " Keine weiteren passenden Dateien in dieser Quelle. ")) : createCommentVNode("v-if", true)
-                ])) : createCommentVNode("v-if", true),
-                section.entries.length ? (openBlock(), createElementBlock("ul", _hoisted_22$1, [
+                  _cache[18] || (_cache[18] = createElementVNode(
+                    "span",
+                    { class: "ws-section-title" },
+                    "Constraints",
+                    -1
+                    /* CACHED */
+                  )),
+                  createElementVNode(
+                    "span",
+                    _hoisted_33,
+                    toDisplayString(__props.overview.constraints.length),
+                    1
+                    /* TEXT */
+                  )
+                ]),
+                __props.overview.constraints.length ? (openBlock(), createElementBlock("ul", _hoisted_34, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
-                    renderList(section.entries, (entry) => {
+                    renderList(__props.overview.constraints, (entry) => {
                       return openBlock(), createElementBlock("li", {
                         key: entry.key,
                         class: "ws-row"
                       }, [
-                        createElementVNode("span", {
-                          class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`]),
-                          title: STATUS_LABEL[entry.status]
-                        }, null, 10, _hoisted_23$1),
-                        createElementVNode("div", _hoisted_24$1, [
+                        createElementVNode(
+                          "span",
+                          {
+                            class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`])
+                          },
+                          null,
+                          2
+                          /* CLASS */
+                        ),
+                        createElementVNode("div", _hoisted_35, [
                           createElementVNode(
                             "span",
-                            _hoisted_25$1,
+                            _hoisted_36,
                             toDisplayString(entry.label),
                             1
                             /* TEXT */
                           ),
-                          createElementVNode("span", _hoisted_26$1, [
-                            createTextVNode(
-                              toDisplayString(entry.location),
-                              1
-                              /* TEXT */
-                            ),
-                            entry.detail ? (openBlock(), createElementBlock(
-                              Fragment,
-                              { key: 0 },
-                              [
-                                createTextVNode(
-                                  " · " + toDisplayString(entry.detail),
-                                  1
-                                  /* TEXT */
-                                )
-                              ],
-                              64
-                              /* STABLE_FRAGMENT */
-                            )) : createCommentVNode("v-if", true)
-                          ])
+                          createElementVNode(
+                            "span",
+                            _hoisted_37,
+                            toDisplayString(entry.location),
+                            1
+                            /* TEXT */
+                          )
                         ]),
                         showsStatus(entry.status) ? (openBlock(), createElementBlock(
                           "span",
@@ -20895,9 +21210,8 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                           key: 1,
                           class: "ws-icon-btn",
                           title: "Öffnen",
-                          disabled: entry.status === "missing" || isRemote(entry.location),
-                          onClick: ($event) => emit("open", section.kind, entry)
-                        }, [..._cache[15] || (_cache[15] = [
+                          onClick: ($event) => emit("open", "constraints", entry)
+                        }, [..._cache[19] || (_cache[19] = [
                           createElementVNode(
                             "i",
                             { class: "pi pi-external-link" },
@@ -20905,168 +21219,194 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                             -1
                             /* CACHED */
                           )
-                        ])], 8, _hoisted_27$1)) : createCommentVNode("v-if", true),
-                        !__props.readonly ? (openBlock(), createElementBlock("button", {
-                          key: 2,
-                          class: "ws-icon-btn ws-icon-btn--danger",
-                          title: "Aus dem Workspace entfernen",
-                          onClick: ($event) => emit("remove", section.kind, entry)
-                        }, [..._cache[16] || (_cache[16] = [
-                          createElementVNode(
-                            "i",
-                            { class: "pi pi-trash" },
-                            null,
-                            -1
-                            /* CACHED */
-                          )
-                        ])], 8, _hoisted_28$1)) : createCommentVNode("v-if", true)
+                        ])], 8, _hoisted_38)) : createCommentVNode("v-if", true)
                       ]);
                     }),
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ])) : (openBlock(), createElementBlock(
-                  "p",
-                  _hoisted_29$1,
-                  toDisplayString(section.empty),
-                  1
-                  /* TEXT */
-                ))
-              ], 8, _hoisted_10$1);
-            }),
-            128
-            /* KEYED_FRAGMENT */
-          )),
-          createCommentVNode(" Constraint files: those beside the .wsp "),
-          createElementVNode("section", _hoisted_30$1, [
-            createElementVNode("div", _hoisted_31, [
-              _cache[17] || (_cache[17] = createElementVNode(
-                "i",
-                { class: "pi pi-check-square" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              _cache[18] || (_cache[18] = createElementVNode(
-                "span",
-                { class: "ws-section-title" },
-                "Constraints",
-                -1
-                /* CACHED */
-              )),
-              createElementVNode(
-                "span",
-                _hoisted_32,
-                toDisplayString(__props.overview.constraints.length),
-                1
-                /* TEXT */
-              )
-            ]),
-            __props.overview.constraints.length ? (openBlock(), createElementBlock("ul", _hoisted_33, [
+                ])) : (openBlock(), createElementBlock("p", _hoisted_39, "Keine .c-ocl-Dateien neben der Workspace-Datei."))
+              ])) : createCommentVNode("v-if", true),
+              createCommentVNode(" Contributed sections (gene.workspace.sections) "),
               (openBlock(true), createElementBlock(
                 Fragment,
                 null,
-                renderList(__props.overview.constraints, (entry) => {
-                  return openBlock(), createElementBlock("li", {
-                    key: entry.key,
-                    class: "ws-row"
+                renderList(__props.overview.sections, (section) => {
+                  return openBlock(), createElementBlock("section", {
+                    key: section.id,
+                    class: "ws-section",
+                    "data-testid": `gene.WorkspaceEditor.${section.id}`
                   }, [
-                    createElementVNode(
-                      "span",
-                      {
-                        class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`])
-                      },
-                      null,
-                      2
-                      /* CLASS */
-                    ),
-                    createElementVNode("div", _hoisted_34, [
+                    createElementVNode("div", _hoisted_41, [
+                      createElementVNode(
+                        "i",
+                        {
+                          class: normalizeClass(section.icon)
+                        },
+                        null,
+                        2
+                        /* CLASS */
+                      ),
                       createElementVNode(
                         "span",
-                        _hoisted_35,
-                        toDisplayString(entry.label),
+                        _hoisted_42,
+                        toDisplayString(section.title),
                         1
                         /* TEXT */
                       ),
                       createElementVNode(
                         "span",
-                        _hoisted_36,
-                        toDisplayString(entry.location),
+                        _hoisted_43,
+                        toDisplayString(section.entries.length),
                         1
                         /* TEXT */
                       )
                     ]),
-                    showsStatus(entry.status) ? (openBlock(), createElementBlock(
-                      "span",
-                      {
-                        key: 0,
-                        class: normalizeClass(["ws-status", `ws-status--${tone(entry.status)}`])
-                      },
-                      toDisplayString(STATUS_LABEL[entry.status]),
-                      3
-                      /* TEXT, CLASS */
-                    )) : createCommentVNode("v-if", true),
-                    !__props.readonly ? (openBlock(), createElementBlock("button", {
-                      key: 1,
-                      class: "ws-icon-btn",
-                      title: "Öffnen",
-                      onClick: ($event) => emit("open", "constraints", entry)
-                    }, [..._cache[19] || (_cache[19] = [
-                      createElementVNode(
-                        "i",
-                        { class: "pi pi-external-link" },
+                    section.entries.length ? (openBlock(), createElementBlock("ul", _hoisted_44, [
+                      (openBlock(true), createElementBlock(
+                        Fragment,
                         null,
-                        -1
-                        /* CACHED */
-                      )
-                    ])], 8, _hoisted_37)) : createCommentVNode("v-if", true)
-                  ]);
+                        renderList(section.entries, (entry) => {
+                          return openBlock(), createElementBlock("li", {
+                            key: entry.key,
+                            class: "ws-row"
+                          }, [
+                            createElementVNode(
+                              "span",
+                              {
+                                class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`])
+                              },
+                              null,
+                              2
+                              /* CLASS */
+                            ),
+                            createElementVNode("div", _hoisted_45, [
+                              createElementVNode(
+                                "span",
+                                _hoisted_46,
+                                toDisplayString(entry.label),
+                                1
+                                /* TEXT */
+                              ),
+                              createElementVNode("span", _hoisted_47, [
+                                createTextVNode(
+                                  toDisplayString(entry.location),
+                                  1
+                                  /* TEXT */
+                                ),
+                                entry.detail ? (openBlock(), createElementBlock(
+                                  Fragment,
+                                  { key: 0 },
+                                  [
+                                    createTextVNode(
+                                      " · " + toDisplayString(entry.detail),
+                                      1
+                                      /* TEXT */
+                                    )
+                                  ],
+                                  64
+                                  /* STABLE_FRAGMENT */
+                                )) : createCommentVNode("v-if", true)
+                              ])
+                            ]),
+                            showsStatus(entry.status) ? (openBlock(), createElementBlock(
+                              "span",
+                              {
+                                key: 0,
+                                class: normalizeClass(["ws-status", `ws-status--${tone(entry.status)}`])
+                              },
+                              toDisplayString(STATUS_LABEL[entry.status]),
+                              3
+                              /* TEXT, CLASS */
+                            )) : createCommentVNode("v-if", true),
+                            !__props.readonly ? (openBlock(true), createElementBlock(
+                              Fragment,
+                              { key: 1 },
+                              renderList(section.actions(entry), (action) => {
+                                return openBlock(), createElementBlock("button", {
+                                  key: action.id,
+                                  class: "ws-icon-btn",
+                                  title: action.title,
+                                  disabled: action.disabled,
+                                  "data-testid": `gene.WorkspaceEditor.${section.id}.${action.id}`,
+                                  onClick: ($event) => emit("action", action)
+                                }, [
+                                  createElementVNode(
+                                    "i",
+                                    {
+                                      class: normalizeClass(action.icon)
+                                    },
+                                    null,
+                                    2
+                                    /* CLASS */
+                                  )
+                                ], 8, _hoisted_48);
+                              }),
+                              128
+                              /* KEYED_FRAGMENT */
+                            )) : createCommentVNode("v-if", true)
+                          ]);
+                        }),
+                        128
+                        /* KEYED_FRAGMENT */
+                      ))
+                    ])) : (openBlock(), createElementBlock(
+                      "p",
+                      _hoisted_49,
+                      toDisplayString(section.emptyText),
+                      1
+                      /* TEXT */
+                    ))
+                  ], 8, _hoisted_40);
                 }),
                 128
                 /* KEYED_FRAGMENT */
-              ))
-            ])) : (openBlock(), createElementBlock("p", _hoisted_38, "Keine .c-ocl-Dateien neben der Workspace-Datei."))
-          ]),
-          createCommentVNode(" Contributed sections (gene.workspace.sections) "),
-          (openBlock(true), createElementBlock(
-            Fragment,
-            null,
-            renderList(__props.overview.sections, (section) => {
-              return openBlock(), createElementBlock("section", {
-                key: section.id,
-                class: "ws-section",
-                "data-testid": `gene.WorkspaceEditor.${section.id}`
-              }, [
-                createElementVNode("div", _hoisted_40, [
-                  createElementVNode(
+              )),
+              createCommentVNode(" Resolvers: edited in the settings dialog "),
+              createCommentVNode(" Package resolvers find metamodels: a CWM workspace has its metamodels from the UI "),
+              !unref(isCwm) ? (openBlock(), createElementBlock("section", _hoisted_50, [
+                createElementVNode("div", _hoisted_51, [
+                  _cache[21] || (_cache[21] = createElementVNode(
                     "i",
-                    {
-                      class: normalizeClass(section.icon)
-                    },
+                    { class: "pi pi-link" },
                     null,
-                    2
-                    /* CLASS */
-                  ),
+                    -1
+                    /* CACHED */
+                  )),
+                  _cache[22] || (_cache[22] = createElementVNode(
+                    "span",
+                    { class: "ws-section-title" },
+                    "Package-Resolver",
+                    -1
+                    /* CACHED */
+                  )),
                   createElementVNode(
                     "span",
-                    _hoisted_41,
-                    toDisplayString(section.title),
+                    _hoisted_52,
+                    toDisplayString(__props.overview.resolvers.length),
                     1
                     /* TEXT */
                   ),
-                  createElementVNode(
-                    "span",
-                    _hoisted_42,
-                    toDisplayString(section.entries.length),
-                    1
-                    /* TEXT */
-                  )
+                  !__props.readonly ? (openBlock(), createElementBlock("button", {
+                    key: 0,
+                    class: "ws-icon-btn ws-section-add",
+                    title: "Resolver bearbeiten",
+                    onClick: _cache[6] || (_cache[6] = ($event) => emit("settings", "resolvers"))
+                  }, [..._cache[20] || (_cache[20] = [
+                    createElementVNode(
+                      "i",
+                      { class: "pi pi-pencil" },
+                      null,
+                      -1
+                      /* CACHED */
+                    )
+                  ])])) : createCommentVNode("v-if", true)
                 ]),
-                section.entries.length ? (openBlock(), createElementBlock("ul", _hoisted_43, [
+                __props.overview.resolvers.length ? (openBlock(), createElementBlock("ul", _hoisted_53, [
                   (openBlock(true), createElementBlock(
                     Fragment,
                     null,
-                    renderList(section.entries, (entry) => {
+                    renderList(__props.overview.resolvers, (entry) => {
                       return openBlock(), createElementBlock("li", {
                         key: entry.key,
                         class: "ws-row"
@@ -21080,26 +21420,26 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                           2
                           /* CLASS */
                         ),
-                        createElementVNode("div", _hoisted_44, [
+                        createElementVNode("div", _hoisted_54, [
                           createElementVNode(
                             "span",
-                            _hoisted_45,
+                            _hoisted_55,
                             toDisplayString(entry.label),
                             1
                             /* TEXT */
                           ),
-                          createElementVNode("span", _hoisted_46, [
+                          createElementVNode("span", _hoisted_56, [
                             createTextVNode(
-                              toDisplayString(entry.location),
+                              toDisplayString(entry.detail),
                               1
                               /* TEXT */
                             ),
-                            entry.detail ? (openBlock(), createElementBlock(
+                            entry.location ? (openBlock(), createElementBlock(
                               Fragment,
                               { key: 0 },
                               [
                                 createTextVNode(
-                                  " · " + toDisplayString(entry.detail),
+                                  " · " + toDisplayString(entry.location),
                                   1
                                   /* TEXT */
                                 )
@@ -21108,155 +21448,43 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                               /* STABLE_FRAGMENT */
                             )) : createCommentVNode("v-if", true)
                           ])
-                        ]),
-                        showsStatus(entry.status) ? (openBlock(), createElementBlock(
-                          "span",
-                          {
-                            key: 0,
-                            class: normalizeClass(["ws-status", `ws-status--${tone(entry.status)}`])
-                          },
-                          toDisplayString(STATUS_LABEL[entry.status]),
-                          3
-                          /* TEXT, CLASS */
-                        )) : createCommentVNode("v-if", true),
-                        !__props.readonly ? (openBlock(true), createElementBlock(
-                          Fragment,
-                          { key: 1 },
-                          renderList(section.actions(entry), (action) => {
-                            return openBlock(), createElementBlock("button", {
-                              key: action.id,
-                              class: "ws-icon-btn",
-                              title: action.title,
-                              disabled: action.disabled,
-                              "data-testid": `gene.WorkspaceEditor.${section.id}.${action.id}`,
-                              onClick: ($event) => emit("action", action)
-                            }, [
-                              createElementVNode(
-                                "i",
-                                {
-                                  class: normalizeClass(action.icon)
-                                },
-                                null,
-                                2
-                                /* CLASS */
-                              )
-                            ], 8, _hoisted_47);
-                          }),
-                          128
-                          /* KEYED_FRAGMENT */
-                        )) : createCommentVNode("v-if", true)
+                        ])
                       ]);
                     }),
                     128
                     /* KEYED_FRAGMENT */
                   ))
-                ])) : (openBlock(), createElementBlock(
-                  "p",
-                  _hoisted_48,
-                  toDisplayString(section.emptyText),
-                  1
-                  /* TEXT */
-                ))
-              ], 8, _hoisted_39);
-            }),
-            128
-            /* KEYED_FRAGMENT */
-          )),
-          createCommentVNode(" Resolvers: edited in the settings dialog "),
-          createCommentVNode(" Package resolvers find metamodels: a CWM workspace has its metamodels from the UI "),
-          !unref(isCwm) ? (openBlock(), createElementBlock("section", _hoisted_49, [
-            createElementVNode("div", _hoisted_50, [
-              _cache[21] || (_cache[21] = createElementVNode(
-                "i",
-                { class: "pi pi-link" },
-                null,
-                -1
-                /* CACHED */
-              )),
-              _cache[22] || (_cache[22] = createElementVNode(
-                "span",
-                { class: "ws-section-title" },
-                "Package-Resolver",
-                -1
-                /* CACHED */
-              )),
-              createElementVNode(
-                "span",
-                _hoisted_51,
-                toDisplayString(__props.overview.resolvers.length),
-                1
-                /* TEXT */
-              ),
-              !__props.readonly ? (openBlock(), createElementBlock("button", {
-                key: 0,
-                class: "ws-icon-btn ws-section-add",
-                title: "Resolver bearbeiten",
-                onClick: _cache[6] || (_cache[6] = ($event) => emit("settings", "resolvers"))
-              }, [..._cache[20] || (_cache[20] = [
-                createElementVNode(
-                  "i",
-                  { class: "pi pi-pencil" },
-                  null,
-                  -1
-                  /* CACHED */
-                )
-              ])])) : createCommentVNode("v-if", true)
+                ])) : (openBlock(), createElementBlock("p", _hoisted_57, "Keine Resolver - Modelle werden nur aus den eingetragenen Dateien geladen."))
+              ])) : createCommentVNode("v-if", true)
             ]),
-            __props.overview.resolvers.length ? (openBlock(), createElementBlock("ul", _hoisted_52, [
+            createCommentVNode(" Contributed panels (gene.workspace.panels): the overview of all resources, beside the files "),
+            __props.panels?.length ? (openBlock(), createElementBlock("div", _hoisted_58, [
               (openBlock(true), createElementBlock(
                 Fragment,
                 null,
-                renderList(__props.overview.resolvers, (entry) => {
-                  return openBlock(), createElementBlock("li", {
-                    key: entry.key,
-                    class: "ws-row"
+                renderList(__props.panels, (panel) => {
+                  return openBlock(), createElementBlock("div", {
+                    key: panel.id,
+                    class: "ws-panel",
+                    "data-testid": `gene.WorkspaceEditor.Panel.${panel.id}`
                   }, [
-                    createElementVNode(
-                      "span",
-                      {
-                        class: normalizeClass(["ws-dot", `ws-dot--${tone(entry.status)}`])
-                      },
+                    (openBlock(), createBlock(
+                      resolveDynamicComponent(panel.component),
+                      mergeProps({ ref_for: true }, panel.props),
                       null,
-                      2
-                      /* CLASS */
-                    ),
-                    createElementVNode("div", _hoisted_53, [
-                      createElementVNode(
-                        "span",
-                        _hoisted_54,
-                        toDisplayString(entry.label),
-                        1
-                        /* TEXT */
-                      ),
-                      createElementVNode("span", _hoisted_55, [
-                        createTextVNode(
-                          toDisplayString(entry.detail),
-                          1
-                          /* TEXT */
-                        ),
-                        entry.location ? (openBlock(), createElementBlock(
-                          Fragment,
-                          { key: 0 },
-                          [
-                            createTextVNode(
-                              " · " + toDisplayString(entry.location),
-                              1
-                              /* TEXT */
-                            )
-                          ],
-                          64
-                          /* STABLE_FRAGMENT */
-                        )) : createCommentVNode("v-if", true)
-                      ])
-                    ])
-                  ]);
+                      16
+                      /* FULL_PROPS */
+                    ))
+                  ], 8, _hoisted_59);
                 }),
                 128
                 /* KEYED_FRAGMENT */
               ))
-            ])) : (openBlock(), createElementBlock("p", _hoisted_56, "Keine Resolver - Modelle werden nur aus den eingetragenen Dateien geladen."))
-          ])) : createCommentVNode("v-if", true)
-        ])
+            ])) : createCommentVNode("v-if", true)
+          ],
+          2
+          /* CLASS */
+        )
       ]);
     };
   }
@@ -21270,7 +21498,7 @@ const _export_sfc = (sfc, props) => {
   return target;
 };
 
-const WorkspaceEditor = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-afb3a94a"]]);
+const WorkspaceEditor = /* @__PURE__ */ _export_sfc(_sfc_main$1, [["__scopeId", "data-v-04c109a2"]]);
 
 async function mayLeaveWorkspace(current) {
   const unsavedFiles = current.unsavedFiles ?? [];
@@ -21607,6 +21835,8 @@ function createContributionRegistry(keyOf) {
 const metamodelSources = createContributionRegistry((s) => s.id);
 const workspaceSections = createContributionRegistry((s) => s.id);
 const instanceTemplates = createContributionRegistry((t) => t.id);
+const workspacePanels = createContributionRegistry((p) => p.id);
+const workspaceFileTags = createContributionRegistry((t) => t.id);
 
 const EDITOR_ART = serviceId("gene.editor.art");
 
@@ -21615,6 +21845,9 @@ const WORKSPACE_SECTIONS = serviceId("gene.workspace.sections");
 const RESOLVER_KINDS = serviceId("gene.resolver.kinds");
 serviceId("gene.filesystem.providers");
 const INSTANCE_TEMPLATES = serviceId("gene.workspace.instanceTemplates");
+const WORKSPACE_PANELS = serviceId("gene.workspace.panels");
+const WORKSPACE_FILE_TAGS = serviceId("gene.workspace.fileTags");
+const WORKSPACE_NEW_RESOURCE = serviceId("gene.workspace.newResource");
 
 const PROJECT_METAMODELS = serviceId("gene.workspace.metamodels");
 
@@ -21760,7 +21993,6 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       openCwmEditor: (entry, content) => handleCwmOpen(entry, content),
       openCwmModelingEditor: (entry, content) => handleCwmModelingOpen(entry, content),
       openCwmModelEditor: (entry, content) => handleCwmModelOpen(entry, content),
-      openCwmMapEditor: (entry, content) => handleCwmMapOpen(entry, content),
       openCwmAspectEditor: (aspect, entry, content) => handleCwmAspectOpen(aspect, entry, content),
       instanceTemplates: () => currentWorkspaceEntry.value ? templatesForWorkspace(currentWorkspaceEntry.value.path) : [],
       createInstanceFromTemplate: (templateId, name, folder, sourceId) => createInstanceFromTemplate(templateId, name, folder, sourceId),
@@ -21805,6 +22037,32 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     const saveConfirmVisible = ref$1(false);
     const saveConfirmInfo = ref$1({ errorCount: 0, totalCount: 0 });
     let saveConfirmResolve = null;
+    const addToWorkspaceVisible = ref$1(false);
+    const addToWorkspaceName = ref$1("");
+    let addToWorkspaceResolve = null;
+    function wantsInWorkspace(editorConfig, entry) {
+      if (!currentWorkspaceEntry.value || isLoadingWorkspace.value || listedInWorkspace(editorConfig, entry.path)) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        addToWorkspaceResolve?.(false);
+        addToWorkspaceName.value = entry.name || entry.path;
+        addToWorkspaceResolve = resolve;
+        addToWorkspaceVisible.value = true;
+      });
+    }
+    function listedInWorkspace(editorConfig, path) {
+      if (workspaceFileHeld(path) || editorConfig.findInstanceSourceByLocation?.(path)) return true;
+      const sources = toRaw$1(editorConfig.instanceSources?.value ?? []);
+      return sources.some((source) => {
+        const location = String(source?.location ?? source?.getLocation?.() ?? "");
+        return !!location && findWorkspaceFile(location)?.path === path;
+      });
+    }
+    function resolveAddToWorkspace(add) {
+      addToWorkspaceVisible.value = false;
+      const resolve = addToWorkspaceResolve;
+      addToWorkspaceResolve = null;
+      resolve?.(add);
+    }
     const leaveWorkspaceVisible = ref$1(false);
     const leaveWorkspaceName = ref$1("");
     let leaveWorkspaceResolve = null;
@@ -21855,6 +22113,36 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       await fileSystem.writeTextFile(entry, resource.saveToString());
       resource.setModified?.(false);
     }
+    async function saveAllWorkspaceFiles() {
+      const itc = instanceTreeComposables.value;
+      if (!itc?.offeneInstanzTabIds?.().includes(itc.WORKSPACE_DOCUMENT_ID)) return;
+      const failed = [];
+      for (const resource of itc.getSharedResources?.(itc.workspaceDokument()) ?? []) {
+        try {
+          await saveResourceToFile(resource);
+        } catch (e) {
+          console.warn("[App] Saving failed:", resource.getURI?.(), e);
+          failed.push(String(resource.getURI?.() ?? ""));
+        }
+      }
+      itc.workspaceDokument().instance.triggerUpdate?.();
+      if (getGlobalEditorConfig()?.dirty?.value) {
+        try {
+          await saveWorkspace();
+        } catch (e) {
+          console.warn("[App] Saving the workspace file failed:", e);
+          failed.push(currentWorkspaceEntry.value?.path ?? "Workspace");
+        }
+      }
+      if (failed.length) {
+        problemsService.addIssue({ severity: "error", message: `Nicht gespeichert: ${failed.join(", ")}`, source: "general", objectLabel: "Workspace", eClassName: "Speichern" });
+      }
+    }
+    tsm.registerService("gene.instances.saveAll", {
+      /** A CWM workspace saves all its files at once - no dialog */
+      handles: () => !!currentWorkspaceEntry.value && /\.cws$/i.test(currentWorkspaceEntry.value.path ?? ""),
+      save: saveAllWorkspaceFiles
+    });
     async function mayCloseTab(tabId) {
       const itc = instanceTreeComposables.value;
       const lost = itc?.instanzTabUngesichertReferenziert?.(tabId) ?? [];
@@ -22059,7 +22347,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         return { title: "Modell wird geladen", name: loadingModelName.value };
       }
       if (isLoadingInstance.value) {
-        return { title: "Instanzen werden geladen", name: loadingInstanceName.value };
+        return { title: /\.cws$/i.test(currentWorkspaceEntry.value?.path ?? "") ? "Ressourcen werden geladen" : "Instanzen werden geladen", name: loadingInstanceName.value };
       }
       if (isLoadingWorkspace.value) {
         return { title: "Workspace wird geladen", name: loadingWorkspaceName.value };
@@ -22127,7 +22415,11 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const mayLeave = await mayLeaveWorkspace({
         loaded: !!currentWorkspaceEntry.value,
         dirty: !!leaving?.dirty?.value,
-        unsavedFiles: closingTabs.filter((tab) => tab.dirty || instanceTabModified(tab.id)).map((tab) => tab.title),
+        unsavedFiles: [.../* @__PURE__ */ new Set([
+          ...closingTabs.filter((tab) => tab.dirty || instanceTabModified(tab.id)).map((tab) => tab.title),
+          // Changes made in a view since closed stay in the workspace document
+          ...unsavedWorkspaceFiles()
+        ])],
         name: leaving?.editorConfig?.value?.name || currentWorkspaceEntry.value?.name || "Workspace",
         ask: askLeaveWorkspace,
         save: async () => {
@@ -22154,8 +22446,22 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             for (const connection of [...atlas?.connections?.value ?? []]) atlas.disconnect(connection.id);
           }
         });
+        releaseDocumentsWithoutTab(layoutState);
+        instanceTreeComposables.value?.setWorkspaceFile?.(null);
       }
       return true;
+    }
+    function unsavedWorkspaceFiles() {
+      const itc = instanceTreeComposables.value;
+      if (!itc?.offeneInstanzTabIds?.().includes(itc.WORKSPACE_DOCUMENT_ID)) return [];
+      return (itc.getSharedResources?.(itc.workspaceDokument()) ?? []).filter((r) => !!r.isModified?.()).map((r) => String(r.getURI?.() ?? "").split("/").pop() || "").filter(Boolean);
+    }
+    function releaseDocumentsWithoutTab(layoutState) {
+      const itc = instanceTreeComposables.value;
+      const open = new Set((layoutState?.state.editorTabs ?? []).map((t) => t.id));
+      for (const tabId of [...itc?.offeneInstanzTabIds?.() ?? []]) {
+        if (!open.has(tabId)) itc.instanzTabGeschlossen?.(tabId);
+      }
     }
     async function closeWorkspace() {
       if (!currentWorkspaceEntry.value) return;
@@ -22167,6 +22473,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       workspaceContent.value = null;
       createError.value = null;
       selectedFile.value = null;
+      const fileSystem = tsm.getService("gene.filesystem");
+      if (fileSystem?.selectedFile) fileSystem.selectedFile.value = null;
       tsm.getService("gene.action.registry")?.unregisterBySource?.("workspace");
       tsm.getService("gene.editor.context")?.setEditorZuordnungen?.([]);
       tsm.getService("gene.editor.context")?.setWorkspaceKind?.(null);
@@ -22226,6 +22534,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         }
         workspaceContent.value = content;
         currentWorkspaceEntry.value = entry;
+        instanceTreeComposables.value?.setWorkspaceFile?.(/\.cws$/i.test(entry.path ?? "") ? entry.path : null);
         if (layoutStateService.value) {
           const layout = layoutStateService.value.useLayoutState();
           baueArbeitsflaeche(layout);
@@ -22397,6 +22706,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         return void 0;
       }
       let letztesDokument = void 0;
+      const inCwmWorkspace = /\.cws$/i.test(workspacePath ?? "");
       for (const source of instanceSources) {
         const location = getFeatureValue(source, "location") || getFeatureValue(source, "path");
         const enabled = getFeatureValue(source, "enabled");
@@ -22428,11 +22738,18 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             problemsService.clearIssuesForFile(location);
             const resolution = await prepareMetamodelResolution(fileEntry, location);
             await resolveDeclaredMetamodels(content, fileEntry);
-            const tabId = itc?.instanzTabIdFuer?.(location) ?? null;
-            const dokument = tabId ? itc.instanzTabDokument?.(tabId) : void 0;
+            const tabId = inCwmWorkspace ? null : itc?.instanzTabIdFuer?.(location) ?? null;
+            const dokument = inCwmWorkspace ? itc?.workspaceDokument?.() : tabId ? itc.instanzTabDokument?.(tabId) : void 0;
             letztesDokument = dokument;
+            const resourcePath = inCwmWorkspace ? fileEntry.path : location;
+            const held = inCwmWorkspace ? itc?.heldResource?.(resourcePath) : null;
+            if (held && dokument) {
+              dokument.instance.addResource(held);
+              dokument.instance.triggerUpdate();
+              continue;
+            }
             try {
-              const result = await instanceTreeComposables.value.loadInstancesFromXMI(content, location, dokument);
+              const result = await instanceTreeComposables.value.loadInstancesFromXMI(content, resourcePath, dokument);
               reportMissingPackages(result?.missingPackages, resolution.searched, fileEntry, location);
               await registerMetamodelsAsModels(location);
               if (tabId) oeffneInstanzTab(tabId, location.split("/").pop() || location);
@@ -22996,6 +23313,15 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         (ansicht.oeffne ?? oeffneInstanzTab)(ansicht.tabId, entry.name || entry.path);
         return;
       }
+      if (entry.path && entry.path === currentWorkspaceEntry.value?.path) {
+        console.warn("[App] The workspace file is not an instance file:", entry.path);
+        return;
+      }
+      const ownTabId = itc.instanzTabIdFuer?.(entry.path) ?? null;
+      if (mode === "STANDALONE" && !ansicht && ownTabId && itc.geteiltesModellUebernehmen?.(ownTabId)) {
+        oeffneInstanzTab(ownTabId, entry.name || entry.path);
+        return;
+      }
       problemsService.clearIssuesForFile(entry.path);
       const resolution = await prepareMetamodelResolution(entry, entry.path);
       await resolveDeclaredMetamodels(content, entry);
@@ -23004,6 +23330,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const dokument = instanzTabId ? itc.instanzTabDokument?.(instanzTabId) : vorderesInstanzDokument() ?? void 0;
       if (instanzTabId && dokument && content.trim() === "") {
         dokument.instance.createEmptyResourceAt?.(entry.path);
+        joinWorkspaceDocument(dokument, entry.path);
         oeffne(instanzTabId, entry.name || entry.path);
         return;
       }
@@ -23046,11 +23373,12 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             handlePerspectiveChange("model-editor");
           }
           const editorConfig = getGlobalEditorConfig();
-          if (editorConfig) {
+          if (editorConfig && await wantsInWorkspace(editorConfig, entry)) {
             editorConfig.addInstanceSource(entry.path, entry.name, {
               enabled: true
             });
             console.log("Instance source added to EditorConfig:", entry.path);
+            joinWorkspaceDocument(dokument, entry.path);
           }
           console.log("[App] handleInstanceAdd - enabling live validation...");
           if (instanceTreeComposables.value?.getSharedResource) {
@@ -23133,10 +23461,18 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       }
     }
     async function handleCwmOpen(entry, content) {
+      [entry, content] = toWorkspaceView("cwm", entry, content);
+      const itc = instanceTreeComposables.value;
       await withEditorLoading(entry?.name, () => handleInstanceAdd(entry, content, "STANDALONE", {
         tabId: `cwm:${entry.path}`,
-        oeffne: (tabId, titel) => oeffneCwmTab(tabId, titel)
+        oeffne: (tabId, titel) => oeffneCwmTab(tabId, itc?.isWorkspaceView?.(tabId) ? workspaceDisplayName() : titel)
       }));
+    }
+    function toWorkspaceView(editorId, entry, content) {
+      const workspace2 = currentWorkspaceEntry.value;
+      if (!workspace2 || !/\.cws$/i.test(workspace2.path) || entry.path === workspace2.path || !workspaceFileHeld(entry.path)) return [entry, content];
+      tsm.getService("ui.cwm-editor.resourceFilter")?.set?.(`${editorId}:${workspace2.path}`, [entry.path]);
+      return [workspace2, ""];
     }
     function oeffneCwmTab(tabId, titel) {
       const layout = layoutStateService.value?.useLayoutState();
@@ -23152,10 +23488,11 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         title: `Dokumentation · ${titel}`,
         icon: "pi pi-book",
         component: markRaw(CwmEditorTab),
-        props: { tabId }
+        props: { tabId, workspace: !!instanceTreeComposables.value?.isWorkspaceView?.(tabId) }
       });
     }
     async function handleCwmModelingOpen(entry, content) {
+      [entry, content] = toWorkspaceView("cwm-modeling", entry, content);
       await withEditorLoading(entry?.name, () => handleInstanceAdd(entry, content, "STANDALONE", {
         tabId: `cwm-modeling:${entry.path}`,
         oeffne: (tabId, titel) => oeffneCwmModelingTab(tabId, titel)
@@ -23170,15 +23507,17 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       }
       verdrahteTabSchliessen(layout);
       holeEditorFront().bindTab(tabId, "cwm-modeling", tabId.replace(/^cwm-modeling:/, ""));
+      const workspace2 = !!instanceTreeComposables.value?.isWorkspaceView?.(tabId);
       layout.openEditor({
         id: tabId,
-        title: `Modellierung · ${titel}`,
+        title: `Modellierung · ${workspace2 ? workspaceDisplayName() : titel}`,
         icon: "pi pi-objects-column",
         component: markRaw(CwmModelingTab),
-        props: { tabId }
+        props: { tabId, workspace: workspace2 }
       });
     }
     async function handleCwmModelOpen(entry, content) {
+      [entry, content] = toWorkspaceView("cwm-model", entry, content);
       await withEditorLoading(entry?.name, () => handleInstanceAdd(entry, content, "STANDALONE", {
         tabId: `cwm-model:${entry.path}`,
         oeffne: (tabId, titel) => oeffneCwmModelTab(tabId, titel)
@@ -23193,35 +23532,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       }
       verdrahteTabSchliessen(layout);
       holeEditorFront().bindTab(tabId, "cwm-model", tabId.replace(/^cwm-model:/, ""));
+      const workspace2 = !!instanceTreeComposables.value?.isWorkspaceView?.(tabId);
       layout.openEditor({
         id: tabId,
-        title: `Modell · ${titel}`,
+        title: `Modell · ${workspace2 ? workspaceDisplayName() : titel}`,
         icon: "pi pi-sitemap",
         component: markRaw(CwmModelTab),
-        props: { tabId }
-      });
-    }
-    async function handleCwmMapOpen(entry, content) {
-      await withEditorLoading(entry?.name, () => handleInstanceAdd(entry, content, "STANDALONE", {
-        tabId: `cwm-map:${entry.path}`,
-        oeffne: (tabId, titel) => oeffneCwmMapTab(tabId, titel)
-      }));
-    }
-    function oeffneCwmMapTab(tabId, titel) {
-      const layout = layoutStateService.value?.useLayoutState();
-      const CwmMapTab = tsm.getService("ui.cwm-editor.components")?.CwmMapTab;
-      if (!layout || !CwmMapTab) {
-        console.warn("[App] CWM-Landkarten-Tab nicht verfuegbar", { layout: !!layout, CwmMapTab: !!CwmMapTab });
-        return;
-      }
-      verdrahteTabSchliessen(layout);
-      holeEditorFront().bindTab(tabId, "cwm-map", tabId.replace(/^cwm-map:/, ""));
-      layout.openEditor({
-        id: tabId,
-        title: `CWM-Editor · ${titel}`,
-        icon: "pi pi-map",
-        component: markRaw(CwmMapTab),
-        props: { tabId }
+        props: { tabId, workspace: workspace2 }
       });
     }
     const CWM_ASPECT_TABS = {
@@ -23245,10 +23562,26 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     async function handleCwmAspectOpen(aspect, entry, content) {
       const tab = CWM_ASPECT_TABS[aspect];
       if (!tab) return;
+      const itc = instanceTreeComposables.value;
+      [entry, content] = toWorkspaceView(tab.editorId, entry, content);
       await withEditorLoading(entry?.name, () => handleInstanceAdd(entry, content, "STANDALONE", {
         tabId: `${tab.editorId}:${entry.path}`,
-        oeffne: (tabId, titel) => oeffneCwmAspectTab(aspect, tabId, titel)
+        oeffne: (tabId, titel) => oeffneCwmAspectTab(aspect, tabId, itc?.isWorkspaceView?.(tabId) ? workspaceDisplayName() : titel)
       }));
+    }
+    function joinWorkspaceDocument(dokument, path) {
+      const itc = instanceTreeComposables.value;
+      if (!dokument || !itc?.getWorkspaceFile?.() || workspaceFileHeld(path)) return;
+      const resource = (itc.getSharedResources?.(dokument) ?? []).find((r) => String(r.getURI?.() ?? "") === path);
+      if (!resource) return;
+      const workspace2 = itc.workspaceDokument();
+      workspace2.instance.addResource(toRaw$1(resource));
+      workspace2.instance.triggerUpdate?.();
+    }
+    function workspaceFileHeld(path) {
+      const itc = instanceTreeComposables.value;
+      if (!itc?.offeneInstanzTabIds?.().includes(itc.WORKSPACE_DOCUMENT_ID)) return false;
+      return (itc.getSharedResources?.(itc.workspaceDokument()) ?? []).some((r) => String(r.getURI?.() ?? "") === path);
     }
     function oeffneCwmAspectTab(aspect, tabId, titel) {
       const tab = CWM_ASPECT_TABS[aspect];
@@ -23265,7 +23598,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         title: `${tab.title} · ${titel}`,
         icon: tab.icon,
         component: markRaw(CwmAspectTab),
-        props: { tabId, aspect }
+        props: { tabId, aspect, workspace: !!instanceTreeComposables.value?.isWorkspaceView?.(tabId) }
       });
     }
     async function handleXmlOpen(entry, content) {
@@ -23466,7 +23799,10 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const openInstances = /* @__PURE__ */ new Set();
       for (const source of instanceSources) {
         const location = String(readFeature(source, "location") ?? readFeature(source, "path") ?? "");
-        if (location && tabIds.has(itc?.instanzTabIdFuer?.(location) ?? `instance:${location}`)) openInstances.add(location);
+        if (!location) continue;
+        const inTab = tabIds.has(itc?.instanzTabIdFuer?.(location) ?? `instance:${location}`);
+        const file = findWorkspaceFile(location);
+        if (inTab || file && workspaceFileHeld(file.path)) openInstances.add(location);
       }
       return buildWorkspaceOverview({
         modelSources: toArray(editorConfig.modelSources?.value),
@@ -23560,12 +23896,16 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
         console.error("[Workspace] Saving failed:", e);
       }
     }
-    async function openWorkspaceEntry(_kind, entry) {
+    async function openWorkspaceEntry(kind, entry) {
       const file = findWorkspaceFile(entry.location);
       if (!file) return;
       const fs = tsm.getService("gene.filesystem");
       const content = await fs.readTextFile(file);
       if (content == null) return;
+      if (kind === "instance" && workspaceFileHeld(file.path)) {
+        await handleCwmOpen(file, content);
+        return;
+      }
       const view = tsm.getService("gene.editor.context")?.editorFuer?.(file.path, content);
       if (view?.open) await view.open(file, content);
     }
@@ -23582,6 +23922,23 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       }
     }
     const createError = ref$1(null);
+    function fileTagsFor(workspacePath, kind, entry) {
+      if (kind !== "instance" || !entry?.location) return [];
+      const workspaceKind = /\.cws$/i.test(workspacePath) ? "cwm" : "emf";
+      const file = { location: String(entry.location), path: findWorkspaceFile(String(entry.location))?.path ?? null };
+      return workspaceFileTags.items.value.filter((t) => !t.workspaceKinds || t.workspaceKinds.includes(workspaceKind)).flatMap((t) => {
+        try {
+          return t.tags(file);
+        } catch {
+          return [];
+        }
+      });
+    }
+    function panelsForWorkspace(path) {
+      const kind = /\.cws$/i.test(path) ? "cwm" : "emf";
+      const props = { workspaceName: workspaceDisplayName(), workspacePath: path };
+      return [...workspacePanels.items.value].filter((p) => !p.workspaceKinds || p.workspaceKinds.includes(kind)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100)).map((p) => ({ id: p.id, component: markRaw(p.component), props }));
+    }
     function templatesForWorkspace(path) {
       const kind = /\.cws$/i.test(path) ? "cwm" : "emf";
       return instanceTemplates.items.value.filter((t) => !t.workspaceKinds || t.workspaceKinds.includes(kind));
@@ -23590,24 +23947,51 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const base = name.trim().toLowerCase().replace(/[^a-z0-9äöüß_-]+/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
       return `${base || "modell"}.xmi`;
     }
-    async function createInstanceFromTemplate(templateId, name, inFolder, sourceId) {
-      createError.value = null;
+    async function writeFromTemplate(templateId, name, inFolder) {
       const template = instanceTemplates.items.value.find((t) => t.id === templateId);
       const workspace2 = currentWorkspaceEntry.value;
-      if (!template || !workspace2) return "Kein Workspace geöffnet.";
-      if (sourceId && sourceId !== workspace2.sourceId) return "Neue Dateien nur im Speicherort des geöffneten Workspaces.";
+      if (!template || !workspace2) throw new Error("Kein Workspace geöffnet.");
       const fs = tsm.getService("gene.filesystem");
       const folder = inFolder ?? (workspace2.path.includes("/") ? workspace2.path.slice(0, workspace2.path.lastIndexOf("/")) : "");
       const fileName = instanceFileName(name);
       const path = folder ? `${folder}/${fileName}` : fileName;
-      if (workspaceSourceFiles().some((f) => f.path === path)) {
-        createError.value = `Die Datei ${path} gibt es schon.`;
-        return createError.value;
-      }
+      if (workspaceSourceFiles().some((f) => f.path === path)) throw new Error(`Die Datei ${path} gibt es schon.`);
+      const content = await template.create(name.trim(), path);
+      const entry = await fs.writeNewTextFile(workspace2.sourceId, folder, fileName, content);
+      if (!entry) throw new Error(`${path} wurde nicht angelegt.`);
+      return { template, entry, content };
+    }
+    async function createWorkspaceResource(templateId, name) {
       try {
-        const content = await template.create(name.trim(), path);
-        const entry = await fs.writeNewTextFile(workspace2.sourceId, folder, fileName, content);
-        if (!entry) throw new Error(`${path} wurde nicht angelegt.`);
+        const { entry, content } = await writeFromTemplate(templateId, name);
+        getGlobalEditorConfig()?.addInstanceSource(entry.path, entry.name, { enabled: true });
+        const itc = instanceTreeComposables.value;
+        if (itc?.getWorkspaceFile?.()) {
+          const dokument = itc.workspaceDokument();
+          await itc.loadInstancesFromXMI(content, entry.path, dokument);
+          dokument.instance.triggerUpdate?.();
+        }
+        return { path: entry.path };
+      } catch (e) {
+        console.error("[Workspace] Creating a resource failed:", templateId, e);
+        return { error: e?.message ?? String(e) };
+      }
+    }
+    tsm.registerService(WORKSPACE_NEW_RESOURCE, {
+      templates: () => {
+        const workspace2 = currentWorkspaceEntry.value;
+        return workspace2 ? templatesForWorkspace(workspace2.path).map(({ id, label, icon }) => ({ id, label, icon })) : [];
+      },
+      create: createWorkspaceResource
+    });
+    async function createInstanceFromTemplate(templateId, name, inFolder, sourceId) {
+      createError.value = null;
+      const workspace2 = currentWorkspaceEntry.value;
+      if (!workspace2) return "Kein Workspace geöffnet.";
+      if (sourceId && sourceId !== workspace2.sourceId) return "Neue Dateien nur im Speicherort des geöffneten Workspaces.";
+      try {
+        const { template, entry, content } = await writeFromTemplate(templateId, name, inFolder);
+        getGlobalEditorConfig()?.addInstanceSource(entry.path, entry.name, { enabled: true });
         const views = tsm.getService("gene.editor.context");
         const view = template.openWith && views?.alleEditorArten?.().find((a) => a.id === template.openWith) || views?.editorFuer?.(entry.path, content);
         if (view?.open) await view.open(entry, content);
@@ -23675,6 +24059,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                   void closeWorkspace();
                 },
                 templates: templatesForWorkspace(workspace2.path),
+                panels: panelsForWorkspace(workspace2.path),
+                fileTags: (kind, entry) => fileTagsFor(workspace2.path, kind, entry),
                 notice: createError.value,
                 onCreate: (templateId, name) => {
                   void createInstanceFromTemplate(templateId, name);
@@ -23682,7 +24068,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               });
             }
             const preview = h(WorkspacePreview, {
-              selectedFile: file,
+              // Without a workspace the tab is the start view: it previews workspace files only
+              selectedFile: workspace2 || !file || file.isDirectory || isWorkspacePath(file.path ?? file.name ?? "") ? file : null,
               onOpenWorkspace: handleOpenWorkspace,
               onCoclAdd: handleCoclAdd
             });
@@ -24096,7 +24483,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               onPerspectiveChange: handlePerspectiveChange
             },
             {
-              "welcome-actions": withCtx(() => [..._cache[25] || (_cache[25] = [
+              "welcome-actions": withCtx(() => [..._cache[28] || (_cache[28] = [
                 createElementVNode(
                   "p",
                   { class: "welcome-hint" },
@@ -24115,7 +24502,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             { key: 1 },
             [
               createCommentVNode(" Fallback layout when ui-layout not loaded "),
-              _cache[26] || (_cache[26] = createElementVNode(
+              _cache[29] || (_cache[29] = createElementVNode(
                 "div",
                 { class: "fallback-layout" },
                 [
@@ -24177,7 +24564,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             default: withCtx(() => [
               createElementVNode("div", _hoisted_1, [
                 createElementVNode("div", _hoisted_2, [
-                  _cache[27] || (_cache[27] = createElementVNode(
+                  _cache[30] || (_cache[30] = createElementVNode(
                     "label",
                     { for: "repoName" },
                     "Name",
@@ -24193,7 +24580,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                   }, null, 8, ["modelValue"])
                 ]),
                 createElementVNode("div", _hoisted_3, [
-                  _cache[28] || (_cache[28] = createElementVNode(
+                  _cache[31] || (_cache[31] = createElementVNode(
                     "label",
                     { for: "repoType" },
                     "Type",
@@ -24275,7 +24662,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_4, [
-                _cache[33] || (_cache[33] = createElementVNode(
+                _cache[36] || (_cache[36] = createElementVNode(
                   "i",
                   { class: "pi pi-info-circle save-confirm-icon" },
                   null,
@@ -24284,7 +24671,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 )),
                 createElementVNode("div", _hoisted_5, [
                   createElementVNode("p", _hoisted_6, [
-                    _cache[29] || (_cache[29] = createTextVNode(
+                    _cache[32] || (_cache[32] = createTextVNode(
                       " Der Workspace ",
                       -1
                       /* CACHED */
@@ -24296,14 +24683,14 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       1
                       /* TEXT */
                     ),
-                    _cache[30] || (_cache[30] = createTextVNode(
+                    _cache[33] || (_cache[33] = createTextVNode(
                       " ist geöffnet. ",
                       -1
                       /* CACHED */
                     ))
                   ]),
                   createElementVNode("p", _hoisted_7, [
-                    _cache[31] || (_cache[31] = createTextVNode(
+                    _cache[34] || (_cache[34] = createTextVNode(
                       " Er wird geschlossen, bevor ",
                       -1
                       /* CACHED */
@@ -24315,7 +24702,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       1
                       /* TEXT */
                     ),
-                    _cache[32] || (_cache[32] = createTextVNode(
+                    _cache[35] || (_cache[35] = createTextVNode(
                       " geöffnet wird. ",
                       -1
                       /* CACHED */
@@ -24361,7 +24748,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_8, [
-                _cache[36] || (_cache[36] = createElementVNode(
+                _cache[39] || (_cache[39] = createElementVNode(
                   "i",
                   { class: "pi pi-exclamation-triangle save-confirm-icon" },
                   null,
@@ -24369,7 +24756,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                   /* CACHED */
                 )),
                 createElementVNode("div", _hoisted_9, [
-                  _cache[34] || (_cache[34] = createElementVNode(
+                  _cache[37] || (_cache[37] = createElementVNode(
                     "p",
                     { class: "save-confirm-lead" },
                     "Andere offene Dateien verweisen auf ungespeicherte Änderungen:",
@@ -24393,7 +24780,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       /* KEYED_FRAGMENT */
                     ))
                   ]),
-                  _cache[35] || (_cache[35] = createElementVNode(
+                  _cache[38] || (_cache[38] = createElementVNode(
                     "p",
                     { class: "save-confirm-hint" },
                     "Ohne Speichern gehen die Änderungen verloren.",
@@ -24438,7 +24825,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_11, [
-                _cache[41] || (_cache[41] = createElementVNode(
+                _cache[44] || (_cache[44] = createElementVNode(
                   "i",
                   { class: "pi pi-exclamation-triangle save-confirm-icon" },
                   null,
@@ -24447,7 +24834,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 )),
                 createElementVNode("div", _hoisted_12, [
                   createElementVNode("p", _hoisted_13, [
-                    _cache[37] || (_cache[37] = createTextVNode(
+                    _cache[40] || (_cache[40] = createTextVNode(
                       " Im Workspace ",
                       -1
                       /* CACHED */
@@ -24459,7 +24846,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       1
                       /* TEXT */
                     ),
-                    _cache[38] || (_cache[38] = createTextVNode(
+                    _cache[41] || (_cache[41] = createTextVNode(
                       " gibt es ungespeicherte Änderungen. ",
                       -1
                       /* CACHED */
@@ -24469,7 +24856,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                     Fragment,
                     { key: 0 },
                     [
-                      _cache[39] || (_cache[39] = createElementVNode(
+                      _cache[42] || (_cache[42] = createElementVNode(
                         "p",
                         { class: "save-confirm-hint" },
                         "Diese Dateien werden beim Wechsel geschlossen, ihre Änderungen gehen verloren:",
@@ -24493,7 +24880,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                           /* KEYED_FRAGMENT */
                         ))
                       ]),
-                      _cache[40] || (_cache[40] = createElementVNode(
+                      _cache[43] || (_cache[43] = createElementVNode(
                         "p",
                         { class: "save-confirm-hint" },
                         '„Speichern" sichert nur den Workspace. Dateien vorher speichern oder abbrechen.',
@@ -24510,10 +24897,66 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
             _: 1
             /* STABLE */
           }, 8, ["visible"]),
+          createCommentVNode(" A file opened that the workspace does not list yet "),
+          createVNode(unref(Dialog), {
+            visible: unref(addToWorkspaceVisible),
+            "onUpdate:visible": _cache[19] || (_cache[19] = ($event) => isRef(addToWorkspaceVisible) ? addToWorkspaceVisible.value = $event : null),
+            header: "In den Workspace aufnehmen?",
+            modal: true,
+            closable: false,
+            style: { width: "440px" },
+            "data-testid": "app.AddToWorkspace"
+          }, {
+            footer: withCtx(() => [
+              createVNode(unref(Button), {
+                label: "Nein",
+                severity: "secondary",
+                text: "",
+                "data-testid": "app.AddToWorkspace.No",
+                onClick: _cache[17] || (_cache[17] = ($event) => resolveAddToWorkspace(false))
+              }),
+              createVNode(unref(Button), {
+                label: "Aufnehmen",
+                icon: "pi pi-plus",
+                "data-testid": "app.AddToWorkspace.Yes",
+                onClick: _cache[18] || (_cache[18] = ($event) => resolveAddToWorkspace(true))
+              })
+            ]),
+            default: withCtx(() => [
+              createElementVNode("p", null, [
+                createElementVNode(
+                  "strong",
+                  null,
+                  toDisplayString(unref(addToWorkspaceName)),
+                  1
+                  /* TEXT */
+                ),
+                _cache[45] || (_cache[45] = createTextVNode(
+                  " gehört noch nicht zum Workspace ",
+                  -1
+                  /* CACHED */
+                )),
+                createElementVNode(
+                  "strong",
+                  null,
+                  toDisplayString(workspaceDisplayName()),
+                  1
+                  /* TEXT */
+                ),
+                _cache[46] || (_cache[46] = createTextVNode(
+                  ". Soll die Datei aufgenommen werden? ",
+                  -1
+                  /* CACHED */
+                ))
+              ])
+            ]),
+            _: 1
+            /* STABLE */
+          }, 8, ["visible"]),
           createCommentVNode(" Save-validation confirm dialog (Metamodeler) "),
           createVNode(unref(Dialog), {
             visible: unref(saveConfirmVisible),
-            "onUpdate:visible": _cache[19] || (_cache[19] = ($event) => isRef(saveConfirmVisible) ? saveConfirmVisible.value = $event : null),
+            "onUpdate:visible": _cache[22] || (_cache[22] = ($event) => isRef(saveConfirmVisible) ? saveConfirmVisible.value = $event : null),
             header: "Validierungsfehler",
             modal: true,
             closable: false,
@@ -24524,18 +24967,18 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 label: "Abbrechen",
                 severity: "secondary",
                 icon: "pi pi-times",
-                onClick: _cache[17] || (_cache[17] = ($event) => resolveSaveConfirm(false))
+                onClick: _cache[20] || (_cache[20] = ($event) => resolveSaveConfirm(false))
               }),
               createVNode(unref(Button), {
                 label: "Trotzdem speichern",
                 severity: "warning",
                 icon: "pi pi-save",
-                onClick: _cache[18] || (_cache[18] = ($event) => resolveSaveConfirm(true))
+                onClick: _cache[21] || (_cache[21] = ($event) => resolveSaveConfirm(true))
               })
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_16, [
-                _cache[45] || (_cache[45] = createElementVNode(
+                _cache[50] || (_cache[50] = createElementVNode(
                   "i",
                   { class: "pi pi-exclamation-triangle save-confirm-icon" },
                   null,
@@ -24544,7 +24987,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 )),
                 createElementVNode("div", _hoisted_17, [
                   createElementVNode("p", _hoisted_18, [
-                    _cache[42] || (_cache[42] = createTextVNode(
+                    _cache[47] || (_cache[47] = createTextVNode(
                       " Das Metamodell hat ",
                       -1
                       /* CACHED */
@@ -24569,13 +25012,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       64
                       /* STABLE_FRAGMENT */
                     )) : createCommentVNode("v-if", true),
-                    _cache[43] || (_cache[43] = createTextVNode(
+                    _cache[48] || (_cache[48] = createTextVNode(
                       ". ",
                       -1
                       /* CACHED */
                     ))
                   ]),
-                  _cache[44] || (_cache[44] = createElementVNode(
+                  _cache[49] || (_cache[49] = createElementVNode(
                     "p",
                     { class: "save-confirm-hint" },
                     "Details findest du im Problems-Panel. Trotzdem speichern?",
@@ -24591,7 +25034,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           createCommentVNode(" Legacy .ecore repair prompt: shown when a metamodel fails to load due to\n       absolute self-nsURI hrefs (old serialization). Offers repair & reload. "),
           createVNode(unref(Dialog), {
             visible: unref(repairPromptVisible),
-            "onUpdate:visible": _cache[22] || (_cache[22] = ($event) => isRef(repairPromptVisible) ? repairPromptVisible.value = $event : null),
+            "onUpdate:visible": _cache[25] || (_cache[25] = ($event) => isRef(repairPromptVisible) ? repairPromptVisible.value = $event : null),
             header: "Metamodell konnte nicht geladen werden",
             modal: true,
             closable: false,
@@ -24602,18 +25045,18 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 label: "Abbrechen",
                 severity: "secondary",
                 icon: "pi pi-times",
-                onClick: _cache[20] || (_cache[20] = ($event) => resolveRepairPrompt(false))
+                onClick: _cache[23] || (_cache[23] = ($event) => resolveRepairPrompt(false))
               }),
               createVNode(unref(Button), {
                 label: "Reparieren & neu laden",
                 severity: "primary",
                 icon: "pi pi-wrench",
-                onClick: _cache[21] || (_cache[21] = ($event) => resolveRepairPrompt(true))
+                onClick: _cache[24] || (_cache[24] = ($event) => resolveRepairPrompt(true))
               })
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_19, [
-                _cache[48] || (_cache[48] = createElementVNode(
+                _cache[53] || (_cache[53] = createElementVNode(
                   "i",
                   { class: "pi pi-wrench save-confirm-icon" },
                   null,
@@ -24629,13 +25072,13 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                       1
                       /* TEXT */
                     ),
-                    _cache[46] || (_cache[46] = createTextVNode(
+                    _cache[51] || (_cache[51] = createTextVNode(
                       " verwendet ein veraltetes Referenzformat (absolute nsURI-Verweise) und lässt sich so nicht laden. ",
                       -1
                       /* CACHED */
                     ))
                   ]),
-                  _cache[47] || (_cache[47] = createElementVNode(
+                  _cache[52] || (_cache[52] = createElementVNode(
                     "p",
                     { class: "save-confirm-hint" },
                     [
@@ -24655,7 +25098,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           createCommentVNode(" Generic metamodel load error (no automatic repair applicable) "),
           createVNode(unref(Dialog), {
             visible: unref(metamodelLoadErrorVisible),
-            "onUpdate:visible": _cache[24] || (_cache[24] = ($event) => isRef(metamodelLoadErrorVisible) ? metamodelLoadErrorVisible.value = $event : null),
+            "onUpdate:visible": _cache[27] || (_cache[27] = ($event) => isRef(metamodelLoadErrorVisible) ? metamodelLoadErrorVisible.value = $event : null),
             header: "Metamodell konnte nicht geladen werden",
             modal: true,
             style: { width: "460px" }
@@ -24665,12 +25108,12 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
                 label: "Schließen",
                 severity: "secondary",
                 icon: "pi pi-times",
-                onClick: _cache[23] || (_cache[23] = ($event) => metamodelLoadErrorVisible.value = false)
+                onClick: _cache[26] || (_cache[26] = ($event) => metamodelLoadErrorVisible.value = false)
               })
             ]),
             default: withCtx(() => [
               createElementVNode("div", _hoisted_22, [
-                _cache[49] || (_cache[49] = createElementVNode(
+                _cache[54] || (_cache[54] = createElementVNode(
                   "i",
                   { class: "pi pi-times-circle save-confirm-icon" },
                   null,
@@ -24703,7 +25146,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
           createCommentVNode(" Central Loading Overlay with Blur "),
           unref(isLoading) ? (openBlock(), createElementBlock("div", _hoisted_26, [
             createElementVNode("div", _hoisted_27, [
-              _cache[50] || (_cache[50] = createElementVNode(
+              _cache[55] || (_cache[55] = createElementVNode(
                 "span",
                 {
                   class: "loading-ring",
@@ -24745,9 +25188,9 @@ const router = createRouter({
 const appCommandsEcore = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ecore:EPackage xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n    xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\" name=\"appcommands\" nsURI=\"http://gene/commands/app/1.0.0\"\n    nsPrefix=\"appcommands\">\n\n  <eClassifiers xsi:type=\"ecore:EClass\" name=\"AppCommands\"\n      eSuperTypes=\"command-model.ecore#//CommandInterface\">\n\n    <eOperations name=\"openCommandPalette\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"app.openCommandPalette\"/>\n        <details key=\"label\" value=\"Command Palette\"/>\n        <details key=\"category\" value=\"VIEW\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"keybinding\" value=\"Ctrl+Shift+P\"/>\n        <details key=\"icon\" value=\"pi pi-search\"/>\n      </eAnnotations>\n    </eOperations>\n\n    <eOperations name=\"toggleFullscreen\">\n      <eAnnotations source=\"http://gene/model/command/Command\">\n        <details key=\"commandId\" value=\"app.toggleFullscreen\"/>\n        <details key=\"label\" value=\"Toggle Fullscreen\"/>\n        <details key=\"category\" value=\"VIEW\"/>\n        <details key=\"scope\" value=\"GLOBAL\"/>\n        <details key=\"keybinding\" value=\"F11\"/>\n        <details key=\"icon\" value=\"pi pi-window-maximize\"/>\n      </eAnnotations>\n    </eOperations>\n\n  </eClassifiers>\n</ecore:EPackage>\n";
 
 var __defProp$a = Object.defineProperty;
-var __getOwnPropDesc$u = Object.getOwnPropertyDescriptor;
-var __decorateClass$u = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$u(target, key) : target;
+var __getOwnPropDesc$t = Object.getOwnPropertyDescriptor;
+var __decorateClass$t = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$t(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24770,20 +25213,20 @@ let MetamodelView = class {
     return getWorkspaceActions()?.openMetamodelInEditor(file, content);
   }
 };
-__decorateClass$u([
+__decorateClass$t([
   bind(METAMODELER)
 ], MetamodelView.prototype, "setPlugin", 1);
-__decorateClass$u([
+__decorateClass$t([
   unbind(METAMODELER)
 ], MetamodelView.prototype, "unsetPlugin", 1);
-MetamodelView = __decorateClass$u([
+MetamodelView = __decorateClass$t([
   component({ service: [EDITOR_ART] })
 ], MetamodelView);
 
 var __defProp$9 = Object.defineProperty;
-var __getOwnPropDesc$t = Object.getOwnPropertyDescriptor;
-var __decorateClass$t = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$t(target, key) : target;
+var __getOwnPropDesc$s = Object.getOwnPropertyDescriptor;
+var __decorateClass$s = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$s(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24811,20 +25254,20 @@ let InstanceView = class {
     return getWorkspaceActions()?.loadInstances(file, content, "STANDALONE");
   }
 };
-__decorateClass$t([
+__decorateClass$s([
   bind(INSTANCE_TREE)
 ], InstanceView.prototype, "setPlugin", 1);
-__decorateClass$t([
+__decorateClass$s([
   unbind(INSTANCE_TREE)
 ], InstanceView.prototype, "unsetPlugin", 1);
-InstanceView = __decorateClass$t([
+InstanceView = __decorateClass$s([
   component({ service: [EDITOR_ART] })
 ], InstanceView);
 
 var __defProp$8 = Object.defineProperty;
-var __getOwnPropDesc$s = Object.getOwnPropertyDescriptor;
-var __decorateClass$s = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$s(target, key) : target;
+var __getOwnPropDesc$r = Object.getOwnPropertyDescriptor;
+var __decorateClass$r = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$r(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24850,20 +25293,20 @@ let EormView = class {
     this.opener?.();
   }
 };
-__decorateClass$s([
+__decorateClass$r([
   bind(EORM_OPEN)
 ], EormView.prototype, "setOpener", 1);
-__decorateClass$s([
+__decorateClass$r([
   unbind(EORM_OPEN)
 ], EormView.prototype, "unsetOpener", 1);
-EormView = __decorateClass$s([
+EormView = __decorateClass$r([
   component({ service: [EDITOR_ART] })
 ], EormView);
 
 var __defProp$7 = Object.defineProperty;
-var __getOwnPropDesc$r = Object.getOwnPropertyDescriptor;
-var __decorateClass$r = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$r(target, key) : target;
+var __getOwnPropDesc$q = Object.getOwnPropertyDescriptor;
+var __decorateClass$q = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$q(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24889,20 +25332,20 @@ let SensinactMappingView = class {
     this.opener?.(file, content);
   }
 };
-__decorateClass$r([
+__decorateClass$q([
   bind(SENSINACT_OPEN)
 ], SensinactMappingView.prototype, "setOpener", 1);
-__decorateClass$r([
+__decorateClass$q([
   unbind(SENSINACT_OPEN)
 ], SensinactMappingView.prototype, "unsetOpener", 1);
-SensinactMappingView = __decorateClass$r([
+SensinactMappingView = __decorateClass$q([
   component({ service: [EDITOR_ART] })
 ], SensinactMappingView);
 
 var __defProp$6 = Object.defineProperty;
-var __getOwnPropDesc$q = Object.getOwnPropertyDescriptor;
-var __decorateClass$q = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$q(target, key) : target;
+var __getOwnPropDesc$p = Object.getOwnPropertyDescriptor;
+var __decorateClass$p = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$p(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24924,20 +25367,20 @@ let TransformationView = class {
     return getWorkspaceActions()?.loadTransformation(file, content);
   }
 };
-__decorateClass$q([
+__decorateClass$p([
   bind(TRANSFORMATION)
 ], TransformationView.prototype, "setPlugin", 1);
-__decorateClass$q([
+__decorateClass$p([
   unbind(TRANSFORMATION)
 ], TransformationView.prototype, "unsetPlugin", 1);
-TransformationView = __decorateClass$q([
+TransformationView = __decorateClass$p([
   component({ service: [EDITOR_ART] })
 ], TransformationView);
 
 var __defProp$5 = Object.defineProperty;
-var __getOwnPropDesc$p = Object.getOwnPropertyDescriptor;
-var __decorateClass$p = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$p(target, key) : target;
+var __getOwnPropDesc$o = Object.getOwnPropertyDescriptor;
+var __decorateClass$o = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$o(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24959,20 +25402,20 @@ let ConstraintsView = class {
     return getWorkspaceActions()?.loadCoclFile(file, content);
   }
 };
-__decorateClass$p([
+__decorateClass$o([
   bind(COCL_EDITOR)
 ], ConstraintsView.prototype, "setPlugin", 1);
-__decorateClass$p([
+__decorateClass$o([
   unbind(COCL_EDITOR)
 ], ConstraintsView.prototype, "unsetPlugin", 1);
-ConstraintsView = __decorateClass$p([
+ConstraintsView = __decorateClass$o([
   component({ service: [EDITOR_ART] })
 ], ConstraintsView);
 
 var __defProp$4 = Object.defineProperty;
-var __getOwnPropDesc$o = Object.getOwnPropertyDescriptor;
-var __decorateClass$o = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$o(target, key) : target;
+var __getOwnPropDesc$n = Object.getOwnPropertyDescriptor;
+var __decorateClass$n = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$n(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -24997,20 +25440,20 @@ let DataGeneratorView = class {
     this.loader?.load(content, file.path);
   }
 };
-__decorateClass$o([
+__decorateClass$n([
   bind(DATAGEN_LOADER)
 ], DataGeneratorView.prototype, "setLoader", 1);
-__decorateClass$o([
+__decorateClass$n([
   unbind(DATAGEN_LOADER)
 ], DataGeneratorView.prototype, "unsetLoader", 1);
-DataGeneratorView = __decorateClass$o([
+DataGeneratorView = __decorateClass$n([
   component({ service: [EDITOR_ART] })
 ], DataGeneratorView);
 
 var __defProp$3 = Object.defineProperty;
-var __getOwnPropDesc$n = Object.getOwnPropertyDescriptor;
-var __decorateClass$n = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$n(target, key) : target;
+var __getOwnPropDesc$m = Object.getOwnPropertyDescriptor;
+var __decorateClass$m = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$m(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -25032,20 +25475,20 @@ let DmnView = class {
     return getWorkspaceActions()?.loadDmnFile(file, content);
   }
 };
-__decorateClass$n([
+__decorateClass$m([
   bind(DMN_EDITOR)
 ], DmnView.prototype, "setPlugin", 1);
-__decorateClass$n([
+__decorateClass$m([
   unbind(DMN_EDITOR)
 ], DmnView.prototype, "unsetPlugin", 1);
-DmnView = __decorateClass$n([
+DmnView = __decorateClass$m([
   component({ service: [EDITOR_ART] })
 ], DmnView);
 
 var __defProp$2 = Object.defineProperty;
-var __getOwnPropDesc$m = Object.getOwnPropertyDescriptor;
-var __decorateClass$m = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$m(target, key) : target;
+var __getOwnPropDesc$l = Object.getOwnPropertyDescriptor;
+var __decorateClass$l = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$l(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (kind ? decorator(target, key, result) : decorator(result)) || result;
@@ -25068,19 +25511,19 @@ let XmlView = class {
     return getWorkspaceActions()?.openXmlFile(file, content);
   }
 };
-__decorateClass$m([
+__decorateClass$l([
   bind(XML_EDITOR)
 ], XmlView.prototype, "setPlugin", 1);
-__decorateClass$m([
+__decorateClass$l([
   unbind(XML_EDITOR)
 ], XmlView.prototype, "unsetPlugin", 1);
-XmlView = __decorateClass$m([
+XmlView = __decorateClass$l([
   component({ service: [EDITOR_ART] })
 ], XmlView);
 
-var __getOwnPropDesc$l = Object.getOwnPropertyDescriptor;
-var __decorateClass$l = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$l(target, key) : target;
+var __getOwnPropDesc$k = Object.getOwnPropertyDescriptor;
+var __decorateClass$k = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$k(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (decorator(result)) || result;
@@ -25098,13 +25541,13 @@ let CwmView = class {
     return getWorkspaceActions()?.openCwmEditor(file, content);
   }
 };
-CwmView = __decorateClass$l([
+CwmView = __decorateClass$k([
   component({ service: [EDITOR_ART] })
 ], CwmView);
 
-var __getOwnPropDesc$k = Object.getOwnPropertyDescriptor;
-var __decorateClass$k = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$k(target, key) : target;
+var __getOwnPropDesc$j = Object.getOwnPropertyDescriptor;
+var __decorateClass$j = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$j(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (decorator(result)) || result;
@@ -25122,13 +25565,13 @@ let CwmModelingView = class {
     return getWorkspaceActions()?.openCwmModelingEditor?.(file, content);
   }
 };
-CwmModelingView = __decorateClass$k([
+CwmModelingView = __decorateClass$j([
   component({ service: [EDITOR_ART] })
 ], CwmModelingView);
 
-var __getOwnPropDesc$j = Object.getOwnPropertyDescriptor;
-var __decorateClass$j = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$j(target, key) : target;
+var __getOwnPropDesc$i = Object.getOwnPropertyDescriptor;
+var __decorateClass$i = (decorators, target, key, kind) => {
+  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$i(target, key) : target;
   for (var i = decorators.length - 1, decorator; i >= 0; i--)
     if (decorator = decorators[i])
       result = (decorator(result)) || result;
@@ -25146,33 +25589,9 @@ let CwmModelView = class {
     return getWorkspaceActions()?.openCwmModelEditor?.(file, content);
   }
 };
-CwmModelView = __decorateClass$j([
+CwmModelView = __decorateClass$i([
   component({ service: [EDITOR_ART] })
 ], CwmModelView);
-
-var __getOwnPropDesc$i = Object.getOwnPropertyDescriptor;
-var __decorateClass$i = (decorators, target, key, kind) => {
-  var result = kind > 1 ? void 0 : kind ? __getOwnPropDesc$i(target, key) : target;
-  for (var i = decorators.length - 1, decorator; i >= 0; i--)
-    if (decorator = decorators[i])
-      result = (decorator(result)) || result;
-  return result;
-};
-let CwmMapView = class {
-  id = "cwm-map";
-  name = "CWM-Editor";
-  icon = "pi pi-map";
-  extensions = [".xmi", ".xml"];
-  priority = -3;
-  workspaceKind = "cwm";
-  replacesPerspective = "cwm-map";
-  open(file, content) {
-    return getWorkspaceActions()?.openCwmMapEditor?.(file, content);
-  }
-};
-CwmMapView = __decorateClass$i([
-  component({ service: [EDITOR_ART] })
-], CwmMapView);
 
 var __getOwnPropDesc$h = Object.getOwnPropertyDescriptor;
 var __decorateClass$h = (decorators, target, key, kind) => {
@@ -25633,6 +26052,8 @@ async function activate(context) {
   context.services.register(METAMODEL_SOURCES, metamodelSources);
   context.services.register(WORKSPACE_SECTIONS, workspaceSections);
   context.services.register(INSTANCE_TEMPLATES, instanceTemplates);
+  context.services.register(WORKSPACE_PANELS, workspacePanels);
+  context.services.register(WORKSPACE_FILE_TAGS, workspaceFileTags);
   app = createApp(_sfc_main);
   app.provide("tsm", tsm);
   app.use(PrimeVue, {
@@ -25681,5 +26102,5 @@ async function deactivate(context) {
   context.log.info("GenE Application unmounted");
 }
 
-export { ConstraintsView, CwmArchitectureView, CwmChangesView, CwmClassesView, CwmDataView, CwmFilesView, CwmGeoView, CwmGovernanceView, CwmHandbookView, CwmMapView, CwmMeasuresView, CwmModelView, CwmModelingView, CwmOrmView, CwmPartiesView, CwmRolapView, CwmSensinactView, CwmTaxonomyView, CwmTransformationView, CwmUnitsView, CwmView, DataGeneratorView, DmnView, EormView, InstanceView, MdView, MetamodelView, PdfView, SensinactMappingView, TransformationView, XmlView, activate, deactivate };
+export { ConstraintsView, CwmArchitectureView, CwmChangesView, CwmClassesView, CwmDataView, CwmFilesView, CwmGeoView, CwmGovernanceView, CwmHandbookView, CwmMeasuresView, CwmModelView, CwmModelingView, CwmOrmView, CwmPartiesView, CwmRolapView, CwmSensinactView, CwmTaxonomyView, CwmTransformationView, CwmUnitsView, CwmView, DataGeneratorView, DmnView, EormView, InstanceView, MdView, MetamodelView, PdfView, SensinactMappingView, TransformationView, XmlView, activate, deactivate };
 //# sourceMappingURL=index.js.map
